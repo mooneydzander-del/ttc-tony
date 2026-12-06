@@ -2,384 +2,558 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TC Tacos Catering | Tri-Cities Taco Catering</title>
-  <meta name="description" content="Fresh taco catering for backyard parties, weddings, and events across the Tri-Cities. 3 food trucks, $200 deposit to reserve.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TC Tacos Catering | Taco Catering in Kennewick, Pasco &amp; Richland</title>
+  <meta name="description" content="Taco catering cooked fresh on-site for weddings, birthdays, company events and backyard parties across the Tri-Cities, WA. Three trucks. Schedule a free consultation with Tony.">
+  <link rel="canonical" href="https://ttc-tony.vercel.app/">
+  <meta name="theme-color" content="#171511">
+
+  <!-- Social sharing -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TC Tacos Catering">
+  <meta property="og:title" content="TC Tacos Catering | Tri-Cities Taco Catering">
+  <meta property="og:description" content="Taco catering cooked fresh on-site for weddings, birthdays, company events and backyard parties across Kennewick, Pasco and Richland.">
+  <meta property="og:url" content="https://ttc-tony.vercel.app/">
+  <meta property="og:image" content="https://ttc-tony.vercel.app/assets/photos/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The TC Tacos Catering trailer set up for an evening backyard event">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/photos/apple-touch-icon.png">
+
+  <!-- Hero image is the LCP element: fetch it first -->
+  <link rel="preload" as="image" href="assets/photos/hero-1600.webp"
+        imagesrcset="assets/photos/hero-800.webp 800w, assets/photos/hero-1600.webp 1600w" imagesizes="100vw" fetchpriority="high">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Pacifico&family=Barlow+Condensed:wght@400;500;600;700;800;900&family=Inter:wght@400;500&display=swap" rel="stylesheet">
-  <!-- Calendly popup widget styles -->
-  <link href="https://assets.calendly.com/assets/external/widget.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script>
-    /* Hide hero text only until the entrance animation starts; show it anyway after 2.5s */
-    document.documentElement.classList.add('hero-pending');
-    setTimeout(function () { document.documentElement.classList.remove('hero-pending'); }, 2500);
+    /* Enables reveal/entrance styles. If main.js ever fails to run,
+       drop the class so nothing stays hidden. */
+    document.documentElement.classList.add('js');
+    setTimeout(function () { if (!window.TC_MAIN) document.documentElement.classList.remove('js'); }, 3000);
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FoodEstablishment",
+    "@id": "https://ttc-tony.vercel.app/#business",
+    "name": "TC Tacos Catering",
+    "description": "Mexican taco catering cooked fresh on-site from our food trucks for weddings, birthdays, company events and private parties in the Tri-Cities, Washington.",
+    "url": "https://ttc-tony.vercel.app/",
+    "image": "https://ttc-tony.vercel.app/assets/photos/og-image.jpg",
+    "telephone": "+1-509-713-3555",
+    "email": "tctacoscatering@yahoo.com",
+    "servesCuisine": ["Mexican", "Tacos"],
+    "priceRange": "$$",
+    "areaServed": [
+      { "@type": "City", "name": "Kennewick, WA" },
+      { "@type": "City", "name": "Pasco, WA" },
+      { "@type": "City", "name": "Richland, WA" }
+    ],
+    "sameAs": [
+      "https://instagram.com/tctacoscatering",
+      "https://www.facebook.com/tctacoscatering"
+    ],
+    "hasMenu": "https://ttc-tony.vercel.app/#menu"
+  }
   </script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- ═══════════════════════════════════════════════════
-       NAVIGATION
-       ═══════════════════════════════════════════════════ -->
-  <nav class="nav" id="nav">
-    <div class="nav-inner">
-      <a href="#home" class="nav-logo">
-        <span class="logo-tc">TC</span><span class="logo-tacos">TACOS</span><span class="logo-catering">Catering</span>
+  <!-- ════════════════ NAVIGATION ════════════════ -->
+  <header class="site-header" id="top">
+    <nav class="nav" aria-label="Main">
+      <a href="#top" class="wordmark" aria-label="TC Tacos Catering, back to top">
+        <span class="wordmark-tc">TC</span>
+        <span class="wordmark-name">Tacos</span>
+        <span class="wordmark-sub">Catering</span>
       </a>
-      <div class="nav-end">
-        <ul class="nav-links" id="navLinks">
-          <li><a href="#home" data-section="home" data-i18n="nav.home">Home</a></li>
-          <li><a href="#menu" data-section="menu" data-i18n="nav.menu">Menu</a></li>
-          <li><a href="#book" class="nav-cta booking-trigger" data-section="book" data-i18n="nav.book">Book Now</a></li>
-        </ul>
-        <div class="lang-switch" id="langSwitch">
-          <button class="lang-btn" data-lang="en">English</button>
-          <button class="lang-btn" data-lang="es">Español</button>
-        </div>
-        <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">
-          <span></span><span></span><span></span>
-        </button>
-      </div>
-    </div>
-  </nav>
 
-
-  <!-- ═══════════════════════════════════════════════════
-       HERO — full screen
-       ═══════════════════════════════════════════════════ -->
-  <section class="section section-hero" id="home">
-
-    <!-- L1: Video background -->
-    <div class="hero-video-layer" aria-hidden="true">
-      <video class="hero-bg-video" autoplay muted loop playsinline preload="auto" poster="/public/videos/tc-tacos-poster.jpg">
-        <source src="/public/videos/tc-tacos-cinematic-bg-mobile.mp4" type="video/mp4" media="(max-width: 768px)">
-        <source src="/public/videos/tc-tacos-cinematic-bg.mp4" type="video/mp4">
-      </video>
-    </div>
-
-    <!-- L2: Dark gradient overlay -->
-    <div class="hero-dark-overlay" aria-hidden="true"></div>
-
-    <!-- L3: Fire / smoke / sweep -->
-    <div class="hero-glow-layer" aria-hidden="true">
-      <div class="hero-fire"></div>
-      <div class="hero-smoke"></div>
-      <div class="hero-sweep"></div>
-    </div>
-
-    <!-- L4: Trailer-wrap details -->
-    <div class="hero-wrap-layer" aria-hidden="true">
-      <div class="hero-chrome-top"></div>
-      <div class="hero-chrome-bottom"></div>
-      <div class="hero-flame-strip"></div>
-    </div>
-
-    <!-- L5: Ember particles -->
-    <div class="hero-embers" aria-hidden="true">
-      <span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span>
-    </div>
-
-    <!-- L6: Content — left-aligned -->
-    <div class="hero-content" id="heroContent">
-      <p class="hero-eyebrow" data-i18n="hero.eyebrow">Live Taco Catering &nbsp;·&nbsp; Tri-Cities, WA</p>
-      <p class="hero-tagline" data-i18n="hero.tagline">Best Service In Town</p>
-      <h1 class="hero-headline">TC Tacos<br>Catering</h1>
-      <p class="hero-subheadline" data-i18n="hero.subheadline">Fresh taco catering for backyard parties, weddings, work events, and celebrations across the Tri-Cities.</p>
-
-      <div class="hero-badges">
-        <span data-i18n="hero.badge1">3 Food Trucks</span>
-        <span class="hero-badge-dot">·</span>
-        <span data-i18n="hero.badge2">Made Fresh On-Site</span>
-        <span class="hero-badge-dot">·</span>
-        <span data-i18n="hero.badge3">$200 Holds Your Date</span>
-      </div>
-
-      <div class="hero-actions">
-        <button class="btn btn-primary btn-lg booking-trigger" data-i18n="nav.book">Book Now</button>
-        <a href="#menu" class="btn btn-outline btn-lg" data-i18n="hero.viewMenu">View Menu</a>
-      </div>
-
-      <a href="tel:5097133555" class="hero-phone-cta">
-        <svg class="phone-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81a19.79 19.79 0 01-3.07-8.67A2 2 0 012 1h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.09 8.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 15.92z"/></svg>
-        <span class="phone-number">509.713.3555</span>
-      </a>
-    </div>
-
-  </section>
-
-
-
-  <!-- ═══════════════════════════════════════════════════
-       MENU
-       ═══════════════════════════════════════════════════ -->
-  <section class="section section-menu" id="menu">
-    <div class="section-bg" aria-hidden="true">
-      <div class="section-vignette"></div>
-      <div class="section-fire-glow"></div>
-    </div>
-    <div class="section-atmosphere" aria-hidden="true">
-      <div class="section-smoke-l"></div>
-    </div>
-    <div class="section-embers" aria-hidden="true">
-      <span></span><span></span><span></span><span></span>
-    </div>
-    <div class="section-top-line" aria-hidden="true"></div>
-
-    <!-- Header inside container -->
-    <div class="container">
-      <div class="menu-header" data-reveal>
-        <p class="section-eyebrow" data-i18n="menu.eyebrow">What We Serve</p>
-        <h2 class="section-headline section-headline-sm" data-i18n="menu.headline">Menu</h2>
-        <p class="section-subhead" data-i18n="menu.subhead">Made fresh on-site for backyard parties, weddings, work events, and full-service celebrations.</p>
-      </div>
-    </div>
-
-    <!-- Belt slider — full section width -->
-    <div class="belt-section" id="beltSection">
-      <div class="belt-track" id="beltTrack">
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/asada-tacos.webp" alt="Asada Tacos" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🥩</span></div><p class="dish-name">Asada Tacos</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/al-pastor-tacos.webp" alt="Al Pastor Tacos" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🌮</span></div><p class="dish-name">Al Pastor Tacos</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/pollo-tacos.webp" alt="Pollo Tacos" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🍗</span></div><p class="dish-name">Pollo Tacos</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/asada-quesadilla.webp" alt="Asada Quesadilla" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Asada Quesadilla</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/al-pastor-quesadilla.webp" alt="Al Pastor Quesadilla" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Al Pastor Quesadilla</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/pollo-quesadilla.webp" alt="Pollo Quesadilla" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Pollo Quesadilla</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/quesabirria.webp" alt="Quesabirria" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🌶️</span></div><p class="dish-name">Quesabirria</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/taco-boxes.webp" alt="Taco Boxes" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">📦</span></div><p class="dish-name">Taco Boxes</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/sodas.webp" alt="Sodas" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🥤</span></div><p class="dish-name">Sodas</p></div>
-        <!-- Duplicate set for seamless loop -->
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/asada-tacos.webp" alt="Asada Tacos" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🥩</span></div><p class="dish-name">Asada Tacos</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/al-pastor-tacos.webp" alt="Al Pastor Tacos" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🌮</span></div><p class="dish-name">Al Pastor Tacos</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/pollo-tacos.webp" alt="Pollo Tacos" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🍗</span></div><p class="dish-name">Pollo Tacos</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/asada-quesadilla.webp" alt="Asada Quesadilla" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Asada Quesadilla</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/al-pastor-quesadilla.webp" alt="Al Pastor Quesadilla" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Al Pastor Quesadilla</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/pollo-quesadilla.webp" alt="Pollo Quesadilla" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Pollo Quesadilla</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/quesabirria.webp" alt="Quesabirria" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🌶️</span></div><p class="dish-name">Quesabirria</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/taco-boxes.webp" alt="Taco Boxes" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">📦</span></div><p class="dish-name">Taco Boxes</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/sodas.webp" alt="Sodas" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🥤</span></div><p class="dish-name">Sodas</p></div>
-      </div>
-    </div>
-
-    <!-- Menu grid inside container -->
-    <div class="container">
-      <p class="menu-cat-label" data-reveal data-i18n="menu.onTruck">What's On The Truck</p>
-      <div class="menu-grid" data-reveal>
-        <div class="menu-cat">
-          <p class="menu-cat-name" data-i18n="menu.cat.tacos">Tacos</p>
-          <ul><li>Asada Tacos</li><li>Al Pastor Tacos</li><li>Pollo Tacos</li></ul>
-        </div>
-        <div class="menu-cat">
-          <p class="menu-cat-name" data-i18n="menu.cat.quesadillas">Quesadillas</p>
-          <ul><li>Asada Quesadilla</li><li>Al Pastor Quesadilla</li><li>Pollo Quesadilla</li></ul>
-        </div>
-        <div class="menu-cat">
-          <p class="menu-cat-name" data-i18n="menu.cat.specialties">Specialties</p>
-          <ul><li>Quesabirria</li><li>Taco Boxes</li></ul>
-        </div>
-        <div class="menu-cat">
-          <p class="menu-cat-name" data-i18n="menu.cat.drinks">Drinks</p>
-          <ul><li>Sodas</li></ul>
-        </div>
-      </div>
-      <p class="menu-note" data-i18n="menu.note">Menu options may vary by event.</p>
-      <div class="section-actions" data-reveal>
-        <button class="btn btn-primary btn-lg booking-trigger" data-i18n="shared.bookDate">Book Date</button>
-      </div>
-    </div>
-
-    <div class="section-flame-strip" aria-hidden="true"></div>
-  </section>
-
-
-  <!-- ═══════════════════════════════════════════════════
-       PACKAGES
-       ═══════════════════════════════════════════════════ -->
-  <section class="section section-packages" id="packages">
-    <div class="section-bg" aria-hidden="true">
-      <div class="section-vignette"></div>
-      <div class="section-fire-glow"></div>
-    </div>
-    <div class="section-atmosphere" aria-hidden="true">
-      <div class="section-smoke-r"></div>
-    </div>
-    <div class="section-embers" aria-hidden="true">
-      <span></span><span></span><span></span><span></span>
-    </div>
-    <div class="section-top-line" aria-hidden="true"></div>
-
-    <div class="container">
-      <div class="section-header" data-reveal>
-        <p class="section-eyebrow" data-i18n="pkg.eyebrow">Book Your Date</p>
-        <h2 class="section-headline section-headline-sm" data-i18n="pkg.headline">Choose Your Package</h2>
-        <p class="section-subhead" data-i18n="pkg.subhead">Lock in your date with a $200 deposit. Tony will follow up to confirm your menu, headcount, and final price.</p>
-      </div>
-
-      <div class="packages-grid" data-reveal>
-        <div class="package-card">
-          <p class="package-name" data-i18n="pkg.small">Small Event</p>
-          <div class="package-price">$1,000</div>
-          <p class="package-price-sub" data-i18n="pkg.startingAt">Starting at</p>
-          <p class="package-desc" data-i18n="pkg.smallDesc">Perfect for backyard parties, family dinners, and casual get-togethers.</p>
-          <p class="package-deposit-note" data-i18n="pkg.depositNote">$200 deposit to reserve</p>
-          <button class="btn btn-outline booking-trigger" data-i18n="pkg.reserveBtn">Reserve With $200 Deposit</button>
-        </div>
-        <div class="package-card featured">
-          <p class="package-name" data-i18n="pkg.standard">Standard Event</p>
-          <div class="package-price">$2,000</div>
-          <p class="package-price-sub" data-i18n="pkg.startingAt">Starting at</p>
-          <p class="package-desc" data-i18n="pkg.standardDesc">Great for birthdays, company events, graduation parties, and weekend celebrations.</p>
-          <p class="package-deposit-note" data-i18n="pkg.depositNote">$200 deposit to reserve</p>
-          <button class="btn btn-primary booking-trigger" data-i18n="pkg.reserveBtn">Reserve With $200 Deposit</button>
-        </div>
-        <div class="package-card">
-          <p class="package-name" data-i18n="pkg.large">Large Event</p>
-          <div class="package-price">$3,000</div>
-          <p class="package-price-sub" data-i18n="pkg.startingAt">Starting at</p>
-          <p class="package-desc" data-i18n="pkg.largeDesc">Built for weddings, receptions, large block parties, and community events.</p>
-          <p class="package-deposit-note" data-i18n="pkg.depositNote">$200 deposit to reserve</p>
-          <button class="btn btn-outline booking-trigger" data-i18n="pkg.reserveBtn">Reserve With $200 Deposit</button>
-        </div>
-      </div>
-      <p class="packages-note" data-i18n="pkg.note">Final price depends on guest count, menu choices, location, and event details.</p>
-    </div>
-
-    <div class="section-flame-strip" aria-hidden="true"></div>
-  </section>
-
-
-  <!-- ═══════════════════════════════════════════════════
-       CTA BANNER — between packages and contact
-       ═══════════════════════════════════════════════════ -->
-  <section class="section-cta-banner">
-    <div class="cta-banner-inner" data-reveal>
-      <p class="section-eyebrow" data-i18n="cta.eyebrow">Ready To Book</p>
-      <h2 class="cta-banner-heading" data-i18n="cta.heading">Book Your Date</h2>
-      <p class="cta-banner-body" data-i18n="cta.body">Choose a time through Calendly so Tony can confirm your event details, menu, guest count, location, and final price.</p>
-      <button class="btn btn-primary btn-lg booking-trigger" data-i18n="shared.bookDate">Book Date</button>
-    </div>
-  </section>
-
-
-  <!-- ═══════════════════════════════════════════════════
-       BOOK — Calendly booking card
-       ═══════════════════════════════════════════════════ -->
-  <section class="section section-contact" id="book">
-    <div class="section-bg" aria-hidden="true">
-      <div class="section-vignette"></div>
-      <div class="section-fire-glow"></div>
-    </div>
-    <div class="section-atmosphere" aria-hidden="true">
-      <div class="section-smoke-l"></div>
-      <div class="section-smoke-r"></div>
-    </div>
-    <div class="section-embers" aria-hidden="true">
-      <span></span><span></span><span></span><span></span>
-    </div>
-    <div class="section-top-line" aria-hidden="true"></div>
-
-    <div class="container">
-      <div class="contact-card" data-reveal>
-
-        <p class="section-eyebrow" data-i18n="book.eyebrow">Ready To Book</p>
-        <h2 class="contact-heading" data-i18n="book.heading">Book Your Date</h2>
-        <p class="contact-body" data-i18n="book.body">Choose a time through Calendly so Tony can confirm your event details, menu, guest count, location, and final price.</p>
-
-        <div class="contact-actions">
-          <button class="btn btn-primary btn-lg booking-trigger" data-i18n="shared.bookDate">Book Date</button>
-        </div>
-
-        <div class="contact-divider" aria-hidden="true"></div>
-
-        <ul class="contact-list">
-          <li class="contact-item">
-            <span class="contact-icon" aria-hidden="true">📞</span>
-            <span class="contact-item-text"><a href="tel:5097133555">(509) 713-3555</a></span>
-          </li>
-          <li class="contact-item">
-            <span class="contact-icon" aria-hidden="true">✉️</span>
-            <span class="contact-item-text"><a href="mailto:tctacoscatering@yahoo.com">tctacoscatering@yahoo.com</a></span>
-          </li>
-          <li class="contact-item">
-            <span class="contact-icon" aria-hidden="true">📷</span>
-            <span class="contact-item-text"><a href="https://instagram.com/tctacoscatering" target="_blank" rel="noopener">@tctacoscatering</a></span>
-          </li>
-          <li class="contact-item">
-            <span class="contact-icon" aria-hidden="true">👥</span>
-            <span class="contact-item-text"><a href="https://www.facebook.com/tctacoscatering" target="_blank" rel="noopener">TC Tacos Catering on Facebook</a></span>
-          </li>
-        </ul>
-
-        <p class="tc-note" data-i18n="book.tcNote">TC Tacos runs 3 food trucks and can serve up to 3 events per day. Your $200 deposit reserves the date. The remaining balance is confirmed after Tony reviews your event details.</p>
-
-      </div>
-    </div>
-  </section>
-
-
-  <!-- ═══════════════════════════════════════════════════
-       FOOTER
-       ═══════════════════════════════════════════════════ -->
-  <footer class="footer">
-    <div class="footer-grid">
-      <div>
-        <div class="footer-logo">TC <span>TACOS</span> Catering</div>
-        <p class="footer-tagline" data-i18n="footer.tagline">Fresh taco catering for backyard parties, weddings, and events across the Tri-Cities. Reserve with a $200 deposit.</p>
-      </div>
-      <div class="footer-col">
-        <h4 data-i18n="footer.navLabel">Sections</h4>
-        <ul>
-          <li><a href="#home" data-i18n="nav.home">Home</a></li>
+      <div class="nav-panel" id="navPanel">
+        <ul class="nav-links">
           <li><a href="#menu" data-i18n="nav.menu">Menu</a></li>
-          <li><a href="#packages" data-i18n="footer.packages">Packages</a></li>
-          <li><a href="#book" data-i18n="footer.contactLabel">Contact</a></li>
+          <li><a href="#services" data-i18n="nav.services">Catering</a></li>
+          <li><a href="#gallery" data-i18n="nav.gallery">Gallery</a></li>
+          <li><a href="#about" data-i18n="nav.about">About</a></li>
+          <li><a href="#faq" data-i18n="nav.faq">FAQs</a></li>
+        </ul>
+        <div class="nav-panel-foot">
+          <a class="nav-phone" href="tel:+15097133555">(509) 713-3555</a>
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
+            <button type="button" class="lang-btn" data-lang="es" aria-pressed="false">ES</button>
+          </div>
+        </div>
+      </div>
+
+      <a href="#book" class="btn btn-primary nav-cta" data-book="nav" data-i18n="cta.plan">Plan Your Event</a>
+
+      <button type="button" class="nav-toggle" aria-controls="navPanel" aria-expanded="false" aria-label="Open menu">
+        <span></span><span></span>
+      </button>
+    </nav>
+  </header>
+
+  <main id="main">
+
+    <!-- ════════════════ HERO ════════════════ -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-media" aria-hidden="true">
+        <img class="hero-img"
+             src="assets/photos/hero-1600.webp"
+             srcset="assets/photos/hero-800.webp 800w, assets/photos/hero-1600.webp 1600w"
+             sizes="100vw" width="1600" height="900" alt="" fetchpriority="high" decoding="async">
+        <video class="hero-video" muted loop playsinline preload="none"
+               data-src-desktop="/public/videos/tc-tacos-cinematic-bg.mp4"
+               data-src-mobile="/public/videos/tc-tacos-cinematic-bg-mobile.mp4"></video>
+        <div class="hero-scrim"></div>
+      </div>
+
+      <div class="hero-inner">
+        <p class="eyebrow hero-eyebrow" data-i18n="hero.eyebrow">Taco catering · Kennewick · Pasco · Richland</p>
+        <h1 class="hero-title" id="hero-title" data-i18n="hero.title">Great food.<br><em>Even better memories.</em></h1>
+        <p class="hero-lede" data-i18n="hero.lede">We bring the truck and cook tacos fresh on-site for weddings, birthdays, company events and backyard parties across the Tri-Cities.</p>
+        <div class="hero-actions">
+          <a href="#book" class="btn btn-primary btn-lg" data-book="hero">
+            <span data-i18n="cta.plan">Plan Your Event</span>
+            <svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a href="#menu" class="btn btn-ghost btn-lg" data-i18n="cta.menu">Explore Our Menu</a>
+        </div>
+        <p class="hero-call">
+          <span data-i18n="hero.call">Rather talk it through?</span>
+          <a href="tel:+15097133555" data-track="call_click" data-track-location="hero">Call Tony · (509) 713-3555</a>
+        </p>
+      </div>
+    </section>
+
+
+    <!-- ════════════════ TRUST — verified facts only ════════════════ -->
+    <section class="trust" aria-label="Why hosts book TC Tacos">
+      <ul class="trust-list">
+        <li>
+          <strong data-i18n="trust.1t">Three trucks</strong>
+          <span data-i18n="trust.1d">Up to three events served the same day</span>
+        </li>
+        <li>
+          <strong data-i18n="trust.2t">Cooked on-site</strong>
+          <span data-i18n="trust.2d">Made fresh at your event, not reheated</span>
+        </li>
+        <li>
+          <strong data-i18n="trust.3t">One point of contact</strong>
+          <span data-i18n="trust.3d">You plan your event directly with Tony</span>
+        </li>
+        <li>
+          <strong data-i18n="trust.4t">$200 holds your date</strong>
+          <span data-i18n="trust.4d">Final price set after your consultation</span>
+        </li>
+      </ul>
+    </section>
+
+
+    <!-- ════════════════ SERVICES ════════════════ -->
+    <section class="services" id="services" aria-labelledby="services-title">
+      <div class="services-media reveal-mask">
+        <img src="assets/photos/serving-1600.webp"
+             srcset="assets/photos/serving-800.webp 800w, assets/photos/serving-1600.webp 1600w"
+             sizes="(min-width: 960px) 55vw, 100vw" width="1600" height="900" loading="lazy" decoding="async"
+             alt="Guests lining up at the TC Tacos serving table at dusk while staff serve from the trailer" data-parallax>
+      </div>
+      <div class="services-body">
+        <p class="eyebrow" data-i18n="services.eyebrow">Catering services</p>
+        <h2 class="section-title" id="services-title" data-i18n="services.title">Made for the days<br>people remember.</h2>
+        <p class="section-lede" data-i18n="services.lede">From a backyard birthday to a full wedding reception, we roll up, set up and keep the tacos coming hot off the griddle.</p>
+
+        <ol class="occasions">
+          <li class="reveal">
+            <span class="occ-num">01</span>
+            <div><h3 data-i18n="occ.1t">Weddings &amp; receptions</h3>
+            <p data-i18n="occ.1d">A relaxed, generous meal your guests will talk about long after the toasts.</p></div>
+          </li>
+          <li class="reveal">
+            <span class="occ-num">02</span>
+            <div><h3 data-i18n="occ.2t">Birthdays &amp; graduations</h3>
+            <p data-i18n="occ.2d">Milestone birthdays and graduation parties, served right in your yard.</p></div>
+          </li>
+          <li class="reveal">
+            <span class="occ-num">03</span>
+            <div><h3 data-i18n="occ.3t">Company &amp; work events</h3>
+            <p data-i18n="occ.3d">Team lunches, customer appreciation days and holiday parties.</p></div>
+          </li>
+          <li class="reveal">
+            <span class="occ-num">04</span>
+            <div><h3 data-i18n="occ.4t">Private &amp; family celebrations</h3>
+            <p data-i18n="occ.4d">Family dinners, reunions and weekend get-togethers of any size.</p></div>
+          </li>
+          <li class="reveal">
+            <span class="occ-num">05</span>
+            <div><h3 data-i18n="occ.5t">Community &amp; block parties</h3>
+            <p data-i18n="occ.5d">Neighborhood gatherings and community events with a line out the door.</p></div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+
+    <!-- ════════════════ MENU ════════════════ -->
+    <section class="menu" id="menu" aria-labelledby="menu-title">
+      <div class="wrap">
+        <header class="menu-head">
+          <p class="eyebrow" data-i18n="menu.eyebrow">The menu</p>
+          <h2 class="section-title" id="menu-title" data-i18n="menu.title">What's on the truck</h2>
+          <p class="section-lede" data-i18n="menu.lede">Every order is cooked fresh on-site. Your exact menu is set with Tony during your consultation, and options can vary by event.</p>
+        </header>
+
+        <div class="menu-ui">
+          <div class="menu-tabs" role="tablist" aria-label="Menu categories">
+            <button role="tab" id="tab-tacos" aria-controls="panel-tacos" aria-selected="true" tabindex="0" data-i18n="menu.cat.tacos">Tacos</button>
+            <button role="tab" id="tab-quesadillas" aria-controls="panel-quesadillas" aria-selected="false" tabindex="-1" data-i18n="menu.cat.quesadillas">Quesadillas</button>
+            <button role="tab" id="tab-specialties" aria-controls="panel-specialties" aria-selected="false" tabindex="-1" data-i18n="menu.cat.specialties">Specialties</button>
+            <button role="tab" id="tab-drinks" aria-controls="panel-drinks" aria-selected="false" tabindex="-1" data-i18n="menu.cat.drinks">Drinks</button>
+          </div>
+
+          <div class="menu-panels">
+            <div class="menu-panel" role="tabpanel" id="panel-tacos" aria-labelledby="tab-tacos" tabindex="0">
+              <article class="dish">
+                <img src="assets/menu/asada-tacos.webp" width="720" height="720" loading="lazy" decoding="async" alt="Asada tacos">
+                <div><h3>Asada</h3><p data-i18n="dish.asada">Grilled, seasoned steak.</p></div>
+              </article>
+              <article class="dish">
+                <img src="assets/menu/al-pastor-tacos.webp" width="720" height="720" loading="lazy" decoding="async" alt="Al pastor tacos">
+                <div><h3>Al Pastor</h3><p data-i18n="dish.pastor">Marinated pork.</p></div>
+              </article>
+              <article class="dish">
+                <img src="assets/menu/pollo-tacos.webp" width="720" height="720" loading="lazy" decoding="async" alt="Pollo tacos">
+                <div><h3>Pollo</h3><p data-i18n="dish.pollo">Seasoned chicken.</p></div>
+              </article>
+            </div>
+
+            <div class="menu-panel" role="tabpanel" id="panel-quesadillas" aria-labelledby="tab-quesadillas" tabindex="0" hidden>
+              <article class="dish">
+                <img src="assets/menu/asada-quesadilla.webp" width="720" height="720" loading="lazy" decoding="async" alt="Asada quesadilla">
+                <div><h3 data-i18n="dish.q.asada.t">Asada Quesadilla</h3><p data-i18n="dish.q.asada">Steak and melted cheese in a griddled tortilla.</p></div>
+              </article>
+              <article class="dish">
+                <img src="assets/menu/al-pastor-quesadilla.webp" width="720" height="720" loading="lazy" decoding="async" alt="Al pastor quesadilla">
+                <div><h3 data-i18n="dish.q.pastor.t">Al Pastor Quesadilla</h3><p data-i18n="dish.q.pastor">Marinated pork and melted cheese.</p></div>
+              </article>
+              <article class="dish">
+                <img src="assets/menu/pollo-quesadilla.webp" width="720" height="720" loading="lazy" decoding="async" alt="Pollo quesadilla">
+                <div><h3 data-i18n="dish.q.pollo.t">Pollo Quesadilla</h3><p data-i18n="dish.q.pollo">Chicken and melted cheese.</p></div>
+              </article>
+            </div>
+
+            <div class="menu-panel" role="tabpanel" id="panel-specialties" aria-labelledby="tab-specialties" tabindex="0" hidden>
+              <article class="dish">
+                <img src="assets/menu/quesabirria.webp" width="720" height="720" loading="lazy" decoding="async" alt="Quesabirria tacos">
+                <div><h3>Quesabirria</h3><p data-i18n="dish.birria">Birria and melted cheese in a crisped tortilla.</p></div>
+              </article>
+              <article class="dish">
+                <img src="assets/menu/taco-boxes.webp" width="720" height="720" loading="lazy" decoding="async" alt="Taco boxes">
+                <div><h3 data-i18n="dish.boxes.t">Taco Boxes</h3><p data-i18n="dish.boxes">Boxed taco spreads, easy to set out for a crowd.</p></div>
+              </article>
+            </div>
+
+            <div class="menu-panel" role="tabpanel" id="panel-drinks" aria-labelledby="tab-drinks" tabindex="0" hidden>
+              <article class="dish">
+                <img src="assets/menu/sodas.webp" width="720" height="720" loading="lazy" decoding="async" alt="Bottled sodas">
+                <div><h3 data-i18n="dish.sodas.t">Sodas</h3><p data-i18n="dish.sodas">Cold sodas to go with everything.</p></div>
+              </article>
+            </div>
+          </div>
+        </div>
+
+        <!-- Packages: verified "starting at" prices only -->
+        <div class="packages" id="packages">
+          <header class="packages-head">
+            <h3 class="packages-title" data-i18n="pkg.title">Catering packages</h3>
+            <p data-i18n="pkg.lede">Starting prices. Your final quote depends on guest count, menu choices, location and event details.</p>
+          </header>
+          <div class="package-row">
+            <div class="package">
+              <p class="package-name" data-i18n="pkg.small">Small event</p>
+              <p class="package-price"><span data-i18n="pkg.from">From</span> <strong>$1,000</strong></p>
+              <p class="package-desc" data-i18n="pkg.smallDesc">Backyard parties, family dinners and casual get-togethers.</p>
+            </div>
+            <div class="package package-featured">
+              <p class="package-name" data-i18n="pkg.standard">Standard event</p>
+              <p class="package-price"><span data-i18n="pkg.from">From</span> <strong>$2,000</strong></p>
+              <p class="package-desc" data-i18n="pkg.standardDesc">Birthdays, company events, graduation parties and weekend celebrations.</p>
+            </div>
+            <div class="package">
+              <p class="package-name" data-i18n="pkg.large">Large event</p>
+              <p class="package-price"><span data-i18n="pkg.from">From</span> <strong>$3,000</strong></p>
+              <p class="package-desc" data-i18n="pkg.largeDesc">Weddings, receptions, block parties and community events.</p>
+            </div>
+          </div>
+          <div class="packages-foot">
+            <p data-i18n="pkg.deposit">A <strong>$200 deposit</strong> reserves your date once your details are confirmed.</p>
+            <a href="#book" class="btn btn-primary" data-book="packages" data-i18n="cta.quote">Get Your Quote</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ════════════════ STORY ════════════════ -->
+    <section class="story" id="about" aria-labelledby="story-title">
+      <div class="story-body">
+        <p class="eyebrow" data-i18n="story.eyebrow">About TC Tacos</p>
+        <h2 class="section-title" id="story-title" data-i18n="story.title">Planned with Tony.<br>Built on showing up.</h2>
+        <p data-i18n="story.p1">TC Tacos Catering serves families, couples and businesses across Kennewick, Pasco and Richland. When you book with us, you plan your event directly with Tony, and he makes sure it is taken care of.</p>
+        <p data-i18n="story.p2">We run three trucks, so we can cover your event even on the busiest weekends. Every taco is cooked at your event and served hot, the way it should be.</p>
+        <blockquote class="story-quote">
+          <p data-i18n="story.quote">“Best service in town.”</p>
+          <footer data-i18n="story.quoteBy">— painted on our trailer, and the standard we hold ourselves to</footer>
+        </blockquote>
+      </div>
+      <figure class="story-media reveal-mask">
+        <img src="assets/photos/golden-1600.webp"
+             srcset="assets/photos/golden-800.webp 800w, assets/photos/golden-1600.webp 1600w"
+             sizes="(min-width: 960px) 50vw, 100vw" width="1600" height="900" loading="lazy" decoding="async"
+             alt="The TC Tacos trailer at sunset with the serving window open and staff setting up" data-parallax>
+      </figure>
+    </section>
+
+
+    <!-- ════════════════ GALLERY ════════════════ -->
+    <section class="gallery" id="gallery" aria-labelledby="gallery-title">
+      <div class="wrap">
+        <header class="gallery-head">
+          <div>
+            <p class="eyebrow" data-i18n="gallery.eyebrow">From a recent event</p>
+            <h2 class="section-title" id="gallery-title" data-i18n="gallery.title">Sunset to string lights</h2>
+          </div>
+          <p class="gallery-more">
+            <span data-i18n="gallery.more">More from our events on</span>
+            <a href="https://instagram.com/tctacoscatering" target="_blank" rel="noopener">Instagram</a> &amp;
+            <a href="https://www.facebook.com/tctacoscatering" target="_blank" rel="noopener">Facebook</a>
+          </p>
+        </header>
+
+        <ul class="gallery-grid">
+          <li class="g-a"><button type="button" class="g-item" data-full="assets/photos/truck-1600.webp" data-caption="The trailer, ready before guests arrive">
+            <img src="assets/photos/truck-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="The TC Tacos trailer parked in a backyard at golden hour"></button></li>
+          <li class="g-b"><button type="button" class="g-item" data-full="assets/photos/golden-1600.webp" data-caption="Window open, griddle on">
+            <img src="assets/photos/golden-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="Staff setting up the serving table beside the trailer at sunset"></button></li>
+          <li class="g-c"><button type="button" class="g-item" data-full="assets/photos/crowd-1600.webp" data-caption="Guests lining up at dusk">
+            <img src="assets/photos/crowd-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="Guests gathering and lining up at the serving table at dusk"></button></li>
+          <li class="g-d"><button type="button" class="g-item" data-full="assets/photos/night-1600.webp" data-caption="Serving under the string lights">
+            <img src="assets/photos/night-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="Staff serving guests under string lights after dark"></button></li>
+          <li class="g-e"><button type="button" class="g-item" data-full="assets/photos/lights-1600.webp" data-caption="The party keeps going after dark">
+            <img src="assets/photos/lights-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="Guests talking in a backyard lit by string lights while the trailer serves"></button></li>
         </ul>
       </div>
-      <div class="footer-col">
-        <h4 data-i18n="footer.contactLabel">Contact</h4>
+
+      <dialog class="lightbox" aria-label="Photo viewer">
+        <figure>
+          <img alt="" width="1600" height="900">
+          <figcaption></figcaption>
+        </figure>
+        <button type="button" class="lb-btn lb-prev" aria-label="Previous photo">‹</button>
+        <button type="button" class="lb-btn lb-next" aria-label="Next photo">›</button>
+        <button type="button" class="lb-btn lb-close" aria-label="Close photo viewer">×</button>
+      </dialog>
+    </section>
+
+
+    <!-- ════════════════ HOW IT WORKS ════════════════ -->
+    <section class="steps" aria-labelledby="steps-title">
+      <div class="wrap">
+        <header class="steps-head">
+          <p class="eyebrow" data-i18n="steps.eyebrow">How it works</p>
+          <h2 class="section-title" id="steps-title" data-i18n="steps.title">Three steps to a fed, happy crowd</h2>
+        </header>
+        <ol class="steps-list">
+          <li class="reveal">
+            <span class="step-num">1</span>
+            <h3 data-i18n="steps.1t">Schedule a consultation</h3>
+            <p data-i18n="steps.1d">Pick a time that works for you on our booking calendar. It takes about a minute.</p>
+          </li>
+          <li class="reveal">
+            <span class="step-num">2</span>
+            <h3 data-i18n="steps.2t">Plan it with Tony</h3>
+            <p data-i18n="steps.2d">Talk through your date, guest count, location and menu, and get your personalized quote.</p>
+          </li>
+          <li class="reveal">
+            <span class="step-num">3</span>
+            <h3 data-i18n="steps.3t">Lock in your date</h3>
+            <p data-i18n="steps.3d">Your $200 deposit confirms the reservation. On the day, we arrive, set up and cook.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+
+    <!-- Testimonials render here only when verified reviews are added to TC_REVIEWS in main.js -->
+    <section class="reviews" id="reviews" aria-labelledby="reviews-title" hidden>
+      <div class="wrap">
+        <p class="eyebrow" data-i18n="reviews.eyebrow">Kind words</p>
+        <h2 class="section-title" id="reviews-title" data-i18n="reviews.title">From our hosts</h2>
+        <div class="reviews-list"></div>
+      </div>
+    </section>
+
+
+    <!-- ════════════════ FAQ ════════════════ -->
+    <section class="faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq-wrap">
+        <header class="faq-head">
+          <p class="eyebrow" data-i18n="faq.eyebrow">Questions</p>
+          <h2 class="section-title" id="faq-title" data-i18n="faq.title">Good to know before you book</h2>
+          <p data-i18n="faq.more">Still wondering about something? Call or text Tony at</p>
+          <a class="faq-phone" href="tel:+15097133555" data-track="call_click" data-track-location="faq">(509) 713-3555</a>
+        </header>
+
+        <div class="faq-list">
+          <details>
+            <summary data-i18n="faq.q1">Is booking a time on the calendar a confirmed reservation?</summary>
+            <div class="faq-a"><p data-i18n="faq.a1">No. The calendar books your free consultation with Tony. Your event date is reserved once your details are confirmed and your $200 deposit is in.</p></div>
+          </details>
+          <details>
+            <summary data-i18n="faq.q2">How much does taco catering cost?</summary>
+            <div class="faq-a"><p data-i18n="faq.a2">Packages start at $1,000 for small events, $2,000 for standard events and $3,000 for large events. Your final price depends on guest count, menu choices, location and event details, and Tony confirms it with you during your consultation.</p></div>
+          </details>
+          <details>
+            <summary data-i18n="faq.q3">What does the $200 deposit do?</summary>
+            <div class="faq-a"><p data-i18n="faq.a3">It holds your date on our calendar so a truck is reserved for you. The remaining balance is confirmed after Tony reviews your event details.</p></div>
+          </details>
+          <details>
+            <summary data-i18n="faq.q4">Which areas do you serve?</summary>
+            <div class="faq-a"><p data-i18n="faq.a4">We cater across the Tri-Cities: Kennewick, Pasco and Richland. Planning something farther out? Ask Tony during your consultation, since location is part of your quote.</p></div>
+          </details>
+          <details>
+            <summary data-i18n="faq.q5">Do you cook at the event?</summary>
+            <div class="faq-a"><p data-i18n="faq.a5">Yes. We bring the truck and cook everything fresh on-site, so your guests get their tacos hot.</p></div>
+          </details>
+          <details>
+            <summary data-i18n="faq.q6">Can you handle more than one event on the same day?</summary>
+            <div class="faq-a"><p data-i18n="faq.a6">We run three trucks and can serve up to three events per day. Popular weekends still fill up, so it is best to reach out early.</p></div>
+          </details>
+          <details>
+            <summary data-i18n="faq.q7">Can you work with allergies or dietary needs?</summary>
+            <div class="faq-a"><p data-i18n="faq.a7">Tell Tony about any allergies or dietary needs during your consultation and he will let you know what the menu can accommodate for your event.</p></div>
+          </details>
+          <details>
+            <summary data-i18n="faq.q8">What is on the menu?</summary>
+            <div class="faq-a"><p data-i18n="faq.a8">Asada, al pastor and pollo tacos and quesadillas, quesabirria, taco boxes and sodas. Menu options may vary by event.</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ════════════════ BOOKING ════════════════ -->
+    <section class="book" id="book" aria-labelledby="book-title">
+      <div class="wrap book-wrap">
+        <div class="book-intro">
+          <p class="eyebrow" data-i18n="book.eyebrow">Plan your event</p>
+          <h2 class="section-title" id="book-title" data-i18n="book.title">Schedule your free catering consultation</h2>
+          <p data-i18n="book.lede">Choose a time below and Tony will go over your date, guest count, location and menu, then send your personalized quote.</p>
+          <p class="book-note" data-i18n="book.note"><strong>Good to know:</strong> this books a consultation, not a confirmed reservation. Your date is locked in with a $200 deposit after your details are confirmed.</p>
+
+          <div class="book-alt">
+            <p data-i18n="book.alt">Prefer to reach Tony directly?</p>
+            <ul>
+              <li><a href="tel:+15097133555" data-track="call_click" data-track-location="booking">Call (509) 713-3555</a></li>
+              <li><a href="sms:+15097133555" data-track="text_click" data-track-location="booking" data-i18n="book.text">Text Tony</a></li>
+              <li><a href="mailto:tctacoscatering@yahoo.com" data-track="email_click">tctacoscatering@yahoo.com</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="booking" data-booking data-state="idle">
+          <div class="booking-state booking-loading" role="status">
+            <span class="spinner" aria-hidden="true"></span>
+            <span data-i18n="book.loading">Loading available times…</span>
+          </div>
+
+          <div class="booking-state booking-error" role="alert">
+            <h3 data-i18n="book.errTitle">The calendar didn't load</h3>
+            <p data-i18n="book.errBody">This can happen with a slow connection or an ad blocker. You can open the booking page directly, or call Tony.</p>
+            <div class="booking-error-actions">
+              <a class="btn btn-primary" data-booking-link target="_blank" rel="noopener" href="#" data-i18n="book.openDirect">Open booking page</a>
+              <button type="button" class="btn btn-ghost-dark" data-booking-retry data-i18n="book.retry">Try again</button>
+              <a class="btn btn-ghost-dark" href="tel:+15097133555" data-track="call_click" data-track-location="booking_error">Call (509) 713-3555</a>
+            </div>
+          </div>
+
+          <div class="booking-state booking-success" data-booking-success>
+            <h3 data-i18n="book.okTitle">Your consultation is scheduled</h3>
+            <p data-i18n="book.okBody">Check your email for the details. Tony will go over your event with you at that time. Remember, your date is reserved once your $200 deposit is in.</p>
+          </div>
+
+          <div class="booking-embed" data-booking-embed></div>
+
+          <p class="booking-direct">
+            <span data-i18n="book.trouble">Trouble with the calendar?</span>
+            <a data-booking-link target="_blank" rel="noopener" href="#" data-i18n="book.openDirectLong">Open it in a new tab</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+
+  <!-- ════════════════ FOOTER ════════════════ -->
+  <footer class="footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a href="#top" class="wordmark wordmark-footer" aria-label="TC Tacos Catering, back to top">
+          <span class="wordmark-tc">TC</span>
+          <span class="wordmark-name">Tacos</span>
+          <span class="wordmark-sub">Catering</span>
+        </a>
+        <p data-i18n="footer.tagline">Taco catering cooked fresh on-site for weddings, birthdays, company events and backyard parties.</p>
+        <p class="footer-area"><span data-i18n="footer.area">Serving</span> Kennewick · Pasco · Richland, WA</p>
+      </div>
+      <nav class="footer-col" aria-label="Footer">
+        <h2 data-i18n="footer.explore">Explore</h2>
         <ul>
-          <li><a href="tel:5097133555">(509) 713-3555</a></li>
-          <li><a href="mailto:tctacoscatering@yahoo.com">tctacoscatering@yahoo.com</a></li>
-          <li><a href="https://instagram.com/tctacoscatering" target="_blank" rel="noopener">@tctacoscatering</a></li>
-          <li><a href="https://www.facebook.com/tctacoscatering" target="_blank" rel="noopener">TC Tacos Catering</a></li>
+          <li><a href="#menu" data-i18n="nav.menu">Menu</a></li>
+          <li><a href="#services" data-i18n="nav.services">Catering</a></li>
+          <li><a href="#gallery" data-i18n="nav.gallery">Gallery</a></li>
+          <li><a href="#about" data-i18n="nav.about">About</a></li>
+          <li><a href="#faq" data-i18n="nav.faq">FAQs</a></li>
+          <li><a href="#book" data-book="footer" data-i18n="cta.plan">Plan Your Event</a></li>
+        </ul>
+      </nav>
+      <div class="footer-col">
+        <h2 data-i18n="footer.contact">Contact</h2>
+        <ul>
+          <li><a href="tel:+15097133555" data-track="call_click" data-track-location="footer">(509) 713-3555</a></li>
+          <li><a href="mailto:tctacoscatering@yahoo.com" data-track="email_click">tctacoscatering@yahoo.com</a></li>
+          <li><a href="https://instagram.com/tctacoscatering" target="_blank" rel="noopener">Instagram · @tctacoscatering</a></li>
+          <li><a href="https://www.facebook.com/tctacoscatering" target="_blank" rel="noopener">Facebook · TC Tacos Catering</a></li>
         </ul>
       </div>
     </div>
-    <div class="footer-bottom">
-      <p data-i18n="footer.copy">&copy; 2025 TC Tacos Catering. All rights reserved.</p>
-      <p>Tri-Cities, WA</p>
+    <div class="wrap footer-bottom">
+      <p>© <span data-year>2026</span> TC Tacos Catering</p>
+      <a href="privacy.html" data-i18n="footer.privacy">Privacy</a>
     </div>
   </footer>
 
 
-  <!-- ═══════════════════════════════════════════════════
-       MOBILE STICKY BAR — single Book Now button
-       ═══════════════════════════════════════════════════ -->
+  <!-- Mobile sticky actions -->
   <div class="mobile-bar" id="mobileBar">
-    <button class="mobile-bar-item mobile-bar-book booking-trigger">
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-      <span data-i18n="nav.book">Book Now</span>
-    </button>
+    <a href="tel:+15097133555" class="mobile-bar-call" data-track="call_click" data-track-location="mobile_bar" aria-label="Call TC Tacos at (509) 713-3555">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+      <span data-i18n="mbar.call">Call</span>
+    </a>
+    <a href="#book" class="btn btn-primary mobile-bar-book" data-book="mobile_bar" data-i18n="cta.plan">Plan Your Event</a>
   </div>
 
-  <!-- ═══════════════════════════════════════════════════
-       DESKTOP FLOATING BUTTON
-       ═══════════════════════════════════════════════════ -->
-  <button class="float-cta booking-trigger" id="floatCta" aria-label="Book your date">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-    <span data-i18n="shared.bookDate">Book Date</span>
-  </button>
-
-
-  <!-- Scripts — booking config must load before GSAP and app -->
-  <script src="booking.js"></script>
-  <!-- Calendly popup widget script -->
-  <script src="https://assets.calendly.com/assets/external/widget.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
-  <script src="app.js"></script>
-  <script src="cinematic.js"></script>
-  <script src="lang.js"></script>
-
+  <script src="booking.js" defer></script>
+  <script src="lang.js" defer></script>
+  <script src="main.js" defer></script>
 </body>
 </html>
