@@ -27,9 +27,8 @@
   <link rel="preload" as="image" href="assets/photos/hero-1600.webp"
         imagesrcset="assets/photos/hero-800.webp 800w, assets/photos/hero-1600.webp 1600w" imagesizes="100vw" fetchpriority="high">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script>
     /* Enables reveal/entrance styles. If main.js ever fails to run,
@@ -222,48 +221,48 @@
           <div class="menu-panels">
             <div class="menu-panel" role="tabpanel" id="panel-tacos" aria-labelledby="tab-tacos" tabindex="0">
               <article class="dish">
-                <img src="assets/menu/asada-tacos.webp" width="720" height="720" loading="lazy" decoding="async" alt="Asada tacos">
+                <img src="assets/menu/asada-tacos.webp" srcset="assets/menu/asada-tacos-360.webp 360w, assets/menu/asada-tacos.webp 720w" sizes="(max-width: 860px) 112px, 260px" width="720" height="720" loading="lazy" decoding="async" alt="Asada tacos">
                 <div><h3>Asada</h3><p data-i18n="dish.asada">Grilled, seasoned steak.</p></div>
               </article>
               <article class="dish">
-                <img src="assets/menu/al-pastor-tacos.webp" width="720" height="720" loading="lazy" decoding="async" alt="Al pastor tacos">
+                <img src="assets/menu/al-pastor-tacos.webp" srcset="assets/menu/al-pastor-tacos-360.webp 360w, assets/menu/al-pastor-tacos.webp 720w" sizes="(max-width: 860px) 112px, 260px" width="720" height="720" loading="lazy" decoding="async" alt="Al pastor tacos">
                 <div><h3>Al Pastor</h3><p data-i18n="dish.pastor">Marinated pork.</p></div>
               </article>
               <article class="dish">
-                <img src="assets/menu/pollo-tacos.webp" width="720" height="720" loading="lazy" decoding="async" alt="Pollo tacos">
+                <img src="assets/menu/pollo-tacos.webp" srcset="assets/menu/pollo-tacos-360.webp 360w, assets/menu/pollo-tacos.webp 720w" sizes="(max-width: 860px) 112px, 260px" width="720" height="720" loading="lazy" decoding="async" alt="Pollo tacos">
                 <div><h3>Pollo</h3><p data-i18n="dish.pollo">Seasoned chicken.</p></div>
               </article>
             </div>
 
             <div class="menu-panel" role="tabpanel" id="panel-quesadillas" aria-labelledby="tab-quesadillas" tabindex="0" hidden>
               <article class="dish">
-                <img src="assets/menu/asada-quesadilla.webp" width="720" height="720" loading="lazy" decoding="async" alt="Asada quesadilla">
+                <img src="assets/menu/asada-quesadilla.webp" srcset="assets/menu/asada-quesadilla-360.webp 360w, assets/menu/asada-quesadilla.webp 720w" sizes="(max-width: 860px) 112px, 260px" width="720" height="720" loading="lazy" decoding="async" alt="Asada quesadilla">
                 <div><h3 data-i18n="dish.q.asada.t">Asada Quesadilla</h3><p data-i18n="dish.q.asada">Steak and melted cheese in a griddled tortilla.</p></div>
               </article>
               <article class="dish">
-                <img src="assets/menu/al-pastor-quesadilla.webp" width="720" height="720" loading="lazy" decoding="async" alt="Al pastor quesadilla">
+                <img src="assets/menu/al-pastor-quesadilla.webp" srcset="assets/menu/al-pastor-quesadilla-360.webp 360w, assets/menu/al-pastor-quesadilla.webp 720w" sizes="(max-width: 860px) 112px, 260px" width="720" height="720" loading="lazy" decoding="async" alt="Al pastor quesadilla">
                 <div><h3 data-i18n="dish.q.pastor.t">Al Pastor Quesadilla</h3><p data-i18n="dish.q.pastor">Marinated pork and melted cheese.</p></div>
               </article>
               <article class="dish">
-                <img src="assets/menu/pollo-quesadilla.webp" width="720" height="720" loading="lazy" decoding="async" alt="Pollo quesadilla">
+                <img src="assets/menu/pollo-quesadilla.webp" srcset="assets/menu/pollo-quesadilla-360.webp 360w, assets/menu/pollo-quesadilla.webp 720w" sizes="(max-width: 860px) 112px, 260px" width="720" height="720" loading="lazy" decoding="async" alt="Pollo quesadilla">
                 <div><h3 data-i18n="dish.q.pollo.t">Pollo Quesadilla</h3><p data-i18n="dish.q.pollo">Chicken and melted cheese.</p></div>
               </article>
             </div>
 
             <div class="menu-panel" role="tabpanel" id="panel-specialties" aria-labelledby="tab-specialties" tabindex="0" hidden>
               <article class="dish">
-                <img src="assets/menu/quesabirria.webp" width="720" height="720" loading="lazy" decoding="async" alt="Quesabirria tacos">
+                <img src="assets/menu/quesabirria.webp" srcset="assets/menu/quesabirria-360.webp 360w, assets/menu/quesabirria.webp 720w" sizes="(max-width: 860px) 112px, 260px" width="720" height="720" loading="lazy" decoding="async" alt="Quesabirria tacos">
                 <div><h3>Quesabirria</h3><p data-i18n="dish.birria">Birria and melted cheese in a crisped tortilla.</p></div>
               </article>
               <article class="dish">
-                <img src="assets/menu/taco-boxes.webp" width="720" height="720" loading="lazy" decoding="async" alt="Taco boxes">
+                <img src="assets/menu/taco-boxes.webp" srcset="assets/menu/taco-boxes-360.webp 360w, assets/menu/taco-boxes.webp 720w" sizes="(max-width: 860px) 112px, 260px" width="720" height="720" loading="lazy" decoding="async" alt="Taco boxes">
                 <div><h3 data-i18n="dish.boxes.t">Taco Boxes</h3><p data-i18n="dish.boxes">Boxed taco spreads, easy to set out for a crowd.</p></div>
               </article>
             </div>
 
             <div class="menu-panel" role="tabpanel" id="panel-drinks" aria-labelledby="tab-drinks" tabindex="0" hidden>
               <article class="dish">
-                <img src="assets/menu/sodas.webp" width="720" height="720" loading="lazy" decoding="async" alt="Bottled sodas">
+                <img src="assets/menu/sodas.webp" srcset="assets/menu/sodas-360.webp 360w, assets/menu/sodas.webp 720w" sizes="(max-width: 860px) 112px, 260px" width="720" height="720" loading="lazy" decoding="async" alt="Bottled sodas">
                 <div><h3 data-i18n="dish.sodas.t">Sodas</h3><p data-i18n="dish.sodas">Cold sodas to go with everything.</p></div>
               </article>
             </div>
