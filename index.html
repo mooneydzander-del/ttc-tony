@@ -11,6 +11,11 @@
   <!-- Calendly popup widget styles -->
   <link href="https://assets.calendly.com/assets/external/widget.css" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    /* Hide hero text only until the entrance animation starts; show it anyway after 2.5s */
+    document.documentElement.classList.add('hero-pending');
+    setTimeout(function () { document.documentElement.classList.remove('hero-pending'); }, 2500);
+  </script>
 </head>
 <body>
 
@@ -47,7 +52,8 @@
 
     <!-- L1: Video background -->
     <div class="hero-video-layer" aria-hidden="true">
-      <video class="hero-bg-video" autoplay muted loop playsinline>
+      <video class="hero-bg-video" autoplay muted loop playsinline preload="auto" poster="/public/videos/tc-tacos-poster.jpg">
+        <source src="/public/videos/tc-tacos-cinematic-bg-mobile.mp4" type="video/mp4" media="(max-width: 768px)">
         <source src="/public/videos/tc-tacos-cinematic-bg.mp4" type="video/mp4">
       </video>
     </div>
@@ -133,25 +139,25 @@
     <!-- Belt slider — full section width -->
     <div class="belt-section" id="beltSection">
       <div class="belt-track" id="beltTrack">
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/asada-tacos.png" alt="Asada Tacos" loading="eager"><span class="dish-emoji" aria-hidden="true">🥩</span></div><p class="dish-name">Asada Tacos</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/al-pastor-tacos.png" alt="Al Pastor Tacos" loading="eager"><span class="dish-emoji" aria-hidden="true">🌮</span></div><p class="dish-name">Al Pastor Tacos</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/pollo-tacos.png" alt="Pollo Tacos" loading="eager"><span class="dish-emoji" aria-hidden="true">🍗</span></div><p class="dish-name">Pollo Tacos</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/asada-quesadilla.png" alt="Asada Quesadilla" loading="eager"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Asada Quesadilla</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/al-pastor-quesadilla.png" alt="Al Pastor Quesadilla" loading="eager"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Al Pastor Quesadilla</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/pollo-quesadilla.png" alt="Pollo Quesadilla" loading="eager"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Pollo Quesadilla</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/quesabirria.png" alt="Quesabirria" loading="eager"><span class="dish-emoji" aria-hidden="true">🌶️</span></div><p class="dish-name">Quesabirria</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/taco-boxes.png" alt="Taco Boxes" loading="eager"><span class="dish-emoji" aria-hidden="true">📦</span></div><p class="dish-name">Taco Boxes</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/sodas.png" alt="Sodas" loading="eager"><span class="dish-emoji" aria-hidden="true">🥤</span></div><p class="dish-name">Sodas</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/asada-tacos.webp" alt="Asada Tacos" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🥩</span></div><p class="dish-name">Asada Tacos</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/al-pastor-tacos.webp" alt="Al Pastor Tacos" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🌮</span></div><p class="dish-name">Al Pastor Tacos</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/pollo-tacos.webp" alt="Pollo Tacos" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🍗</span></div><p class="dish-name">Pollo Tacos</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/asada-quesadilla.webp" alt="Asada Quesadilla" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Asada Quesadilla</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/al-pastor-quesadilla.webp" alt="Al Pastor Quesadilla" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Al Pastor Quesadilla</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/pollo-quesadilla.webp" alt="Pollo Quesadilla" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Pollo Quesadilla</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/quesabirria.webp" alt="Quesabirria" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🌶️</span></div><p class="dish-name">Quesabirria</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/taco-boxes.webp" alt="Taco Boxes" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">📦</span></div><p class="dish-name">Taco Boxes</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/sodas.webp" alt="Sodas" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🥤</span></div><p class="dish-name">Sodas</p></div>
         <!-- Duplicate set for seamless loop -->
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/asada-tacos.png" alt="Asada Tacos" loading="eager"><span class="dish-emoji" aria-hidden="true">🥩</span></div><p class="dish-name">Asada Tacos</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/al-pastor-tacos.png" alt="Al Pastor Tacos" loading="eager"><span class="dish-emoji" aria-hidden="true">🌮</span></div><p class="dish-name">Al Pastor Tacos</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/pollo-tacos.png" alt="Pollo Tacos" loading="eager"><span class="dish-emoji" aria-hidden="true">🍗</span></div><p class="dish-name">Pollo Tacos</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/asada-quesadilla.png" alt="Asada Quesadilla" loading="eager"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Asada Quesadilla</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/al-pastor-quesadilla.png" alt="Al Pastor Quesadilla" loading="eager"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Al Pastor Quesadilla</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/pollo-quesadilla.png" alt="Pollo Quesadilla" loading="eager"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Pollo Quesadilla</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/quesabirria.png" alt="Quesabirria" loading="eager"><span class="dish-emoji" aria-hidden="true">🌶️</span></div><p class="dish-name">Quesabirria</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/taco-boxes.png" alt="Taco Boxes" loading="eager"><span class="dish-emoji" aria-hidden="true">📦</span></div><p class="dish-name">Taco Boxes</p></div>
-        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/sodas.png" alt="Sodas" loading="eager"><span class="dish-emoji" aria-hidden="true">🥤</span></div><p class="dish-name">Sodas</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/asada-tacos.webp" alt="Asada Tacos" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🥩</span></div><p class="dish-name">Asada Tacos</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/al-pastor-tacos.webp" alt="Al Pastor Tacos" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🌮</span></div><p class="dish-name">Al Pastor Tacos</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/pollo-tacos.webp" alt="Pollo Tacos" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🍗</span></div><p class="dish-name">Pollo Tacos</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/asada-quesadilla.webp" alt="Asada Quesadilla" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Asada Quesadilla</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/al-pastor-quesadilla.webp" alt="Al Pastor Quesadilla" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Al Pastor Quesadilla</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/pollo-quesadilla.webp" alt="Pollo Quesadilla" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🧀</span></div><p class="dish-name">Pollo Quesadilla</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/quesabirria.webp" alt="Quesabirria" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🌶️</span></div><p class="dish-name">Quesabirria</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/taco-boxes.webp" alt="Taco Boxes" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">📦</span></div><p class="dish-name">Taco Boxes</p></div>
+        <div class="dish-card"><div class="dish-plate"><img class="dish-img" src="assets/menu/sodas.webp" alt="Sodas" width="360" height="360" loading="eager" decoding="async"><span class="dish-emoji" aria-hidden="true">🥤</span></div><p class="dish-name">Sodas</p></div>
       </div>
     </div>
 

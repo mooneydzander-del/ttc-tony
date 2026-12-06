@@ -692,9 +692,13 @@ body { animation: page-in 0.5s ease both; }
   margin-left: clamp(24px, 7vw, 110px);
   max-width: clamp(360px, 44vw, 660px);
   padding: calc(var(--nav-h) + 32px) 0 88px;
-  opacity: 0; /* GSAP entrance animates this in */
   will-change: transform;
 }
+/* Hidden only while the entrance animation is pending. The class is
+   added by an inline script in <head> and removed by cinematic.js, or
+   after a short timeout if the GSAP CDN is slow or blocked — so the
+   headline and Book Now button can never stay invisible. */
+.hero-pending .hero-content { opacity: 0; }
 
 .hero-eyebrow {
   font-family: var(--font-head);

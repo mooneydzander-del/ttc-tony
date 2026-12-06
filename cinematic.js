@@ -7,7 +7,11 @@
 (function () {
   'use strict';
 
-  if (typeof gsap === 'undefined') return;
+  /* GSAP missing (CDN blocked/failed) → show hero text right away */
+  if (typeof gsap === 'undefined') {
+    document.documentElement.classList.remove('hero-pending');
+    return;
+  }
 
   gsap.registerPlugin(ScrollTrigger);
   if (typeof ScrollToPlugin !== 'undefined') gsap.registerPlugin(ScrollToPlugin);
@@ -71,6 +75,8 @@
     { x: 0, opacity: 1, duration: 1.4, ease: 'power3.out' },
     '-=1.3'
   );
+  /* GSAP now controls the hero's opacity inline — drop the CSS hide */
+  document.documentElement.classList.remove('hero-pending');
 
   /* Stagger text elements inside hero */
   var heroEls = [
