@@ -40,14 +40,13 @@
       launcher: 'Chat with us',
       title: 'TC Tacos assistant',
       subtitle: 'Menu, prices and booking help',
-      welcome: 'Hi! I can answer questions about our menu, packages and prices, and walk you through reserving your date online. What can I help with?',
-      gated: 'Before reaching Tony, let me help. Most questions about the menu, prices and booking get answered right here in seconds. What do you need?',
+      welcome: 'Hi there! How can we help today? Ask about our menu, prices, availability or how booking works, and you’ll get an answer right away.',
       chips: ['How do I book?', "What's on the menu?", 'Prices and deposit', 'Do you serve my area?'],
       placeholder: 'Type your question…',
       send: 'Send',
       close: 'Close chat',
       typing: 'Typing',
-      stillNeed: 'Still need help? Contact Tony',
+      stillNeed: 'Prefer to talk to Tony? Get his contact info',
       contactTitle: 'Contact Tony',
       contactNote: 'Tony will get back to you as soon as he can.',
       call: 'Call', text: 'Text', email: 'Email',
@@ -58,14 +57,13 @@
       launcher: 'Chatea con nosotros',
       title: 'Asistente de TC Tacos',
       subtitle: 'Ayuda con menú, precios y reservas',
-      welcome: '¡Hola! Puedo responder preguntas sobre el menú, los paquetes y los precios, y ayudarte a reservar tu fecha en línea. ¿En qué te ayudo?',
-      gated: 'Antes de contactar a Tony, déjame ayudarte. La mayoría de las preguntas sobre el menú, precios y reservas se responden aquí en segundos. ¿Qué necesitas?',
+      welcome: '¡Hola! ¿En qué te podemos ayudar hoy? Pregunta sobre el menú, precios, disponibilidad o cómo reservar, y te respondemos al instante.',
       chips: ['¿Cómo reservo?', '¿Qué hay en el menú?', 'Precios y depósito', '¿Atienden mi zona?'],
       placeholder: 'Escribe tu pregunta…',
       send: 'Enviar',
       close: 'Cerrar chat',
       typing: 'Escribiendo',
-      stillNeed: '¿Todavía necesitas ayuda? Contacta a Tony',
+      stillNeed: '¿Prefieres hablar con Tony? Ver su contacto',
       contactTitle: 'Contactar a Tony',
       contactNote: 'Tony te responderá lo antes posible.',
       call: 'Llamar', text: 'Mensaje', email: 'Correo',
@@ -84,6 +82,7 @@
   if (!state || !state.sid) {
     state = { sid: 's' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36), msgs: [], userCount: 0, unlocked: false };
   }
+  state.msgs = (state.msgs || []).filter(function (m) { return m.key !== 'gated'; });
   function save() { try { sessionStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
   /* ── Build the widget ───────────────────────────────── */
@@ -207,11 +206,8 @@
 
   /* ── Open / close ───────────────────────────────────── */
   function open(source, gatedType) {
+    // Same friendly greeting however the chat was opened
     if (!state.msgs.length) state.msgs.push({ role: 'bot', key: 'welcome' });
-    if (gatedType && !state.unlocked && !state.gatedShown) {
-      state.msgs.push({ role: 'bot', key: 'gated' });
-      state.gatedShown = true;
-    }
     save();
     panel.hidden = false;
     root.classList.add('is-open');
