@@ -88,8 +88,28 @@
   if (document.readyState === 'complete') setTimeout(startVideo, 400);
   else window.addEventListener('load', function () { setTimeout(startVideo, 400); });
 
+  /* ── Cinematic reveal hooks ───────────────────────────────
+     Classes are added here (not in the HTML) so the page reads
+     normally if this script never runs. */
+  document.querySelectorAll('.section-title, .packages-title').forEach(function (el) {
+    if (!el.closest('.hero')) el.classList.add('title-reveal');
+  });
+  document.querySelectorAll('main .eyebrow').forEach(function (el) {
+    if (!el.closest('.hero')) el.classList.add('reveal-eyebrow');
+  });
+  document.querySelectorAll('.gallery-grid > li').forEach(function (li) { li.classList.add('reveal-tile'); });
+  var stepsList = document.querySelector('.steps-list');
+  if (stepsList) stepsList.classList.add('reveal-line');
+  // Gallery captions shown on hover (the lightbox shows them too)
+  document.querySelectorAll('.g-item[data-caption]').forEach(function (btn) {
+    var cap = document.createElement('span');
+    cap.className = 'g-cap'; cap.setAttribute('aria-hidden', 'true');
+    cap.textContent = btn.getAttribute('data-caption');
+    btn.appendChild(cap);
+  });
+
   /* ── Scroll reveals ───────────────────────────────────── */
-  var revealEls = document.querySelectorAll('.reveal, .reveal-mask');
+  var revealEls = document.querySelectorAll('.reveal, .reveal-mask, .title-reveal, .reveal-eyebrow, .reveal-tile, .reveal-line');
   if ('IntersectionObserver' in window && !reduceMotion) {
     var revIO = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
@@ -119,6 +139,33 @@
     window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(parallax); } }, { passive: true });
     parallax();
   }
+
+  /* ── Hero "camera move" + reading progress ────────────────
+     As the hero scrolls away, its text drifts and fades while the
+     footage pushes in slightly. One rAF per scroll, reads before writes. */
+  var heroEl = document.querySelector('.hero');
+  var heroInner = document.querySelector('.hero-inner');
+  var heroMedia = document.querySelector('.hero-media');
+  var progressBar = document.querySelector('.scroll-progress');
+  var frameQueued = false;
+  function cinematicFrame() {
+    frameQueued = false;
+    var y = window.scrollY;
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    var heroH = heroEl ? heroEl.offsetHeight : 0;
+    if (progressBar) progressBar.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, y / max) : 0).toFixed(4) + ')';
+    if (reduceMotion || !heroEl || !heroInner || !heroMedia) return;
+    var p = Math.min(1, Math.max(0, y / heroH));
+    // gentle: text holds for the first 15% of the scroll, then eases out
+    heroInner.style.transform = p ? 'translate3d(0,' + (p * 70).toFixed(1) + 'px,0)' : '';
+    heroInner.style.opacity = p ? Math.max(0, 1 - Math.max(0, p - 0.15) * 1.1).toFixed(3) : '';
+    heroMedia.style.transform = p ? 'scale(' + (1 + p * 0.06).toFixed(4) + ')' : '';
+  }
+  window.addEventListener('scroll', function () {
+    if (!frameQueued) { frameQueued = true; requestAnimationFrame(cinematicFrame); }
+  }, { passive: true });
+  window.addEventListener('resize', cinematicFrame);
+  cinematicFrame();
 
   /* ── Menu tabs (WAI-ARIA tabs pattern) ────────────────── */
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.menu-tabs [role="tab"]'));
