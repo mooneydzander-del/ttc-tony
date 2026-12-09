@@ -101,7 +101,7 @@ var TC_ES = {
 
   'faq.eyebrow': 'Preguntas',
   'faq.title': 'Bueno saber antes de reservar',
-  'faq.more': '¿Tienes otra pregunta? Llama o manda mensaje a Tony al',
+  'faq.more': '¿Tienes otra pregunta? Nuestro asistente te responde al instante.',
   'faq.q1': '¿Cómo reservo mi fecha?',
   'faq.a1': 'Escoge una fecha disponible en nuestro calendario de reservas, responde unas preguntas rápidas sobre tu evento (invitados, ubicación, paquete y menú) y paga el depósito de $200. Tu fecha queda reservada cuando se paga el depósito.',
   'faq.q2': '¿Cuánto cuesta el catering de tacos?',
@@ -124,7 +124,7 @@ var TC_ES = {
   'book.lede': 'Elige una fecha disponible, cuéntanos de tu evento y paga el depósito de $200 para apartarla, todo en un solo lugar. Toma unos minutos, sin necesidad de llamar.',
   'book.loading': 'Cargando fechas disponibles…',
   'book.errTitle': 'El calendario no cargó',
-  'book.errBody': 'Esto puede pasar con una conexión lenta o un bloqueador de anuncios. Puedes abrir la página de reservas directamente o llamar a Tony.',
+  'book.errBody': 'Esto puede pasar con una conexión lenta o un bloqueador de anuncios. Puedes abrir la página de reservas directamente o chatear con nosotros.',
   'book.openDirect': 'Abrir página de reservas',
   'book.retry': 'Intentar de nuevo',
   'book.okTitle': 'Tu fecha está reservada',
@@ -138,17 +138,21 @@ var TC_ES = {
   'footer.explore': 'Explorar',
   'footer.contact': 'Contacto',
   'footer.privacy': 'Privacidad',
-  'mbar.call': 'Llamar',
   'cta.reserve': 'Reserva Tu Fecha',
-  'ct.title': '¿Preguntas? Contacta a Tony',
-  'ct.call': 'Llamar al',
-  'ct.text': 'Mensaje al (509) 713-3555',
+  'ct.title': '¿Preguntas? Pregúntanos primero',
 
   /* booking side panel */
   'bk.nextTitle': 'Cómo funciona la reserva',
   'bk.next1': 'Elige una fecha disponible en el calendario.',
   'bk.next2': 'Responde unas preguntas rápidas: invitados, ubicación, paquete y menú.',
-  'bk.next3': 'Paga el depósito de $200 para apartar tu tráiler. Tony revisa tu evento y confirma tu total final.'
+  'bk.next3': 'Paga el depósito de $200 para apartar tu tráiler. Tony revisa tu evento y confirma tu total final.',
+
+  /* chat support */
+  'chat.cta': 'Chatea con nosotros',
+  'ct.callTony': 'Llamar a Tony',
+  'ct.textTony': 'Mensaje a Tony',
+  'ct.emailTony': 'Correo a Tony',
+  'mbar.chat': 'Chat'
 };
 
 (function () {

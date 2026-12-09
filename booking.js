@@ -21,10 +21,7 @@ var TC_BOOKING = {
   CALENDLY_URL: 'https://calendly.com/cinemlanding/reserve-tc-tacos-catering-test',
 
 
-  PHONE_DISPLAY: '(509) 713-3555',
-  TEL_HREF: 'tel:+15097133555',
-  SMS_HREF: 'sms:+15097133555',
-  EMAIL: 'tctacoscatering@yahoo.com',
+  // Tony's phone/email live in chat.js and are only revealed after the chat unlocks contact.
 
   // How long to wait for Calendly's script before showing the error state
   LOAD_TIMEOUT_MS: 12000
