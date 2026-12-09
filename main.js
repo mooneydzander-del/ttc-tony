@@ -1,0 +1,230 @@
+/* ============================================================
+   TC TACOS CATERING — main.js
+   Navigation, hero video, reveals, parallax, menu tabs,
+   gallery lightbox, sticky mobile bar, tracking hooks.
+   No dependencies. Booking lives in booking.js.
+   ============================================================ */
+(function () {
+  'use strict';
+  window.TC_MAIN = true;
+
+  /* ── Verified reviews ──────────────────────────────────────
+     Only add real reviews you have permission to publish, e.g.
+     { quote: '…', name: 'Maria G.', event: 'Wedding, Pasco',
+       source: 'Facebook', url: 'https://facebook.com/…' }
+     The section stays hidden while this list is empty. */
+  var TC_REVIEWS = [];
+
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var isDesktop = window.matchMedia('(min-width: 961px)');
+  var track = window.track || function () {};
+
+  /* ── Header: solid after scrolling ────────────────────── */
+  var header = document.querySelector('.site-header');
+  function onScrollHeader() { header.classList.toggle('is-scrolled', window.scrollY > 24); }
+  window.addEventListener('scroll', onScrollHeader, { passive: true });
+  onScrollHeader();
+
+  /* ── Mobile navigation ────────────────────────────────── */
+  var toggle = document.querySelector('.nav-toggle');
+  var panel = document.getElementById('navPanel');
+  function setMenu(open) {
+    panel.classList.toggle('is-open', open);
+    header.classList.toggle('menu-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    document.documentElement.style.overflow = open ? 'hidden' : '';
+    if (open) { var first = panel.querySelector('a'); if (first) first.focus(); }
+  }
+  if (toggle && panel) {
+    toggle.addEventListener('click', function () { setMenu(toggle.getAttribute('aria-expanded') !== 'true'); });
+    panel.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && panel.classList.contains('is-open')) { setMenu(false); toggle.focus(); }
+    });
+    isDesktop.addEventListener('change', function (m) { if (m.matches) setMenu(false); });
+  }
+  // Booking CTAs inside the open menu also need to close it
+  document.querySelectorAll('[data-book]').forEach(function (b) {
+    b.addEventListener('click', function () { if (panel && panel.classList.contains('is-open')) setMenu(false); });
+  });
+
+  /* ── Active section in nav ────────────────────────────── */
+  var navLinks = document.querySelectorAll('.nav-links a[href^="#"]');
+  if ('IntersectionObserver' in window && navLinks.length) {
+    var linkFor = {};
+    navLinks.forEach(function (a) { linkFor[a.getAttribute('href').slice(1)] = a; });
+    var navIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var a = linkFor[en.target.id];
+        if (!a) return;
+        if (en.isIntersecting) {
+          navLinks.forEach(function (l) { l.classList.remove('is-active'); l.removeAttribute('aria-current'); });
+          a.classList.add('is-active'); a.setAttribute('aria-current', 'true');
+        }
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    Object.keys(linkFor).forEach(function (id) { var s = document.getElementById(id); if (s) navIO.observe(s); });
+  }
+
+  /* ── Hero video: load after the page is interactive, only on
+        connections that can afford it. The poster image is the LCP. */
+  var video = document.querySelector('.hero-video');
+  function startVideo() {
+    if (!video || reduceMotion) return;
+    var c = navigator.connection || {};
+    if (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || '')) return;
+    var src = window.matchMedia('(max-width: 768px)').matches ? video.dataset.srcMobile : video.dataset.srcDesktop;
+    video.src = src;
+    video.addEventListener('playing', function () { video.classList.add('is-playing'); }, { once: true });
+    var p = video.play(); if (p && p.catch) p.catch(function () {});
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (en) {
+        if (en[0].isIntersecting) { var q = video.play(); if (q && q.catch) q.catch(function () {}); }
+        else video.pause();
+      }).observe(video);
+    }
+  }
+  if (document.readyState === 'complete') setTimeout(startVideo, 400);
+  else window.addEventListener('load', function () { setTimeout(startVideo, 400); });
+
+  /* ── Scroll reveals ───────────────────────────────────── */
+  var revealEls = document.querySelectorAll('.reveal, .reveal-mask');
+  if ('IntersectionObserver' in window && !reduceMotion) {
+    var revIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add('is-in'); revIO.unobserve(en.target); }
+      });
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.1 });
+    revealEls.forEach(function (el) { revIO.observe(el); });
+  } else {
+    revealEls.forEach(function (el) { el.classList.add('is-in'); });
+  }
+
+  /* ── Gentle parallax on two editorial images (desktop only) ─ */
+  var parallaxEls = Array.prototype.slice.call(document.querySelectorAll('[data-parallax]'));
+  var ticking = false;
+  function parallax() {
+    ticking = false;
+    if (!isDesktop.matches) { parallaxEls.forEach(function (el) { el.style.transform = ''; }); return; }
+    var vh = window.innerHeight;
+    parallaxEls.forEach(function (el) {
+      var r = el.parentElement.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh) return;
+      var progress = (r.top + r.height / 2 - vh / 2) / (vh / 2 + r.height / 2); // -1 … 1
+      el.style.transform = 'translate3d(0,' + (progress * -4).toFixed(2) + '%,0)';
+    });
+  }
+  if (!reduceMotion && parallaxEls.length) {
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(parallax); } }, { passive: true });
+    parallax();
+  }
+
+  /* ── Menu tabs (WAI-ARIA tabs pattern) ────────────────── */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.menu-tabs [role="tab"]'));
+  function selectTab(tab, focus) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (focus) tab.focus();
+    if (tab.scrollIntoView && !isDesktop.matches) tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    track('menu_category_view', { category: tab.id.replace('tab-', '') });
+  }
+  tabs.forEach(function (tab, i) {
+    tab.addEventListener('click', function () { selectTab(tab, false); });
+    tab.addEventListener('keydown', function (e) {
+      var next = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = tabs[(i + 1) % tabs.length];
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = tabs[(i - 1 + tabs.length) % tabs.length];
+      if (e.key === 'Home') next = tabs[0];
+      if (e.key === 'End') next = tabs[tabs.length - 1];
+      if (next) { e.preventDefault(); selectTab(next, true); }
+    });
+  });
+
+  /* ── Gallery lightbox ─────────────────────────────────── */
+  var items = Array.prototype.slice.call(document.querySelectorAll('.g-item'));
+  var lb = document.querySelector('.lightbox');
+  if (lb && items.length) {
+    var lbImg = lb.querySelector('img'), lbCap = lb.querySelector('figcaption');
+    var current = 0, opener = null;
+    function show(i) {
+      current = (i + items.length) % items.length;
+      var it = items[current];
+      lbImg.src = it.dataset.full;
+      lbImg.alt = it.querySelector('img').alt;
+      lbCap.textContent = it.dataset.caption || '';
+      // warm the neighbour for smooth next/prev
+      var n = new Image(); n.src = items[(current + 1) % items.length].dataset.full;
+    }
+    items.forEach(function (it, i) {
+      it.addEventListener('click', function () {
+        if (typeof lb.showModal !== 'function') { window.open(it.dataset.full, '_blank', 'noopener'); return; }
+        opener = it; show(i); lb.showModal();
+        track('gallery_open', { index: i });
+      });
+    });
+    lb.querySelector('.lb-prev').addEventListener('click', function () { show(current - 1); });
+    lb.querySelector('.lb-next').addEventListener('click', function () { show(current + 1); });
+    lb.querySelector('.lb-close').addEventListener('click', function () { lb.close(); });
+    lb.addEventListener('click', function (e) { if (e.target === lb) lb.close(); });
+    lb.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') show(current + 1);
+      if (e.key === 'ArrowLeft') show(current - 1);
+    });
+    lb.addEventListener('close', function () { if (opener) opener.focus(); });
+    // swipe on touch
+    var x0 = null;
+    lb.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    lb.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+  }
+
+  /* ── Sticky mobile bar: after the hero, hidden at booking ─ */
+  var bar = document.getElementById('mobileBar');
+  var hero = document.querySelector('.hero');
+  var book = document.getElementById('book');
+  if (bar && hero && book && 'IntersectionObserver' in window) {
+    var pastHero = false, atBook = false;
+    function updateBar() { bar.classList.toggle('is-visible', pastHero && !atBook); }
+    new IntersectionObserver(function (en) { pastHero = !en[0].isIntersecting; updateBar(); }, { rootMargin: '-60% 0px 0px 0px' }).observe(hero);
+    new IntersectionObserver(function (en) { atBook = en[0].isIntersecting; updateBar(); }, { threshold: 0.05 }).observe(book);
+  }
+
+  /* ── Click tracking (calls, texts, emails) ────────────── */
+  document.querySelectorAll('[data-track]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      track(el.dataset.track, { location: el.dataset.trackLocation || 'unknown' });
+    });
+  });
+  document.querySelectorAll('.faq-list details').forEach(function (d, i) {
+    d.addEventListener('toggle', function () { if (d.open) track('faq_open', { question: i + 1 }); });
+  });
+
+  /* ── Verified reviews ─────────────────────────────────── */
+  if (TC_REVIEWS.length) {
+    var sec = document.getElementById('reviews');
+    var list = sec.querySelector('.reviews-list');
+    TC_REVIEWS.forEach(function (r) {
+      var fig = document.createElement('figure'); fig.className = 'review';
+      var q = document.createElement('p'); q.textContent = '“' + r.quote + '”';
+      var f = document.createElement('footer');
+      f.textContent = r.name + (r.event ? ' · ' + r.event : '');
+      if (r.url) {
+        var a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = ' · ' + (r.source || 'Source'); f.appendChild(a);
+      }
+      fig.appendChild(q); fig.appendChild(f); list.appendChild(fig);
+    });
+    sec.hidden = false;
+  }
+
+  /* ── Footer year ──────────────────────────────────────── */
+  document.querySelectorAll('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
+})();

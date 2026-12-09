@@ -1,0 +1,5 @@
+.claude
+copy_menu_images.ps1
+assets/menu/*.png
+assets/.gitkeep
+assets/menu/.gitkeep
