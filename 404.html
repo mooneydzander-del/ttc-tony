@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page not found | TC Tacos Catering</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#171511">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <style>
+    @font-face { font-family: "Fraunces"; font-weight: 400 600; font-display: swap; src: url(/assets/fonts/fraunces-latin.woff2) format("woff2"); }
+    @font-face { font-family: "Fraunces"; font-style: italic; font-weight: 400; font-display: swap; src: url(/assets/fonts/fraunces-italic-latin.woff2) format("woff2"); }
+    @font-face { font-family: "Figtree"; font-weight: 400 700; font-display: swap; src: url(/assets/fonts/figtree-latin.woff2) format("woff2"); }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; display: grid; place-items: center; padding: 32px 20px;
+      background: #171511 url(/assets/photos/hero-800.webp) center / cover no-repeat;
+      color: #f5ecdd; font: 1.0625rem/1.65 "Figtree", system-ui, sans-serif;
+    }
+    body::before { content: ""; position: fixed; inset: 0; background: rgba(23, 21, 17, .86); }
+    main { position: relative; max-width: 560px; }
+    .mark { display: inline-flex; align-items: baseline; gap: 6px; color: #f5ecdd; text-decoration: none; margin-bottom: 40px; }
+    .mark b { font: 600 1.5rem "Fraunces", Georgia, serif; color: #d9a449; }
+    .mark span { font: 400 1.5rem "Fraunces", Georgia, serif; }
+    .eyebrow { margin: 0 0 14px; font-size: .78rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: #d9a449; }
+    .eyebrow::before { content: ""; display: inline-block; vertical-align: middle; width: 28px; height: 1px; margin: -3px 12px 0 0; background: currentColor; }
+    h1 { margin: 0 0 16px; font: 400 clamp(2.2rem, 6vw, 3.4rem)/1.05 "Fraunces", Georgia, serif; letter-spacing: -.02em; }
+    h1 em { color: #d9a449; }
+    p { margin: 0 0 28px; color: #e1d5c1; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn { display: inline-flex; align-items: center; min-height: 48px; padding: 12px 22px; border-radius: 2px; font-weight: 600; text-decoration: none; }
+    .btn-primary { background: #b4472d; color: #fff; }
+    .btn-primary:hover { background: #963a23; }
+    .btn-ghost { border: 1px solid rgba(245, 236, 221, .55); color: #f5ecdd; }
+    .btn-ghost:hover { border-color: #f5ecdd; }
+    a:focus-visible { outline: 2px solid #d9a449; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="mark" href="/" aria-label="TC Tacos Catering home"><b>TC</b><span>Tacos</span></a>
+    <p class="eyebrow">Page not found</p>
+    <h1>This page isn't<br><em>on the menu.</em></h1>
+    <p>The link may be old or mistyped. Everything you need is on our home page, from the menu to reserving your date.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/#book">Plan Your Event</a>
+      <a class="btn btn-ghost" href="/">Back to home</a>
+      <a class="btn btn-ghost" href="/#faq">Questions</a>
+    </div>
+  </main>
+</body>
+</html>

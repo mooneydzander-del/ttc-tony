@@ -117,6 +117,8 @@ var TC_ES = {
   'faq.q7': '¿Pueden adaptarse a alergias o necesidades alimenticias?',
   'faq.a7': 'Agrega cualquier alergia o necesidad alimenticia al reservar tu fecha, y Tony te dirá qué puede adaptar el menú.',
   'faq.q8': '¿Qué hay en el menú?',
+  'faq.q9': '¿Tienes una pregunta que no está aquí?',
+  'faq.a9': 'Nuestro chat responde preguntas sobre el menú, precios, disponibilidad y reservas al instante, a cualquier hora, y puede ponerte en contacto con Tony cuando haga falta.',
   'faq.a8': 'Tacos y quesadillas de asada, pastor y pollo, quesabirria, cajas de tacos y refrescos. Las opciones pueden variar según el evento.',
 
   'book.eyebrow': 'Planea tu evento',

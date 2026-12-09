@@ -624,6 +624,7 @@ section[id] { scroll-margin-top: calc(var(--nav-h) + 8px); }
 .faq-list summary:hover { color: var(--terracotta); }
 .faq-a { padding: 0 40px 24px 0; color: var(--ink-muted); }
 .faq-a p { margin: 0; }
+.faq-chat-link { color: var(--terracotta); font-weight: 600; text-underline-offset: 4px; white-space: nowrap; }
 .faq-list details[open] .faq-a { animation: rise-fade .45s var(--ease-out) both; }
 @media (max-width: 860px) {
   .faq-wrap { grid-template-columns: 1fr; }

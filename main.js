@@ -85,6 +85,11 @@
       }).observe(video);
     }
   }
+  document.addEventListener('visibilitychange', function () {
+    if (!video || !video.src) return;
+    if (document.hidden) video.pause();
+    else if (video.getBoundingClientRect().bottom > 0) { var q = video.play(); if (q && q.catch) q.catch(function () {}); }
+  });
   if (document.readyState === 'complete') setTimeout(startVideo, 400);
   else window.addEventListener('load', function () { setTimeout(startVideo, 400); });
 

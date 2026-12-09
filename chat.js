@@ -210,6 +210,7 @@
     if (!state.msgs.length) state.msgs.push({ role: 'bot', key: 'welcome' });
     save();
     panel.hidden = false;
+    if (window.matchMedia('(max-width: 960px)').matches) document.documentElement.style.overflow = 'hidden';
     root.classList.add('is-open');
     launcher.setAttribute('aria-expanded', 'true');
     renderStatic();
@@ -218,6 +219,7 @@
   }
   function close() {
     panel.hidden = true;
+    document.documentElement.style.overflow = '';
     root.classList.remove('is-open');
     launcher.setAttribute('aria-expanded', 'false');
     if (lastOpener && lastOpener.focus) lastOpener.focus({ preventScroll: true });
