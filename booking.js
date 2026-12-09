@@ -12,16 +12,14 @@
    ============================================================ */
 
 var TC_BOOKING = {
-  // Calendly "reserve your date" event (collects the $200 deposit).
+  // Calendly "reserve your date" event. Everything happens there:
+  // the visitor picks a date, answers the event questions and pays the
+  // $200 deposit. Recommended invitee questions on Tony's event:
+  //   Type of event · Number of guests · Event address · Package ·
+  //   Menu choices · Allergies / notes
   // Set to '' to hide the embed and fall back to phone / email only.
   CALENDLY_URL: 'https://calendly.com/cinemlanding/reserve-tc-tacos-catering-test',
 
-  // The planner on the site pre-fills these Calendly invitee questions.
-  // Calendly numbers custom questions a1…a10 in the order they appear on
-  // the event, so Tony's event should ask, in this order:
-  //   1 Type of event   2 Number of guests   3 Event location
-  //   4 Package         5 Menu choices       6 Notes / dietary needs
-  CALENDLY_ANSWERS: { eventType: 'a1', guests: 'a2', location: 'a3', package: 'a4', menu: 'a5', notes: 'a6' },
 
   PHONE_DISPLAY: '(509) 713-3555',
   TEL_HREF: 'tel:+15097133555',
@@ -87,11 +85,9 @@ var TC_UTM = (function () {
        [data-booking-state]   loading / error / success messages
        [data-booking-link]    direct-link fallback (href set here)
    Behaviour:
-     • Calendly's script + CSS load only after the visitor finishes the
-       planner (or skips ahead) — never on initial page load.
-     • The planner's answers are passed to Calendly as prefilled
-       invitee answers, so nothing is typed twice. Editing the plan
-       remounts the calendar with the new answers.
+     • Calendly's script + CSS are lazy-loaded only when the booking
+       section approaches the viewport or a "Plan Your Event" button
+       is pressed — never on initial page load.
      • Loading state while the script/iframe load; error state with
        direct link + phone if the script fails or times out.
      • Listens for Calendly postMessage events from the verified
@@ -218,16 +214,13 @@ var TC_UTM = (function () {
 
   /* Public API */
   window.TCBooking = {
-    /* Every "Plan Your Event" button: go to the planner (or straight to
-       the calendar if the plan is already done). */
+    /* Every "Plan Your Event" button: scroll to the calendar and load it */
     open: function (source) {
       track('booking_cta_click', { location: source || 'unknown' });
-      var reserve = document.getElementById('reserve');
-      var target = (reserve && !reserve.hidden) ? reserve : document.getElementById('book');
+      var section = document.getElementById('book');
       var smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (target) target.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
-      var first = target === reserve ? null : document.querySelector('#planner select, #planner input');
-      if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, smooth ? 600 : 0);
+      if (section) section.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+      mount();
     },
     mount: mount
   };
@@ -256,6 +249,14 @@ var TC_UTM = (function () {
       });
     });
 
-    // The calendar is mounted by planner.js once the plan is complete.
+    // Lazy-mount when the booking section is ~1 screen away
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        if (entries.some(function (en) { return en.isIntersecting; })) { mount(); io.disconnect(); }
+      }, { rootMargin: '800px 0px' });
+      io.observe(root);
+    } else {
+      mount();
+    }
   });
 })();
