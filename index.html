@@ -29,7 +29,7 @@
 
   <link rel="preload" href="assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=461bbd0">
+  <link rel="stylesheet" href="styles.css?v=reel1">
   <script>
     /* Enables reveal/entrance styles. If main.js ever fails to run,
        drop the class so nothing stays hidden. */
@@ -215,6 +215,122 @@
           <h2 class="section-title" id="menu-title" data-i18n="menu.title">What's on the truck</h2>
           <p class="section-lede" data-i18n="menu.lede">Every order is cooked fresh on-site. You choose your menu when you reserve your date, and options can vary by event.</p>
         </header>
+
+        <!-- Auto-scrolling dish reel (right → left). The list is doubled so it loops seamlessly;
+             the copy is hidden from screen readers. -->
+        <div class="menu-reel" role="region" aria-label="Dishes from the menu">
+          <ul class="menu-reel-track">
+            <li class="reel-item">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/asada-tacos-360.webp" srcset="assets/menu/asada-tacos-360.webp 360w, assets/menu/asada-tacos.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt="Asada tacos on a plate"></div>
+                <figcaption data-i18n="reel.asada">Asada Tacos</figcaption>
+              </figure>
+            </li>
+            <li class="reel-item">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/al-pastor-tacos-360.webp" srcset="assets/menu/al-pastor-tacos-360.webp 360w, assets/menu/al-pastor-tacos.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt="Al pastor tacos on a plate"></div>
+                <figcaption data-i18n="reel.pastor">Al Pastor Tacos</figcaption>
+              </figure>
+            </li>
+            <li class="reel-item">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/pollo-tacos-360.webp" srcset="assets/menu/pollo-tacos-360.webp 360w, assets/menu/pollo-tacos.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt="Pollo tacos on a plate"></div>
+                <figcaption data-i18n="reel.pollo">Pollo Tacos</figcaption>
+              </figure>
+            </li>
+            <li class="reel-item">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/quesabirria-360.webp" srcset="assets/menu/quesabirria-360.webp 360w, assets/menu/quesabirria.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt="Quesabirria tacos"></div>
+                <figcaption>Quesabirria</figcaption>
+              </figure>
+            </li>
+            <li class="reel-item">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/asada-quesadilla-360.webp" srcset="assets/menu/asada-quesadilla-360.webp 360w, assets/menu/asada-quesadilla.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt="Asada quesadilla"></div>
+                <figcaption data-i18n="dish.q.asada.t">Asada Quesadilla</figcaption>
+              </figure>
+            </li>
+            <li class="reel-item">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/al-pastor-quesadilla-360.webp" srcset="assets/menu/al-pastor-quesadilla-360.webp 360w, assets/menu/al-pastor-quesadilla.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt="Al pastor quesadilla"></div>
+                <figcaption data-i18n="dish.q.pastor.t">Al Pastor Quesadilla</figcaption>
+              </figure>
+            </li>
+            <li class="reel-item">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/pollo-quesadilla-360.webp" srcset="assets/menu/pollo-quesadilla-360.webp 360w, assets/menu/pollo-quesadilla.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt="Pollo quesadilla"></div>
+                <figcaption data-i18n="dish.q.pollo.t">Pollo Quesadilla</figcaption>
+              </figure>
+            </li>
+            <li class="reel-item">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/taco-boxes-360.webp" srcset="assets/menu/taco-boxes-360.webp 360w, assets/menu/taco-boxes.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt="Taco boxes"></div>
+                <figcaption data-i18n="dish.boxes.t">Taco Boxes</figcaption>
+              </figure>
+            </li>
+            <li class="reel-item">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/sodas-360.webp" srcset="assets/menu/sodas-360.webp 360w, assets/menu/sodas.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt="Bottled sodas"></div>
+                <figcaption data-i18n="dish.sodas.t">Sodas</figcaption>
+              </figure>
+            </li>
+            <li class="reel-item" aria-hidden="true">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/asada-tacos-360.webp" srcset="assets/menu/asada-tacos-360.webp 360w, assets/menu/asada-tacos.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt=""></div>
+                <figcaption data-i18n="reel.asada">Asada Tacos</figcaption>
+              </figure>
+            </li>
+            <li class="reel-item" aria-hidden="true">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/al-pastor-tacos-360.webp" srcset="assets/menu/al-pastor-tacos-360.webp 360w, assets/menu/al-pastor-tacos.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt=""></div>
+                <figcaption data-i18n="reel.pastor">Al Pastor Tacos</figcaption>
+              </figure>
+            </li>
+            <li class="reel-item" aria-hidden="true">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/pollo-tacos-360.webp" srcset="assets/menu/pollo-tacos-360.webp 360w, assets/menu/pollo-tacos.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt=""></div>
+                <figcaption data-i18n="reel.pollo">Pollo Tacos</figcaption>
+              </figure>
+            </li>
+            <li class="reel-item" aria-hidden="true">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/quesabirria-360.webp" srcset="assets/menu/quesabirria-360.webp 360w, assets/menu/quesabirria.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt=""></div>
+                <figcaption>Quesabirria</figcaption>
+              </figure>
+            </li>
+            <li class="reel-item" aria-hidden="true">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/asada-quesadilla-360.webp" srcset="assets/menu/asada-quesadilla-360.webp 360w, assets/menu/asada-quesadilla.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt=""></div>
+                <figcaption data-i18n="dish.q.asada.t">Asada Quesadilla</figcaption>
+              </figure>
+            </li>
+            <li class="reel-item" aria-hidden="true">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/al-pastor-quesadilla-360.webp" srcset="assets/menu/al-pastor-quesadilla-360.webp 360w, assets/menu/al-pastor-quesadilla.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt=""></div>
+                <figcaption data-i18n="dish.q.pastor.t">Al Pastor Quesadilla</figcaption>
+              </figure>
+            </li>
+            <li class="reel-item" aria-hidden="true">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/pollo-quesadilla-360.webp" srcset="assets/menu/pollo-quesadilla-360.webp 360w, assets/menu/pollo-quesadilla.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt=""></div>
+                <figcaption data-i18n="dish.q.pollo.t">Pollo Quesadilla</figcaption>
+              </figure>
+            </li>
+            <li class="reel-item" aria-hidden="true">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/taco-boxes-360.webp" srcset="assets/menu/taco-boxes-360.webp 360w, assets/menu/taco-boxes.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt=""></div>
+                <figcaption data-i18n="dish.boxes.t">Taco Boxes</figcaption>
+              </figure>
+            </li>
+            <li class="reel-item" aria-hidden="true">
+              <figure>
+                <div class="reel-frame"><img src="assets/menu/sodas-360.webp" srcset="assets/menu/sodas-360.webp 360w, assets/menu/sodas.webp 720w" sizes="(max-width: 640px) 58vw, 300px" width="360" height="360" loading="lazy" decoding="async" alt=""></div>
+                <figcaption data-i18n="dish.sodas.t">Sodas</figcaption>
+              </figure>
+            </li>
+          </ul>
+        </div>
+
 
         <div class="menu-ui">
           <div class="menu-tabs" role="tablist" aria-label="Menu categories">
@@ -575,8 +691,8 @@
     <a href="#book" class="btn btn-primary mobile-bar-book" data-book="mobile_bar" data-i18n="cta.plan">Plan Your Event</a>
   </div>
 
-  <script src="booking.js?v=461bbd0" defer></script>
-  <script src="lang.js?v=461bbd0" defer></script>
-  <script src="main.js?v=461bbd0" defer></script>
+  <script src="booking.js?v=reel1" defer></script>
+  <script src="lang.js?v=reel1" defer></script>
+  <script src="main.js?v=reel1" defer></script>
 </body>
 </html>

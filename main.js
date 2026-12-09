@@ -167,6 +167,14 @@
   window.addEventListener('resize', cinematicFrame);
   cinematicFrame();
 
+  /* ── Dish reel: only animate while it's on screen (saves battery) ── */
+  var reel = document.querySelector('.menu-reel');
+  if (reel && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (en) {
+      reel.classList.toggle('is-paused', !en[0].isIntersecting);
+    }, { rootMargin: '100px 0px' }).observe(reel);
+  }
+
   /* ── Menu tabs (WAI-ARIA tabs pattern) ────────────────── */
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.menu-tabs [role="tab"]'));
   function selectTab(tab, focus) {
