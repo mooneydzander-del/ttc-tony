@@ -118,7 +118,7 @@
       <div class="hero-inner">
         <p class="eyebrow hero-eyebrow" data-i18n="hero.eyebrow">Taco catering · Kennewick · Pasco · Richland</p>
         <h1 class="hero-title" id="hero-title" data-i18n="hero.title">Great food.<br><em>Even better memories.</em></h1>
-        <p class="hero-lede" data-i18n="hero.lede">We bring the truck and cook tacos fresh on-site for weddings, birthdays, company events and backyard parties across the Tri-Cities.</p>
+        <p class="hero-lede" data-i18n="hero.lede">We bring the truck and cook tacos fresh on-site for weddings, birthdays, company events and backyard parties across the <span class="nowrap">Tri-Cities</span>.</p>
         <div class="hero-actions">
           <a href="#book" class="btn btn-primary btn-lg" data-book="hero">
             <span data-i18n="cta.plan">Plan Your Event</span>
@@ -338,16 +338,16 @@
         </header>
 
         <ul class="gallery-grid">
-          <li class="g-a"><button type="button" class="g-item" data-full="assets/photos/truck-1600.webp" data-caption="The trailer, ready before guests arrive">
-            <img src="assets/photos/truck-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="The TC Tacos trailer parked in a backyard at golden hour"></button></li>
-          <li class="g-b"><button type="button" class="g-item" data-full="assets/photos/golden-1600.webp" data-caption="Window open, griddle on">
-            <img src="assets/photos/golden-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="Staff setting up the serving table beside the trailer at sunset"></button></li>
-          <li class="g-c"><button type="button" class="g-item" data-full="assets/photos/crowd-1600.webp" data-caption="Guests lining up at dusk">
-            <img src="assets/photos/crowd-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="Guests gathering and lining up at the serving table at dusk"></button></li>
-          <li class="g-d"><button type="button" class="g-item" data-full="assets/photos/night-1600.webp" data-caption="Serving under the string lights">
-            <img src="assets/photos/night-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="Staff serving guests under string lights after dark"></button></li>
-          <li class="g-e"><button type="button" class="g-item" data-full="assets/photos/lights-1600.webp" data-caption="The party keeps going after dark">
-            <img src="assets/photos/lights-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="Guests talking in a backyard lit by string lights while the trailer serves"></button></li>
+          <li class="g-a"><button type="button" class="g-item" data-full="assets/photos/g-setup-1600.webp" data-caption="Setting up before the guests arrive">
+            <img src="assets/photos/g-setup-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="Staff carrying a tray of food past the TC Tacos trailer at golden hour"></button></li>
+          <li class="g-b"><button type="button" class="g-item" data-full="assets/photos/g-sunset-1600.webp" data-caption="Window open as the sun goes down">
+            <img src="assets/photos/g-sunset-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="The trailer serving window open with the sun setting behind the yard"></button></li>
+          <li class="g-c"><button type="button" class="g-item" data-full="assets/photos/g-table-1600.webp" data-caption="Hot pans, ready to serve">
+            <img src="assets/photos/g-table-800.webp" width="800" height="496" loading="lazy" decoding="async" alt="Guests being served from a table of hot food pans at dusk"></button></li>
+          <li class="g-d"><button type="button" class="g-item" data-full="assets/photos/g-lights-1600.webp" data-caption="Serving under the string lights">
+            <img src="assets/photos/g-lights-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="Staff serving guests at the trailer under string lights after dark"></button></li>
+          <li class="g-e"><button type="button" class="g-item" data-full="assets/photos/g-patio-1600.webp" data-caption="Guests settling in at the tables">
+            <img src="assets/photos/g-patio-800.webp" width="800" height="720" loading="lazy" decoding="async" alt="Guests talking on the lawn and eating at patio tables under string lights"></button></li>
         </ul>
       </div>
 
@@ -426,7 +426,7 @@
           </details>
           <details>
             <summary data-i18n="faq.q4">Which areas do you serve?</summary>
-            <div class="faq-a"><p data-i18n="faq.a4">We cater across the Tri-Cities: Kennewick, Pasco and Richland. Planning something farther out? Ask Tony during your consultation, since location is part of your quote.</p></div>
+            <div class="faq-a"><p data-i18n="faq.a4">We cater across the <span class="nowrap">Tri-Cities</span>: Kennewick, Pasco and Richland. Planning something farther out? Ask Tony during your consultation, since location is part of your quote.</p></div>
           </details>
           <details>
             <summary data-i18n="faq.q5">Do you cook at the event?</summary>
@@ -487,6 +487,11 @@
           <div class="booking-state booking-success" data-booking-success>
             <h3 data-i18n="book.okTitle">Your consultation is scheduled</h3>
             <p data-i18n="book.okBody">Check your email for the details. Tony will go over your event with you at that time. Remember, your date is reserved once your $200 deposit is in.</p>
+          </div>
+
+          <div class="booking-state booking-slow" role="status">
+            <p><span data-i18n="book.slow">The calendar is taking longer than usual to load.</span>
+            <a data-booking-link target="_blank" rel="noopener" href="#" data-i18n="book.openDirectLong">Open it in a new tab</a></p>
           </div>
 
           <div class="booking-embed" data-booking-embed></div>

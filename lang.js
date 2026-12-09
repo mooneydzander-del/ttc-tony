@@ -15,7 +15,7 @@ var TC_ES = {
 
   'hero.eyebrow': 'Catering de tacos · Kennewick · Pasco · Richland',
   'hero.title': 'Buena comida.<br><em>Mejores recuerdos.</em>',
-  'hero.lede': 'Llevamos el tráiler y cocinamos tacos frescos en tu evento: bodas, cumpleaños, eventos de empresa y fiestas en casa en todo Tri-Cities.',
+  'hero.lede': 'Llevamos el tráiler y cocinamos tacos frescos en tu evento: bodas, cumpleaños, eventos de empresa y fiestas en casa en todo <span class="nowrap">Tri-Cities</span>.',
   'hero.call': '¿Prefieres hablarlo?',
 
   'trust.1t': 'Tres tráileres',
@@ -107,7 +107,7 @@ var TC_ES = {
   'faq.q3': '¿Para qué es el depósito de $200?',
   'faq.a3': 'Aparta tu fecha en nuestro calendario para que un tráiler quede reservado para ti. El saldo restante se confirma después de que Tony revisa los detalles de tu evento.',
   'faq.q4': '¿Qué áreas atienden?',
-  'faq.a4': 'Atendemos todo Tri-Cities: Kennewick, Pasco y Richland. ¿Tu evento es más lejos? Pregúntale a Tony en tu consulta, ya que la ubicación es parte de tu cotización.',
+  'faq.a4': 'Atendemos todo <span class="nowrap">Tri-Cities</span>: Kennewick, Pasco y Richland. ¿Tu evento es más lejos? Pregúntale a Tony en tu consulta, ya que la ubicación es parte de tu cotización.',
   'faq.q5': '¿Cocinan en el evento?',
   'faq.a5': 'Sí. Llevamos el tráiler y cocinamos todo fresco en el lugar, para que tus invitados reciban sus tacos calientes.',
   'faq.q6': '¿Pueden atender más de un evento el mismo día?',
@@ -130,6 +130,7 @@ var TC_ES = {
   'book.retry': 'Intentar de nuevo',
   'book.okTitle': 'Tu consulta está agendada',
   'book.okBody': 'Revisa tu correo para ver los detalles. Tony revisará tu evento contigo a esa hora. Recuerda: tu fecha queda reservada cuando recibimos tu depósito de $200.',
+  'book.slow': 'El calendario está tardando más de lo normal en cargar.',
   'book.trouble': '¿Problemas con el calendario?',
   'book.openDirectLong': 'Ábrelo en otra pestaña',
 

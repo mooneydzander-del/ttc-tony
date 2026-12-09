@@ -99,7 +99,7 @@ var TC_UTM = (function () {
 
   function setState(name) {
     if (!root) return;
-    root.setAttribute('data-state', name);   // idle | loading | ready | error | scheduled
+    root.setAttribute('data-state', name);   // idle | loading | slow | ready | error | scheduled
   }
 
   function loadCalendly() {
@@ -118,6 +118,27 @@ var TC_UTM = (function () {
     });
   }
 
+  /* Second "ready" signal that doesn't depend on Calendly's postMessage:
+     once the scheduling iframe has loaded, drop our overlay so a slow or
+     missing message can never hide a working calendar. */
+  function markReady() {
+    mounted = true;
+    clearTimeout(timer);
+    // also recovers from a timeout "error" if the calendar arrives late
+    var s = root && root.getAttribute('data-state');
+    if (s === 'loading' || s === 'slow' || s === 'error') setState('ready');
+  }
+  function watchIframeLoad() {
+    function hook(ifr) { ifr.addEventListener('load', markReady, { once: true }); }
+    var existing = embed.querySelector('iframe');
+    if (existing) return hook(existing);
+    var mo = new MutationObserver(function () {
+      var ifr = embed.querySelector('iframe');
+      if (ifr) { mo.disconnect(); hook(ifr); }
+    });
+    mo.observe(embed, { childList: true, subtree: true });
+  }
+
   function mount() {
     if (started || !root) return;
     started = true;
@@ -126,7 +147,8 @@ var TC_UTM = (function () {
 
     setState('loading');
     timer = setTimeout(function () {
-      if (!mounted) { setState('error'); track('booking_embed_error', { reason: 'timeout' }); }
+      // Not an error yet: keep the calendar visible and offer the direct link
+      if (!mounted) { setState('slow'); track('booking_embed_slow'); }
     }, TC_BOOKING.LOAD_TIMEOUT_MS);
 
     loadCalendly().then(function () {
@@ -137,6 +159,7 @@ var TC_UTM = (function () {
         prefill: {},
         utm: TC_UTM
       });
+      watchIframeLoad();
     }).catch(function (err) {
       clearTimeout(timer);
       setState('error');
@@ -153,7 +176,7 @@ var TC_UTM = (function () {
     switch (d.event) {
       case 'calendly.event_type_viewed':
       case 'calendly.profile_page_viewed':
-        mounted = true; clearTimeout(timer); setState('ready');
+        markReady();
         track('booking_widget_viewed');
         break;
       case 'calendly.date_and_time_selected':
