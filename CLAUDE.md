@@ -53,8 +53,12 @@ rebuilt in a **30-section development project**. Progress lives in
 - Static site, no build step, deployed by Vercel from `main`
   (production: https://ttc-tony.vercel.app). Other branches get protected
   Vercel preview URLs.
-- `index.html` (homepage), `menu.html` (served at `/menu`; `cleanUrls` in
-  `vercel.json`; it copies the homepage header/footer markup), `styles.css`, `main.js` (UI/motion),
+- `index.html` (homepage), plus generated pages `menu.html` (`/menu`) and
+  `packages.html` (`/packages`) — `cleanUrls` in `vercel.json`. **Never edit the
+  generated pages by hand:** edit `pages/<name>.main.html` (page body + meta) or
+  the shared header/footer/scripts in `index.html`, then run
+  `node scripts/build-pages.js` and commit the output. `pages/` and `scripts/`
+  are excluded from deploys. `styles.css`, `main.js` (UI/motion),
   `booking.js` (Calendly bridge + `track()` analytics hooks), `chat.js`
   (support chat), `lang.js` (EN/ES — English lives in the HTML, Spanish in
   `TC_ES`; every `data-i18n` key needs a Spanish entry).
@@ -67,6 +71,12 @@ rebuilt in a **30-section development project**. Progress lives in
   shaped like future database records). `menu-render.js` renders the homepage
   reel + tabs and the /menu page from it; never hand-write dishes in HTML.
   Ingredients/dietary fields hold verified info only (dietary is empty).
+- **Package data lives only in `data/packages.js`** (`window.TC_PACKAGES`:
+  packages, verified inclusions, comparison rows, customization, price factors,
+  quote steps, add-ons). `packages-render.js` renders cards, the comparison
+  table, lists, add-ons (only `approved: true`) and the booking-section package
+  reminder. Package names are configurable there; prices stay ,000 / ,000 /
+  ,000 starting prices. No per-person prices, guest limits or quantities.
 - Fonts are self-hosted in `assets/fonts`; media in `assets/photos`,
   `assets/menu`, `public/videos`.
 

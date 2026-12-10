@@ -37,7 +37,7 @@
       ]
     },
     {
-      "source": "/(styles.css|main.js|booking.js|lang.js|chat.js|menu-render.js|favicon.svg|robots.txt|sitemap.xml)",
+      "source": "/(styles.css|main.js|booking.js|lang.js|chat.js|menu-render.js|packages-render.js|favicon.svg|robots.txt|sitemap.xml)",
       "headers": [
         {
           "key": "Cache-Control",

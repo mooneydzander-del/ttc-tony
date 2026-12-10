@@ -38,6 +38,7 @@ https://ttc-tony.vercel.app at the time). Already in place:
 | 01 | Visual foundation, global navigation, homepage hero | Complete — live 2026-12-09 | `section-01` → `main` (`faec79e`) |
 | 02 | Homepage marketing and conversion | Complete — live 2026-12-09 | `section-02` → `main` (`8958c35`) |
 | 03 | Premium interactive food menu | Complete — live 2026-12-09 | `section-03` → `main` (`1a0e145`) |
+| 04 | Catering packages, comparison and pricing | Complete (preview, not yet live) | `section-04` |
 
 ## Section 01 — Visual foundation, navigation, hero
 
@@ -218,3 +219,80 @@ cards, category filtering, EN/ES.
   confirms it.
 - n8n chat prompt: still says "Plan Your Event"; could also mention the menu page.
 - Calendly remains the bridge until the native booking section.
+
+## Section 04 — Catering packages, comparison and pricing presentation
+
+**Scope:** package data, package cards, comparison, pricing explanation,
+quote steps, add-on component, package selection CTAs. No payments or price
+calculations. Checkpoint tag `checkpoint/pre-section-04`.
+
+### Data — `data/packages.js` (`window.TC_PACKAGES`, JSDoc-typed)
+- `packages[]`: `id, order, name{en,es}, idealFor{en,es}, startingPrice,
+  featured`. Names are configurable: Backyard Fiesta / Fiesta en el Patio
+  ($1,000), Grand Fiesta / Gran Fiesta ($2,000), Signature Celebration /
+  Celebración Signature ($3,000). "Ideal for" reuses the copy already
+  published for the Small / Standard / Large tiers. `featured` is visual only;
+  no "most popular" claim.
+- `included[]`: only verified facts, the same for every package: cooked fresh
+  on-site from the truck and served; choice from the catering menu (options
+  vary); $200 deposit reserves the date; Tony reviews every booking and
+  confirms the total.
+- `comparison[]`: rows with typed cells (`price | idealFor | check | quote |
+  text`). Guest count and food quantities/service time are `quote`
+  ("Set in your quote"); nothing is invented per package.
+- `customization[]`, `priceFactors[]` (guest count, menu, location, event
+  details), `quoteSteps[]` (the current booking flow).
+- `addons[]`: **empty**. The reusable add-on card renders only entries with
+  `approved: true`; its section hides while none exist. Tested in the browser
+  with an approved and an unapproved test entry: only the approved one shows.
+
+### Rendering — `packages-render.js`
+- `TCPackages.packageCard(pkg, 'full'|'compact')`, `compareTable()`,
+  `addonCard()`; mount points `[data-packages-cards]`,
+  `[data-packages-compare]`, `[data-packages-list]`, `[data-packages-factors]`,
+  `[data-addons]`, `[data-package-choice]`. Re-renders on language change.
+- **Package selection:** every "Choose …" button stores the package in
+  sessionStorage and goes to the booking section (homepage: scrolls and loads
+  the calendar). The booking sidebar shows "Your package · Starting at $X:
+  mention it when you book, Tony confirms your final total", with
+  Compare / Clear. No prices are calculated and nothing is sent to Calendly.
+
+### /packages page (`packages.html`, generated)
+Intro + CTAs → full package cards with "Starting price, not a final quote" →
+disclaimer → included with every package → comparison table (`#compare`;
+sticky package header; on phones each row becomes a full-width label over
+three values) → make it yours → add-ons (hidden) → how your final price is set
++ what shapes your quote → how to get your personalized quote (4 steps, chat
+fallback) → closing booking CTA.
+
+### Homepage and site
+- `#packages` preview now renders compact cards from the same data and adds
+  "Compare packages in detail" → `/packages`. Hand-written package text and
+  its 7 Spanish keys removed.
+- Menu page "Explore Catering Packages" → `/packages`; footer link
+  "Packages"; sitemap entry. The main nav is unchanged (Section 01 set it).
+- **New dev tool `scripts/build-pages.js`:** regenerates `menu.html` and
+  `packages.html` from `index.html` (head, header, footer, mobile bar,
+  scripts) + `pages/*.main.html`, so shared markup can't drift. Verified it
+  reproduces the previous `menu.html` exactly apart from the intended changes.
+
+### Tests
+- `node --check` all JS; all three pages: IDs, anchors, cross-page anchors,
+  routes, files, translations (none missing/unused), one H1, balanced markup;
+  generated pages up to date; data bilingual; prices exactly 1000/2000/3000;
+  0 add-ons published; no per-person, guest-limit, quantity, "most popular"
+  or urgency wording.
+- Browser 1280 + 375 px: cards, comparison (sticky header on both), selection
+  from /packages → /#book with reminder, homepage card → booking with
+  reminder, Clear, Spanish on every element, add-on fixture, no horizontal
+  scroll, 44px+ targets, no console errors.
+- Lighthouse mobile — /packages 99/100/100/100 (CLS 0); home 95/100/100/100.
+
+### Open items
+- Home hero shows CLS 0–0.05 between Lighthouse runs; the same happens on
+  `main` before this section (font timing in the hero). Worth a look later.
+- Real package differences (inclusions, guest ranges, service length) and any
+  add-ons need TC Tacos' confirmation before they're added to the data.
+- Calendly can't receive the chosen package automatically yet; the native
+  booking section should take it from `sessionStorage['tc-package']`.
+- n8n chat prompt: still says "Plan Your Event"; package names are new.
