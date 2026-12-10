@@ -36,7 +36,7 @@ https://ttc-tony.vercel.app at the time). Already in place:
 | # | Section | Status | Branch / commit |
 |---|---------|--------|-----------------|
 | 01 | Visual foundation, global navigation, homepage hero | Complete — live 2026-12-09 | `section-01` → `main` (`faec79e`) |
-| 02 | Homepage marketing and conversion | Complete (preview, not yet live) | `section-02` |
+| 02 | Homepage marketing and conversion | Complete — live 2026-12-09 | `section-02` → `main` (`8958c35`) |
 
 ## Section 01 — Visual foundation, navigation, hero
 
