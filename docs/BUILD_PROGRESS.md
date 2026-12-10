@@ -38,7 +38,7 @@ https://ttc-tony.vercel.app at the time). Already in place:
 | 01 | Visual foundation, global navigation, homepage hero | Complete — live 2026-12-09 | `section-01` → `main` (`faec79e`) |
 | 02 | Homepage marketing and conversion | Complete — live 2026-12-09 | `section-02` → `main` (`8958c35`) |
 | 03 | Premium interactive food menu | Complete — live 2026-12-09 | `section-03` → `main` (`1a0e145`) |
-| 04 | Catering packages, comparison and pricing | Complete (preview, not yet live) | `section-04` |
+| 04 | Catering packages, comparison and pricing | Complete — live 2026-12-09 | `section-04` → `main` (`eb35938`) |
 
 ## Section 01 — Visual foundation, navigation, hero
 
