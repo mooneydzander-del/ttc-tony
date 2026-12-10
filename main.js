@@ -115,12 +115,24 @@
   /* ── Scroll reveals ───────────────────────────────────── */
   var revealEls = document.querySelectorAll('.reveal, .reveal-mask, .title-reveal, .reveal-eyebrow, .reveal-tile, .reveal-line');
   if ('IntersectionObserver' in window && !reduceMotion) {
+    // Clip-path reveals start fully clipped, and Chromium reports a clipped
+    // target as never intersecting. Those are observed through their (unclipped)
+    // parent instead, so headings and photos can't stay hidden.
+    var proxyFor = new Map();
     var revIO = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add('is-in'); revIO.unobserve(en.target); }
+        if (!en.isIntersecting) return;
+        if (!proxyFor.has(en.target) || Array.prototype.indexOf.call(revealEls, en.target) > -1) en.target.classList.add('is-in');
+        (proxyFor.get(en.target) || []).forEach(function (el) { el.classList.add('is-in'); });
+        revIO.unobserve(en.target);
       });
-    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.1 });
-    revealEls.forEach(function (el) { revIO.observe(el); });
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0 });
+    revealEls.forEach(function (el) {
+      var clipped = getComputedStyle(el).clipPath !== 'none' && el.parentElement;
+      var target = clipped ? el.parentElement : el;
+      if (clipped) { if (!proxyFor.has(target)) proxyFor.set(target, []); proxyFor.get(target).push(el); }
+      revIO.observe(target);
+    });
   } else {
     revealEls.forEach(function (el) { el.classList.add('is-in'); });
   }
@@ -249,6 +261,12 @@
   var bar = document.getElementById('mobileBar');
   var hero = document.querySelector('.hero');
   var book = document.getElementById('book');
+  // Pages without a hero (e.g. /menu): show the bar once the visitor starts scrolling
+  if (bar && !hero) {
+    var onBarScroll = function () { bar.classList.toggle('is-visible', window.scrollY > 240); };
+    window.addEventListener('scroll', onBarScroll, { passive: true });
+    onBarScroll();
+  }
   if (bar && hero && book && 'IntersectionObserver' in window) {
     var pastHero = false, atBook = false;
     function updateBar() { bar.classList.toggle('is-visible', pastHero && !atBook); }

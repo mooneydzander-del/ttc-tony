@@ -53,7 +53,8 @@ rebuilt in a **30-section development project**. Progress lives in
 - Static site, no build step, deployed by Vercel from `main`
   (production: https://ttc-tony.vercel.app). Other branches get protected
   Vercel preview URLs.
-- `index.html` (single page), `styles.css`, `main.js` (UI/motion),
+- `index.html` (homepage), `menu.html` (served at `/menu`; `cleanUrls` in
+  `vercel.json`; it copies the homepage header/footer markup), `styles.css`, `main.js` (UI/motion),
   `booking.js` (Calendly bridge + `track()` analytics hooks), `chat.js`
   (support chat), `lang.js` (EN/ES — English lives in the HTML, Spanish in
   `TC_ES`; every `data-i18n` key needs a Spanish entry).
@@ -62,6 +63,10 @@ rebuilt in a **30-section development project**. Progress lives in
   hands off; they are not in the page markup. Its system prompt describes the
   site's buttons — update it when visible labels it mentions change. Its CORS
   allow-list must include every site domain.
+- **Menu data lives only in `data/menu.js`** (`window.TC_MENU`, JSDoc-typed,
+  shaped like future database records). `menu-render.js` renders the homepage
+  reel + tabs and the /menu page from it; never hand-write dishes in HTML.
+  Ingredients/dietary fields hold verified info only (dietary is empty).
 - Fonts are self-hosted in `assets/fonts`; media in `assets/photos`,
   `assets/menu`, `public/videos`.
 

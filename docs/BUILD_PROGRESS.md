@@ -37,6 +37,7 @@ https://ttc-tony.vercel.app at the time). Already in place:
 |---|---------|--------|-----------------|
 | 01 | Visual foundation, global navigation, homepage hero | Complete — live 2026-12-09 | `section-01` → `main` (`faec79e`) |
 | 02 | Homepage marketing and conversion | Complete — live 2026-12-09 | `section-02` → `main` (`8958c35`) |
+| 03 | Premium interactive food menu | Complete (preview, not yet live) | `section-03` |
 
 ## Section 01 — Visual foundation, navigation, hero
 
@@ -151,4 +152,69 @@ on-site, serve) without unverified promises such as cleanup.
 ### Open items
 - n8n chat prompt still references "Plan Your Event" (see Section 01).
 - Testimonials need real, permission-cleared reviews.
+- Calendly remains the bridge until the native booking section.
+
+## Section 03 — Premium interactive food menu
+
+**Scope:** a dedicated menu page, a central menu data source, reusable food
+cards, category filtering, EN/ES.
+
+### Data (single source of truth)
+- `data/menu.js` → `window.TC_MENU` `{ version, categories[], items[] }`,
+  JSDoc-typed (`MenuCategory`, `MenuItem`, `MenuImage`, `LocalizedText`).
+  Each item: `id, category, name{en,es}, description{en,es},
+  ingredients{en,es}|null, dietary[], cateringEligible, image{base, alt{en,es}}`.
+  Shaped so the shared backend can return the same records later.
+- 9 dishes in 4 categories, exactly the verified menu: Asada / Al Pastor /
+  Pollo tacos and quesadillas, Quesabirria, Taco Boxes, Sodas.
+- `ingredients` = the main filling only, as already published on the site;
+  `null` for Taco Boxes and Sodas (nothing verified). `dietary` is empty for
+  every dish: no dietary label is verified.
+- The homepage no longer hand-writes dishes: the reel and tabbed preview render
+  from the same data (21 per-dish translation keys removed from `lang.js`).
+
+### Rendering — `menu-render.js`
+- `TCMenu.foodCard(item, opts)`: the reusable card (photo, category, name,
+  description, main ingredients, verified dietary tags if ever present,
+  "Available for catering", "Request for your event" → booking).
+- `[data-menu-reel]`, `[data-menu-tabs]` (homepage), `[data-menu-page]` (/menu).
+- Language switch updates rendered text in place (`data-menu` bindings).
+
+### /menu page (`menu.html`, clean URL via `cleanUrls`)
+- Dark intro + catering CTAs; sticky chip filter rail (All / Tacos /
+  Quesadillas / Specialties / Drinks, with counts) that scrolls sideways on
+  phones; groups fade/slide in on filter (reduced-motion safe); deep links
+  `/menu#tacos` etc.; live dish count for screen readers.
+- Honest notes: no allergen/dietary details yet and no allergy guarantee;
+  not an online store (choose dishes when you reserve, Tony confirms menu and
+  total, packages from $1,000); chat for questions. Closing booking CTA.
+- Nav "Menu" now goes to `/menu`; homepage menu section links "See the full
+  menu". Sitemap updated; the old `/menu.html → /#menu` redirect replaced.
+
+### Fixes to earlier work
+- **Scroll reveals never fired for clipped elements** (live bug): headings
+  and photos using clip-path reveals stayed invisible in Chromium because a
+  fully clipped target never reports intersecting. They are now observed via
+  their parent (`main.js`).
+- Sticky mobile bar now also works on pages without a hero.
+
+### Media
+- Dish photos served as WebP 360w (17–24 KB) / 720w (53–73 KB) with
+  `srcset`/`sizes`, lazy below the fold, explicit dimensions (CLS 0). PNG
+  originals stay excluded by `.vercelignore`.
+
+### Tests
+- `node --check` all JS; both pages: IDs, anchors (incl. `/#…` cross-page),
+  files, translations (none missing/unused), one H1, balanced markup, no phone
+  or email in markup; data completeness; no dietary/allergy-safe claims.
+- Browser 1280 + 375 px: filter by click, keyboard and deep link; aria-pressed
+  state; Spanish (chips, cards, alt text, labels, live count); homepage tabs
+  (click + arrow keys), reel, Spanish; nav highlight; all reveals fire; no
+  console errors; no horizontal scroll.
+- Lighthouse mobile — /menu 97/100/100/100, home 96/100/100/100, CLS 0.
+
+### Open items
+- Dietary/allergen info: add to `dietary` / `ingredients` only once TC Tacos
+  confirms it.
+- n8n chat prompt: still says "Plan Your Event"; could also mention the menu page.
 - Calendly remains the bridge until the native booking section.
