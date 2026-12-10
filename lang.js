@@ -16,14 +16,14 @@ var TC_ES = {
   'hero.lede': 'Lleva la auténtica experiencia del taco truck a tu próxima celebración. Llegamos, cocinamos al momento y atendemos a tus invitados.',
   'hero.call': '¿Tienes preguntas?',
 
-  'trust.1t': 'Tres tráileres',
+  'trust.1t': 'Tres food trucks',
   'trust.1d': 'Hasta tres eventos atendidos el mismo día',
   'trust.2t': 'Cocinado en el lugar',
   'trust.2d': 'Hecho fresco en tu evento, no recalentado',
-  'trust.3t': 'Resérvalo en línea',
-  'trust.3d': 'Elige tu fecha y menú en minutos',
+  'trust.3t': 'Locales de Tri-Cities',
+  'trust.3d': 'Atendemos Kennewick, Pasco y Richland',
   'trust.4t': '$200 apartan tu fecha',
-  'trust.4d': 'Tony confirma tu total final',
+  'trust.4d': 'Tony revisa cada reservación y confirma tu total',
 
   'services.eyebrow': 'Servicios de catering',
   'services.title': 'Para los días<br>que se recuerdan.',
@@ -39,9 +39,9 @@ var TC_ES = {
   'occ.5t': 'Eventos comunitarios y de barrio',
   'occ.5d': 'Fiestas de vecinos y eventos comunitarios con fila hasta la calle.',
 
-  'menu.eyebrow': 'El menú',
-  'menu.title': 'Lo que hay en el tráiler',
-  'menu.lede': 'Todo se cocina fresco en el lugar. Eliges tu menú al reservar tu fecha, y las opciones pueden variar según el evento.',
+  'menu.eyebrow': 'Recién salido del tráiler',
+  'menu.title': 'Cocinado al momento, en tu evento',
+  'menu.lede': 'Llevamos el tráiler, encendemos la plancha y cocinamos frente a tus invitados. Eliges tu menú al reservar tu fecha, y las opciones pueden variar según el evento.',
   'menu.cat.tacos': 'Tacos',
   'menu.cat.quesadillas': 'Quesadillas',
   'menu.cat.specialties': 'Especialidades',
@@ -64,7 +64,7 @@ var TC_ES = {
   'dish.sodas.t': 'Refrescos',
   'dish.sodas': 'Refrescos fríos para acompañar todo.',
 
-  'pkg.title': 'Paquetes de catering',
+  'pkg.title': 'Paquetes sencillos. Precios iniciales claros.',
   'pkg.lede': 'Precios iniciales. Tu cotización final depende del número de invitados, el menú, la ubicación y los detalles del evento.',
   'pkg.small': 'Evento pequeño',
   'pkg.standard': 'Evento estándar',
@@ -75,10 +75,6 @@ var TC_ES = {
   'pkg.largeDesc': 'Bodas, recepciones, fiestas de barrio y eventos comunitarios.',
   'pkg.deposit': 'Un <strong>depósito de $200</strong> aparta tu fecha. Tony confirma tu total final después de revisar tus elecciones.',
 
-  'story.eyebrow': 'Sobre TC Tacos',
-  'story.title': 'Reservado en línea.<br>Atendido por Tony.',
-  'story.p1': 'TC Tacos Catering atiende a familias, parejas y empresas en Kennewick, Pasco y Richland. Planeas y reservas tu evento en línea en unos minutos, y Tony revisa personalmente cada reservación para asegurarse de que todo salga bien.',
-  'story.p2': 'Tenemos tres tráileres, así que podemos atender tu evento incluso en los fines de semana más ocupados. Cada taco se cocina en tu evento y se sirve caliente, como debe ser.',
   'story.quote': '“El mejor servicio de la ciudad.”',
   'story.quoteBy': '— pintado en nuestro tráiler, y el estándar que nos exigimos',
 
@@ -121,8 +117,8 @@ var TC_ES = {
   'faq.a8': 'Tacos y quesadillas de asada, pastor y pollo, quesabirria, cajas de tacos y refrescos. Las opciones pueden variar según el evento.',
 
   'book.eyebrow': 'Planea tu evento',
-  'book.title': 'Reserva tu fecha',
-  'book.lede': 'Elige una fecha disponible, cuéntanos de tu evento y paga el depósito de $200 para apartarla, todo en un solo lugar. Toma unos minutos, sin necesidad de llamar.',
+  'book.title': 'Tu celebración. Nuestros tacos.<br>Apartemos tu fecha.',
+  'book.lede': 'Elige una fecha disponible, cuéntanos de tu evento y paga el depósito de $200 para apartarla, todo en un solo lugar. Solo toma unos minutos.',
   'book.loading': 'Cargando fechas disponibles…',
   'book.errTitle': 'El calendario no cargó',
   'book.errBody': 'Esto puede pasar con una conexión lenta o un bloqueador de anuncios. Puedes abrir la página de reservas directamente o chatear con nosotros.',
@@ -139,7 +135,6 @@ var TC_ES = {
   'footer.explore': 'Explorar',
   'footer.contact': 'Contacto',
   'footer.privacy': 'Privacidad',
-  'cta.reserve': 'Reserva Tu Fecha',
   'ct.title': '¿Preguntas? Pregúntanos primero',
 
   /* booking side panel */
@@ -160,7 +155,32 @@ var TC_ES = {
   'cta.availability': 'Ver Disponibilidad',
   'cta.quote2': 'Consulta tu Fecha y Cotiza',
   'cta.packages': 'Ver Paquetes de Catering',
-  'hero.caption': 'TC Tacos en una celebración en el patio'
+  'hero.caption': 'TC Tacos en una celebración en el patio',
+
+  /* Section 02: homepage marketing sections */
+  'trust.title': 'Por qué confían en TC Tacos',
+  'trust.social': 'Mira nuestros eventos reales en',
+  'why.eyebrow': 'Por qué TC Tacos',
+  'why.title': 'Disfruta la celebración.<br>Nosotros nos encargamos de la comida.',
+  'why.lede': 'Organizar ya es bastante trabajo. Llevamos el tráiler hasta ti, cocinamos al momento y atendemos a tus invitados, para que pases el día con la gente que invitaste.',
+  'why.1t': 'Sé invitado en tu propia fiesta',
+  'why.1d': 'Sin cocinar, sin charolas calientes, sin ir y venir. Llegamos, nos instalamos y nos encargamos de la comida.',
+  'why.2t': 'Fresco, nunca recalentado',
+  'why.2d': 'Cada taco se cocina en tu evento y se sirve recién salido de la plancha, no se deja horas antes.',
+  'why.3t': 'Vamos hasta ti',
+  'why.3d': 'Patios, salones y lugares de trabajo en Kennewick, Pasco y Richland. Con tres tráileres cubrimos los fines de semana más ocupados.',
+  'why.4t': 'Un momento que tus invitados recuerdan',
+  'why.4d': 'El chisporroteo, el aroma, la fila en el tráiler: un taco truck se vuelve parte de la celebración, no solo de la comida.',
+  'prep.1t': 'Cocinado en el tráiler',
+  'prep.1d': 'Tu comida se prepara en tu evento, no en una cocina al otro lado de la ciudad.',
+  'prep.2t': 'Servido caliente',
+  'prep.2d': 'De la plancha directo a los platos de tus invitados.',
+  'prep.3t': 'Tu menú, a tu manera',
+  'prep.3d': 'Elige tus tacos, quesadillas, especialidades y bebidas al reservar.',
+  'pkg.eyebrow': 'Paquetes de catering',
+  'bk.askTitle': '¿Aún no estás listo para reservar?',
+  'bk.askBody': 'Pregunta primero sobre fechas, menú o precios. Nuestro chat responde al instante.',
+  'bk.askBtn': 'Hacer una pregunta'
 };
 
 (function () {

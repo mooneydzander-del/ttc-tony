@@ -36,6 +36,7 @@ https://ttc-tony.vercel.app at the time). Already in place:
 | # | Section | Status | Branch / commit |
 |---|---------|--------|-----------------|
 | 01 | Visual foundation, global navigation, homepage hero | Complete — live 2026-12-09 | `section-01` → `main` (`faec79e`) |
+| 02 | Homepage marketing and conversion | Complete (preview, not yet live) | `section-02` |
 
 ## Section 01 — Visual foundation, navigation, hero
 
@@ -92,3 +93,62 @@ the site unchanged and operational.
   sections (outside this section's scope).
 - Calendly is still the booking target behind "Check Availability" until the
   native booking system section.
+
+## Section 02 — Homepage marketing and conversion
+
+**Scope:** remaining homepage sections, benefit-led copy, sticky mobile CTA.
+Navigation, hero and design system from Section 01 preserved.
+
+### Homepage order (built)
+1. **Trust** (`#trust`) — verified facts only: three food trucks / up to three
+   events a day, cooked on-site, Tri-Cities local, $200 reserves the date +
+   Tony confirms the total; links to real events on Instagram and Facebook.
+2. **Why TC Tacos** (`#about`, keeps the nav's About link) — the four
+   benefits: be a guest at your own party, fresh never reheated, we come to
+   you, a moment guests remember; trailer slogan quote.
+3. **Food preparation + menu** (`#menu`) — "Cooked fresh, right at your
+   event", hot-pans photo, three prep points, then the dish reel and tabs.
+4. **Package preview** (`#packages`) — own band, verified starting prices
+   only, deposit note, CTA.
+5. **Occasions** (`#services`) — weddings, birthdays/graduations, company,
+   private, community; CTA added.
+6. **How it works** (`#how-it-works`) — 3 steps; CTA added.
+7. **Real event photography** (`#gallery`).
+8. **Testimonials** (`#reviews`) — stays hidden: no verified reviews exist.
+   Add real ones to `TC_REVIEWS` in `main.js` to show it.
+9. **FAQ** (`#faq`).
+10. **Final booking CTA** (`#book`) — "Your celebration. Our tacos. Let's
+    lock in your date." + Calendly bridge + honest inquiry fallback ("Not
+    ready to book yet? Ask a question" → chat) + contact card.
+
+Consistent CTA everywhere: "Check Your Date & Get a Quote" / "Check
+Availability" → `#book`.
+
+### Other changes
+- Nav highlight now clears on sections without a nav link (was stuck on the
+  last matched item) — `main.js`.
+- Sticky mobile bar (Chat + Check Availability): hidden over the hero and the
+  booking section; `scroll-padding-bottom` keeps focused content clear of it;
+  footer padding keeps the page end visible.
+- Booking lede no longer says "no phone call needed" (tone rule).
+- Spanish parity: 23 new strings; 5 obsolete keys removed. Cache tag `?v=s02b`.
+
+### Claims check
+Only facts from CLAUDE.md. No reviews, awards, customer counts, years in
+business or urgency. Benefit copy describes the service (arrive, set up, cook
+on-site, serve) without unverified promises such as cleanup.
+
+### Tests
+- `node --check` all JS; IDs, anchors, files, translations, alt text, one H1,
+  no heading-level jumps, balanced markup, fake-claims scan — all pass.
+- Browser 1280 + 375 px; every section, nav highlight per section, all 7
+  booking CTAs, "Ask a question" → chat, EN↔ES, sticky bar behaviour, no
+  horizontal scroll.
+- Lighthouse mobile 97 / 100 / 100 / 100 (CLS 0).
+- No package.json → no build/lint scripts; Vercel preview build is the
+  production build check.
+
+### Open items
+- n8n chat prompt still references "Plan Your Event" (see Section 01).
+- Testimonials need real, permission-cleared reviews.
+- Calendly remains the bridge until the native booking section.

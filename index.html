@@ -29,7 +29,7 @@
 
   <link rel="preload" href="assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=s01b">
+  <link rel="stylesheet" href="styles.css?v=s02b">
   <script>
     /* Enables reveal/entrance styles. If main.js ever fails to run,
        drop the class so nothing stays hidden. */
@@ -141,11 +141,12 @@
     </section>
 
 
-    <!-- ════════════════ TRUST — verified facts only ════════════════ -->
-    <section class="trust" aria-label="Why hosts book TC Tacos">
+    <!-- ════════════════ 1. TRUST — verified facts only ════════════════ -->
+    <section class="trust" id="trust" aria-labelledby="trust-title">
+      <h2 class="sr-only" id="trust-title" data-i18n="trust.title">Why hosts trust TC Tacos</h2>
       <ul class="trust-list">
         <li>
-          <strong data-i18n="trust.1t">Three trucks</strong>
+          <strong data-i18n="trust.1t">Three food trucks</strong>
           <span data-i18n="trust.1d">Up to three events served the same day</span>
         </li>
         <li>
@@ -153,69 +154,91 @@
           <span data-i18n="trust.2d">Made fresh at your event, not reheated</span>
         </li>
         <li>
-          <strong data-i18n="trust.3t">Book it online</strong>
-          <span data-i18n="trust.3d">Pick your date and menu in minutes</span>
+          <strong data-i18n="trust.3t">Tri-Cities local</strong>
+          <span data-i18n="trust.3d">Serving Kennewick, Pasco and Richland</span>
         </li>
         <li>
-          <strong data-i18n="trust.4t">$200 holds your date</strong>
-          <span data-i18n="trust.4d">Tony confirms your final total</span>
+          <strong data-i18n="trust.4t">$200 reserves your date</strong>
+          <span data-i18n="trust.4d">Tony reviews every booking and confirms your total</span>
         </li>
       </ul>
+      <p class="trust-social">
+        <span data-i18n="trust.social">See our real events on</span>
+        <a href="https://www.instagram.com/tctacoscatering/" target="_blank" rel="noopener" data-track="social_click" data-track-location="trust_instagram">Instagram</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://www.facebook.com/TCTacosCatering/" target="_blank" rel="noopener" data-track="social_click" data-track-location="trust_facebook">Facebook</a>
+      </p>
     </section>
 
 
-    <!-- ════════════════ SERVICES ════════════════ -->
-    <section class="services" id="services" aria-labelledby="services-title">
-      <div class="services-media reveal-mask">
-        <img src="assets/photos/serving-1600.webp"
-             srcset="assets/photos/serving-800.webp 800w, assets/photos/serving-1600.webp 1600w"
-             sizes="(min-width: 960px) 55vw, 100vw" width="1600" height="900" loading="lazy" decoding="async"
-             alt="Guests lining up at the TC Tacos serving table at dusk while staff serve from the trailer" data-parallax>
+    <!-- ════════════════ 2. WHY TC TACOS ════════════════ -->
+    <section class="story why" id="about" aria-labelledby="why-title">
+      <div class="story-body">
+        <p class="eyebrow" data-i18n="why.eyebrow">Why TC Tacos</p>
+        <h2 class="section-title" id="why-title" data-i18n="why.title">Enjoy the celebration.<br>We'll handle the food.</h2>
+        <p class="why-lede" data-i18n="why.lede">Hosting is hard enough. We bring the truck to you, cook fresh on-site and serve your guests, so you can spend the day with the people you invited.</p>
+        <ul class="why-list">
+          <li class="reveal">
+            <h3 data-i18n="why.1t">Be a guest at your own party</h3>
+            <p data-i18n="why.1d">No cooking, no warming trays, no running back and forth. We arrive, set up and take care of the food.</p>
+          </li>
+          <li class="reveal">
+            <h3 data-i18n="why.2t">Fresh, never reheated</h3>
+            <p data-i18n="why.2d">Every taco is cooked at your event and served hot off the griddle, not dropped off hours early.</p>
+          </li>
+          <li class="reveal">
+            <h3 data-i18n="why.3t">We come to you</h3>
+            <p data-i18n="why.3d">Backyards, venues and workplaces across Kennewick, Pasco and Richland. Three trucks means we can cover busy weekends.</p>
+          </li>
+          <li class="reveal">
+            <h3 data-i18n="why.4t">A moment guests remember</h3>
+            <p data-i18n="why.4d">The sizzle, the smell, the line at the truck: a taco truck becomes part of the celebration, not just the meal.</p>
+          </li>
+        </ul>
+        <blockquote class="story-quote reveal">
+          <p data-i18n="story.quote">“Best service in town.”</p>
+          <footer data-i18n="story.quoteBy">— painted on our trailer, and the standard we hold ourselves to</footer>
+        </blockquote>
       </div>
-      <div class="services-body">
-        <p class="eyebrow" data-i18n="services.eyebrow">Catering services</p>
-        <h2 class="section-title" id="services-title" data-i18n="services.title">Made for the days<br>people remember.</h2>
-        <p class="section-lede" data-i18n="services.lede">From a backyard birthday to a full wedding reception, we roll up, set up and keep the tacos coming hot off the griddle.</p>
-
-        <ol class="occasions">
-          <li class="reveal">
-            <span class="occ-num">01</span>
-            <div><h3 data-i18n="occ.1t">Weddings &amp; receptions</h3>
-            <p data-i18n="occ.1d">A relaxed, generous meal your guests will talk about long after the toasts.</p></div>
-          </li>
-          <li class="reveal">
-            <span class="occ-num">02</span>
-            <div><h3 data-i18n="occ.2t">Birthdays &amp; graduations</h3>
-            <p data-i18n="occ.2d">Milestone birthdays and graduation parties, served right in your yard.</p></div>
-          </li>
-          <li class="reveal">
-            <span class="occ-num">03</span>
-            <div><h3 data-i18n="occ.3t">Company &amp; work events</h3>
-            <p data-i18n="occ.3d">Team lunches, customer appreciation days and holiday parties.</p></div>
-          </li>
-          <li class="reveal">
-            <span class="occ-num">04</span>
-            <div><h3 data-i18n="occ.4t">Private &amp; family celebrations</h3>
-            <p data-i18n="occ.4d">Family dinners, reunions and weekend get-togethers of any size.</p></div>
-          </li>
-          <li class="reveal">
-            <span class="occ-num">05</span>
-            <div><h3 data-i18n="occ.5t">Community &amp; block parties</h3>
-            <p data-i18n="occ.5d">Neighborhood gatherings and community events with a line out the door.</p></div>
-          </li>
-        </ol>
-      </div>
+      <figure class="story-media reveal-mask">
+        <img src="assets/photos/golden-1600.webp"
+             srcset="assets/photos/golden-800.webp 800w, assets/photos/golden-1600.webp 1600w"
+             sizes="(min-width: 960px) 50vw, 100vw" width="1600" height="900" loading="lazy" decoding="async"
+             alt="The TC Tacos trailer at sunset with the serving window open and staff setting up" data-parallax>
+      </figure>
     </section>
 
 
-    <!-- ════════════════ MENU ════════════════ -->
+    <!-- ════════════════ 3. FOOD PREPARATION + MENU ════════════════ -->
     <section class="menu" id="menu" aria-labelledby="menu-title">
       <div class="wrap">
         <header class="menu-head">
-          <p class="eyebrow" data-i18n="menu.eyebrow">The menu</p>
-          <h2 class="section-title" id="menu-title" data-i18n="menu.title">What's on the truck</h2>
-          <p class="section-lede" data-i18n="menu.lede">Every order is cooked fresh on-site. You choose your menu when you reserve your date, and options can vary by event.</p>
+          <p class="eyebrow" data-i18n="menu.eyebrow">Fresh from the truck</p>
+          <h2 class="section-title" id="menu-title" data-i18n="menu.title">Cooked fresh, right at your event</h2>
+          <p class="section-lede" data-i18n="menu.lede">We bring the truck, fire up the griddle and cook in front of your guests. You choose your menu when you reserve your date, and options can vary by event.</p>
         </header>
+
+        <div class="prep">
+          <figure class="prep-media reveal-mask">
+            <img src="assets/photos/g-table-1600.webp" srcset="assets/photos/g-table-800.webp 800w, assets/photos/g-table-1600.webp 1000w"
+                 sizes="(min-width: 900px) 46vw, 100vw" width="1000" height="620" loading="lazy" decoding="async"
+                 alt="Guests being served from a table of hot food pans next to the TC Tacos trailer">
+          </figure>
+          <ol class="prep-list">
+            <li class="reveal">
+              <h3 data-i18n="prep.1t">Cooked on the truck</h3>
+              <p data-i18n="prep.1d">Your food is made at your event, not in a kitchen across town.</p>
+            </li>
+            <li class="reveal">
+              <h3 data-i18n="prep.2t">Served hot</h3>
+              <p data-i18n="prep.2d">Straight from the griddle to your guests' plates.</p>
+            </li>
+            <li class="reveal">
+              <h3 data-i18n="prep.3t">Your menu, your way</h3>
+              <p data-i18n="prep.3d">Pick your tacos, quesadillas, specialties and drinks when you reserve.</p>
+            </li>
+          </ol>
+        </div>
 
         <!-- Auto-scrolling dish reel (right → left). The list is doubled so it loops seamlessly;
              the copy is hidden from screen readers. -->
@@ -392,10 +415,18 @@
           </div>
         </div>
 
+      </div>
+    </section>
+
+
+    <!-- ════════════════ 4. PACKAGE PREVIEW ════════════════ -->
+    <section class="packages-section" id="packages" aria-labelledby="packages-title">
+      <div class="wrap">
         <!-- Packages: verified "starting at" prices only -->
-        <div class="packages" id="packages">
+        <div class="packages">
           <header class="packages-head">
-            <h3 class="packages-title" data-i18n="pkg.title">Catering packages</h3>
+            <p class="eyebrow" data-i18n="pkg.eyebrow">Catering packages</p>
+            <h2 class="section-title packages-title" id="packages-title" data-i18n="pkg.title">Simple packages. Honest starting prices.</h2>
             <p data-i18n="pkg.lede">Starting prices. Your final quote depends on guest count, menu choices, location and event details.</p>
           </header>
           <div class="package-row">
@@ -417,35 +448,88 @@
           </div>
           <div class="packages-foot">
             <p data-i18n="pkg.deposit">A <strong>$200 deposit</strong> reserves your date. Tony confirms your final total after reviewing your choices.</p>
-            <a href="#book" class="btn btn-primary" data-book="packages" data-i18n="cta.reserve">Reserve Your Date</a>
+            <a href="#book" class="btn btn-primary" data-book="packages"><span data-i18n="cta.quote2">Check Your Date &amp; Get a Quote</span><svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
           </div>
         </div>
       </div>
     </section>
 
 
-    <!-- ════════════════ STORY ════════════════ -->
-    <section class="story" id="about" aria-labelledby="story-title">
-      <div class="story-body">
-        <p class="eyebrow" data-i18n="story.eyebrow">About TC Tacos</p>
-        <h2 class="section-title" id="story-title" data-i18n="story.title">Booked online.<br>Handled by Tony.</h2>
-        <p data-i18n="story.p1">TC Tacos Catering serves families, couples and businesses across Kennewick, Pasco and Richland. You plan and reserve your event online in a few minutes, and Tony personally reviews every booking to make sure it is taken care of.</p>
-        <p data-i18n="story.p2">We run three trucks, so we can cover your event even on the busiest weekends. Every taco is cooked at your event and served hot, the way it should be.</p>
-        <blockquote class="story-quote reveal">
-          <p data-i18n="story.quote">“Best service in town.”</p>
-          <footer data-i18n="story.quoteBy">— painted on our trailer, and the standard we hold ourselves to</footer>
-        </blockquote>
+    <!-- ════════════════ 5. OCCASIONS ════════════════ -->
+    <section class="services" id="services" aria-labelledby="services-title">
+      <div class="services-media reveal-mask">
+        <img src="assets/photos/serving-1600.webp"
+             srcset="assets/photos/serving-800.webp 800w, assets/photos/serving-1600.webp 1600w"
+             sizes="(min-width: 960px) 55vw, 100vw" width="1600" height="900" loading="lazy" decoding="async"
+             alt="Guests lining up at the TC Tacos serving table at dusk while staff serve from the trailer" data-parallax>
       </div>
-      <figure class="story-media reveal-mask">
-        <img src="assets/photos/golden-1600.webp"
-             srcset="assets/photos/golden-800.webp 800w, assets/photos/golden-1600.webp 1600w"
-             sizes="(min-width: 960px) 50vw, 100vw" width="1600" height="900" loading="lazy" decoding="async"
-             alt="The TC Tacos trailer at sunset with the serving window open and staff setting up" data-parallax>
-      </figure>
+      <div class="services-body">
+        <p class="eyebrow" data-i18n="services.eyebrow">Catering services</p>
+        <h2 class="section-title" id="services-title" data-i18n="services.title">Made for the days<br>people remember.</h2>
+        <p class="section-lede" data-i18n="services.lede">From a backyard birthday to a full wedding reception, we roll up, set up and keep the tacos coming hot off the griddle.</p>
+
+        <ol class="occasions">
+          <li class="reveal">
+            <span class="occ-num">01</span>
+            <div><h3 data-i18n="occ.1t">Weddings &amp; receptions</h3>
+            <p data-i18n="occ.1d">A relaxed, generous meal your guests will talk about long after the toasts.</p></div>
+          </li>
+          <li class="reveal">
+            <span class="occ-num">02</span>
+            <div><h3 data-i18n="occ.2t">Birthdays &amp; graduations</h3>
+            <p data-i18n="occ.2d">Milestone birthdays and graduation parties, served right in your yard.</p></div>
+          </li>
+          <li class="reveal">
+            <span class="occ-num">03</span>
+            <div><h3 data-i18n="occ.3t">Company &amp; work events</h3>
+            <p data-i18n="occ.3d">Team lunches, customer appreciation days and holiday parties.</p></div>
+          </li>
+          <li class="reveal">
+            <span class="occ-num">04</span>
+            <div><h3 data-i18n="occ.4t">Private &amp; family celebrations</h3>
+            <p data-i18n="occ.4d">Family dinners, reunions and weekend get-togethers of any size.</p></div>
+          </li>
+          <li class="reveal">
+            <span class="occ-num">05</span>
+            <div><h3 data-i18n="occ.5t">Community &amp; block parties</h3>
+            <p data-i18n="occ.5d">Neighborhood gatherings and community events with a line out the door.</p></div>
+          </li>
+        </ol>
+        <div class="section-cta"><a href="#book" class="btn btn-primary btn-lg" data-book="occasions"><span data-i18n="cta.quote2">Check Your Date &amp; Get a Quote</span><svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+      </div>
     </section>
 
 
-    <!-- ════════════════ GALLERY ════════════════ -->
+    <!-- ════════════════ 6. HOW IT WORKS ════════════════ -->
+    <section class="steps" id="how-it-works" aria-labelledby="steps-title">
+      <div class="wrap">
+        <header class="steps-head">
+          <p class="eyebrow" data-i18n="steps.eyebrow">How it works</p>
+          <h2 class="section-title" id="steps-title" data-i18n="steps.title">Three steps to a fed, happy crowd</h2>
+        </header>
+        <ol class="steps-list">
+          <li class="reveal">
+            <span class="step-num">1</span>
+            <h3 data-i18n="steps.1t">Pick your date</h3>
+            <p data-i18n="steps.1d">Choose an open date on our booking calendar.</p>
+          </li>
+          <li class="reveal">
+            <span class="step-num">2</span>
+            <h3 data-i18n="steps.2t">Tell us about your event</h3>
+            <p data-i18n="steps.2d">Answer a few quick questions about guest count, location, package and menu, then pay the $200 deposit to lock in your truck.</p>
+          </li>
+          <li class="reveal">
+            <span class="step-num">3</span>
+            <h3 data-i18n="steps.3t">We handle the rest</h3>
+            <p data-i18n="steps.3d">Tony reviews your choices and confirms your final total. On the day, we arrive, set up and cook.</p>
+          </li>
+        </ol>
+        <div class="section-cta"><a href="#book" class="btn btn-primary btn-lg" data-book="steps"><span data-i18n="cta.quote2">Check Your Date &amp; Get a Quote</span><svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+      </div>
+    </section>
+
+
+    <!-- ════════════════ 7. REAL EVENT PHOTOGRAPHY ════════════════ -->
     <section class="gallery" id="gallery" aria-labelledby="gallery-title">
       <div class="wrap">
         <header class="gallery-head">
@@ -486,32 +570,22 @@
     </section>
 
 
-    <!-- ════════════════ HOW IT WORKS ════════════════ -->
-    <section class="steps" aria-labelledby="steps-title">
-      <div class="wrap">
-        <header class="steps-head">
-          <p class="eyebrow" data-i18n="steps.eyebrow">How it works</p>
-          <h2 class="section-title" id="steps-title" data-i18n="steps.title">Three steps to a fed, happy crowd</h2>
-        </header>
-        <ol class="steps-list">
-          <li class="reveal">
-            <span class="step-num">1</span>
-            <h3 data-i18n="steps.1t">Pick your date</h3>
-            <p data-i18n="steps.1d">Choose an open date on our booking calendar.</p>
-          </li>
-          <li class="reveal">
-            <span class="step-num">2</span>
-            <h3 data-i18n="steps.2t">Tell us about your event</h3>
-            <p data-i18n="steps.2d">Answer a few quick questions about guest count, location, package and menu, then pay the $200 deposit to lock in your truck.</p>
-          </li>
-          <li class="reveal">
-            <span class="step-num">3</span>
-            <h3 data-i18n="steps.3t">We handle the rest</h3>
-            <p data-i18n="steps.3d">Tony reviews your choices and confirms your final total. On the day, we arrive, set up and cook.</p>
-          </li>
-        </ol>
-      </div>
-    </section>
+    
+
+
+    
+
+
+    
+
+
+    
+
+
+    
+
+
+    
 
 
     <!-- Testimonials render here only when verified reviews are added to TC_REVIEWS in main.js -->
@@ -576,13 +650,13 @@
     </section>
 
 
-    <!-- ════════════════ BOOKING: everything happens in Calendly ════════════════ -->
+    <!-- ════════════════ 10. FINAL BOOKING CTA (Calendly bridge until native booking) ════════════════ -->
     <section class="book" id="book" aria-labelledby="book-title">
       <div class="wrap">
         <header class="book-head">
           <p class="eyebrow" data-i18n="book.eyebrow">Plan your event</p>
-          <h2 class="section-title" id="book-title" data-i18n="book.title">Reserve your date</h2>
-          <p class="book-lede" data-i18n="book.lede">Pick an open date, tell us about your event and pay the $200 deposit to lock it in, all in one place. It takes a few minutes, no phone call needed.</p>
+          <h2 class="section-title" id="book-title" data-i18n="book.title">Your celebration. Our tacos.<br>Let's lock in your date.</h2>
+          <p class="book-lede" data-i18n="book.lede">Pick an open date, tell us about your event and pay the $200 deposit to lock it in, all in one place. It only takes a few minutes.</p>
         </header>
 
         <div class="book-grid">
@@ -621,6 +695,11 @@
           </div>
 
           <aside class="book-side">
+            <div class="book-ask">
+              <h3 data-i18n="bk.askTitle">Not ready to book yet?</h3>
+              <p data-i18n="bk.askBody">Ask about dates, menu or pricing first. Our chat answers right away.</p>
+              <a href="#chat" class="btn btn-ghost" data-contact="chat" data-track-location="booking_ask" data-i18n="bk.askBtn">Ask a question</a>
+            </div>
             <div class="book-next">
               <h3 data-i18n="bk.nextTitle">How booking works</h3>
               <ol>
@@ -698,9 +777,9 @@
     <a href="#book" class="btn btn-primary mobile-bar-book" data-book="mobile_bar" data-i18n="cta.availability">Check Availability</a>
   </div>
 
-  <script src="booking.js?v=s01b" defer></script>
-  <script src="lang.js?v=s01b" defer></script>
-  <script src="chat.js?v=s01b" defer></script>
-  <script src="main.js?v=s01b" defer></script>
+  <script src="booking.js?v=s02b" defer></script>
+  <script src="lang.js?v=s02b" defer></script>
+  <script src="chat.js?v=s02b" defer></script>
+  <script src="main.js?v=s02b" defer></script>
 </body>
 </html>

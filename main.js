@@ -54,17 +54,16 @@
   if ('IntersectionObserver' in window && navLinks.length) {
     var linkFor = {};
     navLinks.forEach(function (a) { linkFor[a.getAttribute('href').slice(1)] = a; });
+    // Watch every homepage section: sections without a nav link (packages,
+    // how it works, booking…) clear the highlight instead of leaving a stale one.
     var navIO = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
-        var a = linkFor[en.target.id];
-        if (!a) return;
-        if (en.isIntersecting) {
-          navLinks.forEach(function (l) { l.classList.remove('is-active'); l.removeAttribute('aria-current'); });
-          a.classList.add('is-active'); a.setAttribute('aria-current', 'true');
-        }
+        if (!en.isIntersecting) return;
+        var a = linkFor[en.target.id] || null;
+        navLinks.forEach(function (l) { l.classList.toggle('is-active', l === a); if (l === a) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current'); });
       });
     }, { rootMargin: '-45% 0px -50% 0px' });
-    Object.keys(linkFor).forEach(function (id) { var s = document.getElementById(id); if (s) navIO.observe(s); });
+    document.querySelectorAll('main > section').forEach(function (s) { navIO.observe(s); });
   }
 
   /* ── Hero video: load after the page is interactive, only on

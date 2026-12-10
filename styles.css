@@ -878,6 +878,65 @@ section[id] { scroll-margin-top: calc(var(--nav-h) + 8px); }
 .js .reveal-mask.is-in img { scale: 1; }
 
 /* ============================================================
+   SECTION 02 — homepage marketing sections
+   ============================================================ */
+
+/* 1. Trust: social proof line under the facts */
+.trust-social {
+  max-width: var(--container); margin: 0 auto; padding: 0 var(--gutter) var(--space-5);
+  font-size: var(--fs-sm); color: var(--color-text-muted);
+}
+.trust-social a { color: var(--color-accent); font-weight: 600; text-underline-offset: 4px; margin: 0 2px; }
+
+/* 2. Why TC Tacos (olive story band) */
+.why .why-lede { font-size: var(--fs-md); color: #efe8d8; max-width: 34em; margin-bottom: var(--space-6); }
+.why-list { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5) var(--space-6); margin-bottom: var(--space-2); }
+.why-list li { border-top: 1px solid rgba(245, 236, 221, 0.25); padding-top: var(--space-4); }
+.why-list h3 { font-family: var(--font-display); font-size: 1.3rem; line-height: var(--lh-snug); margin-bottom: 6px; color: var(--cream); }
+.why-list p { margin: 0; font-size: 0.96rem; color: #e1d8c6; }
+@media (max-width: 640px) { .why-list { grid-template-columns: 1fr; } }
+
+/* 3. Food preparation intro inside the menu section */
+.prep {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px);
+  align-items: center; margin-bottom: clamp(48px, 7vw, 88px);
+}
+.prep-media { margin: 0; overflow: hidden; border-radius: var(--radius); box-shadow: var(--shadow-lift); }
+.prep-media img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: 50% 55%; }
+.prep-list { counter-reset: prep; }
+.prep-list li { counter-increment: prep; position: relative; padding: var(--space-4) 0 var(--space-4) 52px; border-bottom: 1px solid var(--rule-light); }
+.prep-list li:first-child { border-top: 1px solid var(--rule-light); }
+.prep-list li::before {
+  content: counter(prep, decimal-leading-zero); position: absolute; left: 0; top: var(--space-4);
+  font-family: var(--font-display); font-style: italic; font-size: 1.1rem; color: var(--color-accent);
+}
+.prep-list h3 { font-family: var(--font-display); font-size: 1.35rem; line-height: var(--lh-snug); margin-bottom: 4px; color: var(--color-text); }
+.prep-list p { margin: 0; color: var(--color-text-muted); }
+@media (max-width: 900px) { .prep { grid-template-columns: 1fr; } }
+
+/* 4. Package preview — its own band */
+.packages-section { background: var(--cream-2) var(--grain); color: var(--color-text); padding: var(--section-y) 0; border-top: 1px solid var(--rule-light); }
+.packages-section .eyebrow { color: var(--color-accent); }
+.packages-section .packages { margin-top: 0; border-top: 0; padding-top: 0; }
+.packages-section .packages-head { display: block; margin-bottom: clamp(32px, 5vw, 48px); }
+.packages-section .packages-title { font-size: var(--fs-h2); margin-bottom: var(--space-4); }
+.packages-section .packages-head p:last-child { max-width: 36em; font-size: 1.05rem; }
+.packages-section .package-row { border-top: 2px solid var(--paper-ink); }
+
+/* shared section CTA */
+.section-cta { margin-top: clamp(32px, 5vw, 56px); display: flex; flex-wrap: wrap; gap: var(--space-3); }
+@media (max-width: 640px) { .section-cta .btn { flex: 1 1 100%; } }
+
+/* 10. Final CTA: "not ready to book" fallback card */
+.book-ask { border: 1px solid var(--rule-dark); border-radius: var(--radius); padding: var(--space-5); }
+.book-ask p { color: #e1d5c1; margin-bottom: var(--space-4); }
+
+/* Sticky mobile CTA must never hide what has focus or the page end */
+@media (max-width: 960px) {
+  html { scroll-padding-bottom: 88px; }
+}
+
+/* ============================================================
    CHAT SUPPORT WIDGET
    ============================================================ */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
