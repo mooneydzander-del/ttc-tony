@@ -10,11 +10,10 @@ var TC_ES = {
   'nav.about': 'Nosotros',
   'nav.faq': 'Preguntas',
   'cta.plan': 'Planea Tu Evento',
-  'cta.menu': 'Ver Nuestro Menú',
 
-  'hero.eyebrow': 'Catering de tacos · Kennewick · Pasco · Richland',
-  'hero.title': 'Buena comida.<br><em>Mejores recuerdos.</em>',
-  'hero.lede': 'Llevamos el tráiler y cocinamos tacos frescos en tu evento: bodas, cumpleaños, eventos de empresa y fiestas en casa en todo <span class="nowrap">Tri-Cities</span>.',
+  'hero.eyebrow': '<span>Catering de tacos</span><span class="eb-sep"> · </span><span class="eb-places">Kennewick · Pasco · Richland</span>',
+  'hero.title': '<span class="hl">Tu Evento.</span> <span class="hl">Nuestros Tacos.</span> <span class="hl hl-accent"><em>Recuerdos Inolvidables.</em></span>',
+  'hero.lede': 'Lleva la auténtica experiencia del taco truck a tu próxima celebración. Llegamos, cocinamos al momento y atendemos a tus invitados.',
   'hero.call': '¿Tienes preguntas?',
 
   'trust.1t': 'Tres tráileres',
@@ -154,7 +153,14 @@ var TC_ES = {
   'ct.callTony': 'Llamar a Tony',
   'ct.textTony': 'Mensaje a Tony',
   'ct.emailTony': 'Correo a Tony',
-  'mbar.chat': 'Chat'
+  'mbar.chat': 'Chat',
+
+  /* Section 01: navigation + hero */
+  'nav.home': 'Inicio',
+  'cta.availability': 'Ver Disponibilidad',
+  'cta.quote2': 'Consulta tu Fecha y Cotiza',
+  'cta.packages': 'Ver Paquetes de Catering',
+  'hero.caption': 'TC Tacos en una celebración en el patio'
 };
 
 (function () {

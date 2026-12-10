@@ -1,0 +1,78 @@
+# TC Tacos Catering — project instructions
+
+TC Tacos Catering is a taco catering business in the Tri-Cities, Washington
+(Kennewick, Pasco, Richland). This repository is its public website, being
+rebuilt in a **30-section development project**. Progress lives in
+[docs/BUILD_PROGRESS.md](docs/BUILD_PROGRESS.md).
+
+## Permanent project rules
+
+1. **Complete only the currently assigned section.** Do not start work that
+   belongs to a later section, even if it looks small.
+2. **Read the persistent project documentation before each section**: this
+   file and `docs/BUILD_PROGRESS.md`.
+3. **Preserve previously completed functionality.** Every section ends with
+   the rest of the site still working.
+4. **Build a premium cinematic catering website**: authentic, editorial,
+   restrained. No generic AI-template look, excessive glow, glassmorphism,
+   heavy gradients or animation for its own sake.
+5. **Support English and Spanish** for all visitor-facing text.
+6. **No Calendly in the final architecture.** The current Calendly embed is a
+   temporary bridge until the native booking system replaces it.
+7. **Use a native booking system later** (its own section, not before).
+8. **Build an installable TC Tacos Manager app later** (its own section).
+9. **No Leads module or sales CRM pipeline in the Manager.**
+10. **Use one shared backend and database** for the website and the Manager.
+11. **Use actual n8n workflows when assigned.**
+12. **Keep unavailable external integrations disabled or simulated** in an
+    isolated demo environment, never wired to production.
+13. **Never fabricate business facts or production records** (prices, reviews,
+    stats, policies, ingredients, history, availability).
+14. **Never expose secrets** (API keys, tokens, credentials) in code, commits,
+    docs or client-side files.
+15. **Run applicable tests after each section.**
+16. **Update progress documentation and stop after completing the assigned
+    section.**
+
+## Verified business facts (use only these)
+
+- Service area: Kennewick, Pasco, Richland (Tri-Cities, WA).
+- Cooked fresh on-site from food trucks; three trucks, up to three events per day.
+- Menu: Asada / Al Pastor / Pollo tacos and quesadillas, Quesabirria, Taco Boxes,
+  Sodas. Options may vary by event.
+- Packages (starting prices): Small $1,000, Standard $2,000, Large $3,000.
+  Final price depends on guest count, menu, location and event details.
+- $200 deposit reserves a date; Tony reviews each booking and confirms the total.
+- Instagram https://www.instagram.com/tctacoscatering/ ·
+  Facebook https://www.facebook.com/TCTacosCatering/
+- Unverified — do not state: Tony as owner, package inclusions, deposit payment
+  method, company history, reviews, years in business.
+
+## Current architecture
+
+- Static site, no build step, deployed by Vercel from `main`
+  (production: https://ttc-tony.vercel.app). Other branches get protected
+  Vercel preview URLs.
+- `index.html` (single page), `styles.css`, `main.js` (UI/motion),
+  `booking.js` (Calendly bridge + `track()` analytics hooks), `chat.js`
+  (support chat), `lang.js` (EN/ES — English lives in the HTML, Spanish in
+  `TC_ES`; every `data-i18n` key needs a Spanish entry).
+- Chat support: n8n workflow "TC Tacos site chat support" (ID
+  `YwuMiZDr3Q6JVrZU`). Tony's phone/email are revealed only after the chat
+  hands off; they are not in the page markup. Its system prompt describes the
+  site's buttons — update it when visible labels it mentions change. Its CORS
+  allow-list must include every site domain.
+- Fonts are self-hosted in `assets/fonts`; media in `assets/photos`,
+  `assets/menu`, `public/videos`.
+
+## Working rules
+
+- **Cache busting:** bump the `?v=` tag on `styles.css` / `*.js` in
+  `index.html` whenever CSS or JS changes.
+- **Motion:** transform / opacity / clip-path only; everything must respect
+  `prefers-reduced-motion`.
+- **Checks after each section** (there is no package.json, build or linter):
+  `node --check` on every JS file, link/ID/translation checks, desktop + mobile
+  browser test, mobile Lighthouse.
+- Work on a branch per section; production changes only with the owner's OK.
+  Checkpoint tags: `checkpoint/pre-section-NN`.
