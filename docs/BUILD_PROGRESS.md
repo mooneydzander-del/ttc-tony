@@ -41,7 +41,7 @@ https://ttc-tony.vercel.app at the time). Already in place:
 | 04 | Catering packages, comparison and pricing | Complete — live 2026-12-09 | `section-04` → `main` (`eb35938`) |
 | 05 | Supporting pages + event landing pages | Complete — live 2026-12-11 | `section-05` → `main` (`178fbff`) |
 | 06 | Visual quality + mobile experience audit | Complete — live 2026-12-11 | `section-06` → `main` (`ed564b9`) |
-| 07 | Central database + backend foundation | Complete — preview, awaiting go-live | `section-07` |
+| 07 | Central database + backend foundation | Complete — live 2026-12-11 | `section-07` → `main` (`0288745`) |
 
 ## Section 01 — Visual foundation, navigation, hero
 
