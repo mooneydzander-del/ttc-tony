@@ -62,7 +62,7 @@ rebuilt in a **30-section development project**. Progress lives in
   header/footer/scripts in `index.html`, then run
   `node scripts/build-pages.js` and commit the output. `pages/` and `scripts/`
   are excluded from deploys. `styles.css`, `main.js` (UI/motion),
-  `booking.js` (Calendly bridge + `track()` analytics hooks), `chat.js`
+  The build script only includes `data/menu.js` + `menu-render.js` on pages with a menu mount. `booking.js` (Calendly bridge + `track()` analytics hooks), `chat.js`
   (support chat), `lang.js` (EN/ES — English lives in the HTML, Spanish in
   `TC_ES`; every `data-i18n` key needs a Spanish entry).
 - Chat support: n8n workflow "TC Tacos site chat support" (ID

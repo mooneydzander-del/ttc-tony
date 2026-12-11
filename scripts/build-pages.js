@@ -109,8 +109,10 @@ function build(meta, main, out, source) {
       href === meta.navActive ? `<a href="${href}" class="is-active" aria-current="page"${rest}` : m);
   const footer = toHome(between('<footer class="footer">', '</footer>'));
   const mobileBar = toHome(between('<div class="mobile-bar" id="mobileBar">', '</div>'));
-  const scripts = (src.match(/  <script src="booking\.js[\s\S]*?<\/body>/) || [])[0];
+  let scripts = (src.match(/  <script src="booking\.js[\s\S]*?<\/body>/) || [])[0];
   if (!scripts) throw new Error('index.html: scripts block not found');
+  // Only ship the menu data + renderer to pages that have a menu mount.
+  if (!/data-menu(-page|-reel|-tabs)?[\s=>]/.test(main)) scripts = scripts.replace(/  <script src="(data\/menu|menu-render)\.js[^"]*" defer><\/script>\n/g, '');
   const abs = s => s.replace(/(src|href)="(?!\/|https?:|#|mailto:|tel:)([^"]+)"/g, '$1="/$2"');
 
   const html = `${head}

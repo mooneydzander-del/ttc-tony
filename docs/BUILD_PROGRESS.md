@@ -40,6 +40,7 @@ https://ttc-tony.vercel.app at the time). Already in place:
 | 03 | Premium interactive food menu | Complete — live 2026-12-09 | `section-03` → `main` (`1a0e145`) |
 | 04 | Catering packages, comparison and pricing | Complete — live 2026-12-09 | `section-04` → `main` (`eb35938`) |
 | 05 | Supporting pages + event landing pages | Complete — live 2026-12-11 | `section-05` → `main` (`178fbff`) |
+| 06 | Visual quality + mobile experience audit | Complete — preview, awaiting go-live | `section-06` |
 
 ## Section 01 — Visual foundation, navigation, hero
 
@@ -380,3 +381,23 @@ integrations. Checkpoint tag `checkpoint/pre-section-05`, branch `section-05`.
   confirm they match how Tony quotes each occasion.
 - n8n chat prompt doesn't know the new pages (still says "Plan Your Event").
 - `privacy.html` and `404.html` are hand-written and keep their own nav.
+
+## Section 06 — Visual quality and mobile experience audit
+
+Full report with test results: [docs/audits/section-06-visual-audit.md](audits/section-06-visual-audit.md).
+
+- Scanned 12 pages at 320 / 390 / 768 / 1024 / 1440 / 1920 px (72 runs):
+  no overflow, no text under 12 px, one H1 per page, no skipped headings.
+- Touch targets: every standalone link/control ≥ 44 px on phones and touch
+  screens (footer, header CTA, logo, chat and "see all" links, FAQ occasion
+  links, language buttons). Small labels raised to ≥ 12 px. Package buttons
+  on one line; mobile footer link lists in two columns.
+- Motion: static film grain; hero photo drift stops under the video; booking
+  spinner paused until loading; hamburger/tabs/occasion list/quote no longer
+  animate layout properties.
+- Performance: italic font preloaded (fixed /menu CLS 0.136 → 0–0.03); menu
+  scripts only on `/` and `/menu` (build script); hero videos re-encoded
+  −7% / −21%.
+- Keyboard and reduced-motion verified; Lighthouse mobile 95–98 performance,
+  100 accessibility / best practices / SEO on 8 pages.
+- Cache tag `s06a`. No new functionality, copy or business facts.
