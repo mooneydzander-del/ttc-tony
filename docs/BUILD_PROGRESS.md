@@ -39,6 +39,7 @@ https://ttc-tony.vercel.app at the time). Already in place:
 | 02 | Homepage marketing and conversion | Complete — live 2026-12-09 | `section-02` → `main` (`8958c35`) |
 | 03 | Premium interactive food menu | Complete — live 2026-12-09 | `section-03` → `main` (`1a0e145`) |
 | 04 | Catering packages, comparison and pricing | Complete — live 2026-12-09 | `section-04` → `main` (`eb35938`) |
+| 05 | Supporting pages + event landing pages | Complete — preview, awaiting go-live | `section-05` |
 
 ## Section 01 — Visual foundation, navigation, hero
 
@@ -296,3 +297,86 @@ fallback) → closing booking CTA.
 - Calendly can't receive the chosen package automatically yet; the native
   booking section should take it from `sessionStorage['tc-package']`.
 - n8n chat prompt: still says "Plan Your Event"; package names are new.
+
+## Section 05 — Supporting pages and event landing pages
+
+**Scope:** About, Gallery, Contact and FAQ pages; catering landing pages for
+weddings, birthdays, graduations, corporate events and private celebrations;
+page metadata; bilingual; verified contact options only; no new external
+integrations. Checkpoint tag `checkpoint/pre-section-05`, branch `section-05`.
+
+### Data and components (no duplicated pages)
+- **`data/events.js`** (`TC_EVENTS`): one database-ready record per occasion
+  — metadata, eyebrow/H1/lede, real event photo + bilingual alt, four
+  benefits, shared catering-information items, suggested starting package,
+  package guidance, FAQ ids, closing CTA title.
+- **`data/faq.js`** (`TC_FAQ`): 25 questions in 5 categories, now the single
+  source for the homepage FAQ, `/faq` and the event pages. The homepage's
+  hand-written FAQ and its 18 Spanish keys were replaced by it (same 9
+  questions, same order; the pricing answer now uses the package names).
+- **`landing-render.js`** (`TCLanding`): string-based components — benefits,
+  info list, package guide, FAQ list, grouped FAQ page, topics list, event
+  links, hero image. Used twice: by `scripts/build-pages.js` to pre-render
+  English HTML (crawlable, works without JS) and in the browser to re-render
+  on the EN/ES switch. Deep links like `/faq#faq-deposit` open the question.
+- **One template** `pages/_event.main.html` → `catering/<slug>.html` for every
+  record. Sections: hero (H1, lede, quote + chat CTAs, photo) → benefits →
+  "What to know before you book" → package guidance + compact package cards
+  (`data-packages-suggest` highlights the suggested package) → event FAQs →
+  closing CTA + links to the other occasions.
+- `packages-render.js`: optional `data-packages-suggest` on compact card rows.
+
+### Pages
+- **/about** — what TC Tacos does (verified facts only), 3 trucks · up to 3
+  events a day · 3 cities · $200 deposit, how we cater, links to every
+  occasion page, Instagram/Facebook, CTA. No history, owner title or reviews.
+- **/gallery** — 8 real event photos (all from the one filmed event, said
+  plainly) with the existing lightbox; translated captions and alt text.
+- **/contact** — chat (primary), Call/Text/Email Tony (open the chat first,
+  exactly like the rest of the site; no number or email in the markup),
+  Instagram, Facebook, service area, booking and FAQ links. No form.
+- **/faq** — all questions grouped (booking, pricing, food, service area,
+  by occasion), sticky topic list, chat + booking CTAs.
+- **/catering/weddings, /birthdays, /graduations, /corporate-events,
+  /private-celebrations** — event-specific headline, benefits, catering
+  info, package guidance (pointing only to each package's existing "ideal
+  for" wording), 4 relevant FAQs, quote/availability and chat CTAs.
+
+### Site-wide
+- Nav: Gallery → `/gallery`, About → `/about` (the homepage sections stay).
+- Homepage: "Plan by occasion" links under the occasions list, "More about
+  TC Tacos", "See the full gallery", "See all questions".
+- Footer: FAQs → `/faq`, new Contact link, new "Catering for" column.
+- Metadata: unique title, description, canonical, `og:*` and new
+  `twitter:title/description` on every generated page; each event page has
+  its own 1200×630 share image (`assets/photos/og-*.jpg`, cropped from the
+  real event photos). Sitemap lists all 13 URLs.
+- `lang.js`: attribute translations (`data-i18n-alt/-label/-caption`);
+  `main.js`: gallery hover captions follow the language. 97 new Spanish
+  strings; none missing or unused.
+- `?v=s05c`.
+
+### Tests
+- `node --check` all JS; all 12 pages: duplicate IDs, anchors, cross-page
+  anchors, routes, files (src/srcset/lightbox), translations, one H1 each,
+  balanced markup, no leftover placeholders, canonical = og:url, og image
+  exists; every event FAQ id and package id resolves; all data bilingual;
+  only $1,000 / $2,000 / $3,000 / $200 appear; no per-person, guest-count,
+  hours, "most popular", award, owner or guarantee wording.
+- Browser 1024 desktop: every page renders, EN↔ES on event pages, FAQ,
+  gallery captions/lightbox, homepage FAQ and occasion links; suggested
+  package highlighted; chat opens from Contact's Call button; no console
+  errors. 360 px: no horizontal scroll on any page.
+- **Bug caught and fixed:** the 4-column footer rule overrode the mobile
+  breakpoints and widened every page on phones; now scoped to ≥821px.
+- Lighthouse mobile: weddings 97/100/100/100, faq 98, gallery 95, about 98,
+  contact 98 (all 100 accessibility/best practices/SEO, CLS 0); home
+  95/100/100/100 after fixing one new low-contrast link.
+
+### Open items
+- All photography comes from one event; no wedding, graduation or office
+  photos exist yet. Event pages use those real photos with honest alt text.
+- Suggested packages follow the existing "ideal for" wording; TC Tacos should
+  confirm they match how Tony quotes each occasion.
+- n8n chat prompt doesn't know the new pages (still says "Plan Your Event").
+- `privacy.html` and `404.html` are hand-written and keep their own nav.

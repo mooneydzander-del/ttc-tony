@@ -1,0 +1,41 @@
+<!-- page: {"path":"/faq","title":"Taco Catering FAQ | TC Tacos Catering — Tri-Cities, WA","description":"Answers about booking, the $200 deposit, package starting prices, the menu, dietary needs and where TC Tacos Catering serves in Kennewick, Pasco and Richland.","ogTitle":"Frequently Asked Questions | TC Tacos Catering","navActive":"/faq","ogImage":"/assets/photos/og-image.jpg"} -->
+<main id="main" class="fp-page">
+
+    <!-- Intro -->
+    <section class="menu-hero page-hero" aria-labelledby="fp-title">
+      <div class="wrap menu-hero-inner">
+        <p class="eyebrow" data-i18n="fp.eyebrow">Frequently asked questions</p>
+        <h1 class="menu-hero-title" id="fp-title" data-i18n="fp.title">Good to know<br><em>before you book.</em></h1>
+        <p class="menu-hero-lede" data-i18n="fp.lede">Answers about booking, pricing, the menu and where we cater. Can't find yours? Our chat answers right away.</p>
+        <div class="menu-hero-actions">
+          <a href="#chat" class="btn btn-primary btn-lg" data-contact="chat" data-track-location="faq_hero" data-i18n="chat.cta">Chat with us</a>
+          <a href="/#book" class="btn btn-ghost btn-lg" data-track="booking_cta_click" data-track-location="faq_hero" data-i18n="cta.quote2">Check Your Date &amp; Get a Quote</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- All questions, grouped (rendered from data/faq.js) -->
+    <section class="faq fp-section" aria-label="Questions and answers" data-i18n-label="fp.listLabel">
+      <div class="wrap faq-wrap">
+        <nav class="faq-head fp-toc" aria-labelledby="fp-toc-title">
+          <h2 class="fp-toc-title" id="fp-toc-title" data-i18n="fp.tocTitle">Topics</h2>
+          <ol data-faq-toc>{{html:faqToc}}</ol>
+          <a class="faq-phone" href="#chat" data-contact="chat" data-track-location="faq_toc" data-i18n="chat.cta">Chat with us</a>
+        </nav>
+        <div class="fp-list" data-faq-page>{{html:faqPage}}</div>
+      </div>
+    </section>
+
+    <!-- Closing CTA -->
+    <section class="menu-cta" aria-labelledby="fp-cta-title">
+      <div class="wrap menu-cta-inner">
+        <h2 class="section-title" id="fp-cta-title" data-i18n="fp.ctaTitle">Ready when you are</h2>
+        <p data-i18n="fp.ctaBody">Pick an open date, tell us about your event and pay the $200 deposit to hold it. Tony confirms your final total.</p>
+        <div class="menu-hero-actions">
+          <a href="/#book" class="btn btn-primary btn-lg" data-track="booking_cta_click" data-track-location="faq_cta" data-i18n="cta.availability">Check Availability</a>
+          <a href="/packages" class="btn btn-ghost btn-lg" data-i18n="cta.packages">Explore Catering Packages</a>
+        </div>
+      </div>
+    </section>
+
+</main>

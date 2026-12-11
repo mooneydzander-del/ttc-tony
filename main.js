@@ -111,6 +111,11 @@
     cap.textContent = btn.getAttribute('data-caption');
     btn.appendChild(cap);
   });
+  document.addEventListener('tc:lang', function () {      // captions are translated by lang.js (data-i18n-caption)
+    document.querySelectorAll('.g-item[data-caption] .g-cap').forEach(function (cap) {
+      cap.textContent = cap.parentNode.getAttribute('data-caption');
+    });
+  });
 
   /* ── Scroll reveals ───────────────────────────────────── */
   var revealEls = document.querySelectorAll('.reveal, .reveal-mask, .title-reveal, .reveal-eyebrow, .reveal-tile, .reveal-line');

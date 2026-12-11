@@ -4,6 +4,7 @@
    Renders every package view from window.TC_PACKAGES
    (data/packages.js). Mount points:
      [data-packages-cards="full|compact"]  package cards
+       + data-packages-suggest="<id>"      (event pages) highlight one package
      [data-packages-compare]               comparison table
      [data-packages-list="included|customization|quoteSteps"]
      [data-packages-factors]               what sets the final price
@@ -27,7 +28,7 @@
       included: 'Included', quote: 'Set in your quote', caption: 'Compare catering packages',
       feature: 'What you get', addonsPrice: 'Priced in your quote',
       choiceTitle: 'Your package', choiceBody: 'Mention it when you book. Tony reviews your details and confirms your final total.',
-      change: 'Compare packages', clear: 'Clear'
+      change: 'Compare packages', clear: 'Clear', suggested: 'Suggested for this occasion'
     },
     es: {
       from: 'Desde', idealFor: 'Ideal para', notFinal: 'Precio inicial, no es una cotización final.',
@@ -35,7 +36,7 @@
       included: 'Incluido', quote: 'Se define en tu cotización', caption: 'Comparar paquetes de catering',
       feature: 'Qué incluye', addonsPrice: 'Se cotiza aparte',
       choiceTitle: 'Tu paquete', choiceBody: 'Menciónalo al reservar. Tony revisa tus detalles y confirma tu total final.',
-      change: 'Comparar paquetes', clear: 'Quitar'
+      change: 'Comparar paquetes', clear: 'Quitar', suggested: 'Sugerido para esta ocasión'
     }
   };
   function lang() { return document.documentElement.lang === 'es' ? 'es' : 'en'; }
@@ -57,13 +58,15 @@
   var bookHref = onHome ? '#book' : '/#book';
 
   /* ── Reusable package card ─────────────────────────── */
-  function packageCard(p, variant) {
+  function packageCard(p, variant, suggest) {
     var full = variant === 'full';
-    var card = el('article', 'pkg-card' + (full ? ' pkg-card-full' : '') + (p.featured ? ' is-featured' : ''));
+    var hi = suggest ? p.id === suggest : p.featured;     // an event page's suggestion replaces the default highlight
+    var card = el('article', 'pkg-card' + (full ? ' pkg-card-full' : '') + (hi ? ' is-featured' : ''));
     card.id = (full ? 'pkg-' : 'pkg-preview-') + p.id;
     var name = el('h3', 'pkg-card-name', tx(p.name));
     name.id = card.id + '-name';
     card.setAttribute('aria-labelledby', name.id);
+    if (suggest && hi) card.appendChild(el('p', 'pkg-card-flag', ui('suggested')));
     card.appendChild(name);
 
     var price = el('p', 'pkg-card-price');
@@ -228,8 +231,9 @@
   function renderAll() {
     document.querySelectorAll('[data-packages-cards]').forEach(function (m) {
       var v = m.getAttribute('data-packages-cards') || 'full';
+      var sug = m.getAttribute('data-packages-suggest');
       m.innerHTML = '';
-      packages.forEach(function (p) { m.appendChild(packageCard(p, v)); });
+      packages.forEach(function (p) { m.appendChild(packageCard(p, v, byId(sug) ? sug : null)); });
     });
     document.querySelectorAll('[data-packages-compare]').forEach(function (m) { m.innerHTML = ''; m.appendChild(compareTable()); });
     document.querySelectorAll('[data-packages-list]').forEach(function (m) { m.innerHTML = ''; m.appendChild(list(m.getAttribute('data-packages-list'))); });

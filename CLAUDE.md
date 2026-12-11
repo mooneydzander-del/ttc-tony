@@ -53,10 +53,13 @@ rebuilt in a **30-section development project**. Progress lives in
 - Static site, no build step, deployed by Vercel from `main`
   (production: https://ttc-tony.vercel.app). Other branches get protected
   Vercel preview URLs.
-- `index.html` (homepage), plus generated pages `menu.html` (`/menu`) and
-  `packages.html` (`/packages`) — `cleanUrls` in `vercel.json`. **Never edit the
-  generated pages by hand:** edit `pages/<name>.main.html` (page body + meta) or
-  the shared header/footer/scripts in `index.html`, then run
+- `index.html` (homepage), plus generated pages `menu.html`, `packages.html`,
+  `about.html`, `gallery.html`, `contact.html`, `faq.html` and the event
+  landing pages `catering/<slug>.html` (`/catering/weddings` etc.) —
+  `cleanUrls` in `vercel.json`. **Never edit the generated pages by hand:**
+  edit `pages/<name>.main.html` (page body + meta), the shared event template
+  `pages/_event.main.html`, `data/events.js` / `data/faq.js`, or the shared
+  header/footer/scripts in `index.html`, then run
   `node scripts/build-pages.js` and commit the output. `pages/` and `scripts/`
   are excluded from deploys. `styles.css`, `main.js` (UI/motion),
   `booking.js` (Calendly bridge + `track()` analytics hooks), `chat.js`
@@ -75,8 +78,19 @@ rebuilt in a **30-section development project**. Progress lives in
   packages, verified inclusions, comparison rows, customization, price factors,
   quote steps, add-ons). `packages-render.js` renders cards, the comparison
   table, lists, add-ons (only `approved: true`) and the booking-section package
-  reminder. Package names are configurable there; prices stay ,000 / ,000 /
-  ,000 starting prices. No per-person prices, guest limits or quantities.
+  reminder. Package names are configurable there; prices stay $1,000 / $2,000 /
+  $3,000 starting prices. No per-person prices, guest limits or quantities.
+- **Event landing pages live only in `data/events.js`** (`window.TC_EVENTS`):
+  one record per occasion (copy, real photo, benefits, suggested package,
+  FAQ ids). The build script fills one template per record and pre-renders the
+  English HTML with `landing-render.js`; in the browser the same components
+  re-render for Spanish. To add an occasion, add a record (and a sitemap
+  entry, footer link and `og-<photo>.jpg` share image) — never copy a page.
+- **All FAQ content lives only in `data/faq.js`** (`window.TC_FAQ`): the
+  homepage FAQ (`home` order), `/faq` (grouped by category) and each event
+  page's questions render from it. Answers use verified facts only.
+- `lang.js` also translates attributes: `data-i18n-alt`, `data-i18n-label`,
+  `data-i18n-caption` (gallery captions).
 - Fonts are self-hosted in `assets/fonts`; media in `assets/photos`,
   `assets/menu`, `public/videos`.
 

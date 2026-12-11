@@ -4,6 +4,105 @@
    holds Spanish. Choice is remembered in localStorage.
    ============================================================ */
 var TC_ES = {
+  /* Section 05: supporting pages + event landing pages */
+  'nav.contact': 'Contacto',
+  'footer.events': 'Catering para',
+  'ev.n.weddings': 'Bodas',
+  'ev.n.birthdays': 'Cumpleaños',
+  'ev.n.graduations': 'Graduaciones',
+  'ev.n.corporate': 'Eventos corporativos',
+  'ev.n.private': 'Celebraciones privadas',
+  'occ.linksTitle': 'Planea según tu evento',
+  'why.more': 'Más sobre TC Tacos',
+  'gallery.all': 'Ver la galería completa',
+  'faq.all': 'Ver todas las preguntas',
+  'ev.askBtn': 'Primero hacer una pregunta',
+  'ev.heroNote': 'Paquetes desde $1,000 · Cocinado en el lugar · Kennewick, Pasco y Richland',
+  'ev.benefitsEyebrow': 'Por qué funciona',
+  'ev.infoEyebrow': 'Detalles del catering',
+  'ev.infoTitle': 'Lo que debes saber antes de reservar',
+  'ev.guideEyebrow': 'Paquetes',
+  'ev.guideTitle': 'Por dónde empezar',
+  'ev.faqTitle': 'Bueno saber',
+  'ev.ctaEyebrow': 'Ver disponibilidad',
+  'ev.ctaBody': 'Elige una fecha disponible, cuéntanos sobre tu evento y paga el depósito de $200 para apartarla. Tony revisa tus detalles y confirma tu total final.',
+  'ev.otherTitle': 'Catering para cada ocasión',
+  'ab.eyebrow': 'Sobre TC Tacos',
+  'ab.title': 'Un taco truck en tu celebración.<br><em>Cocinado al momento, ahí mismo.</em>',
+  'ab.lede': 'TC Tacos Catering es catering de tacos para Tri-Cities. Llevamos nuestro food truck a bodas, cumpleaños, eventos de empresa y fiestas en casa en Kennewick, Pasco y Richland, y cocinamos todo fresco en el lugar.',
+  'ab.menuBtn': 'Ver el menú',
+  'ab.factsTitle': 'TC Tacos en resumen',
+  'ab.fact1': 'food trucks',
+  'ab.fact2': 'eventos por día, como máximo',
+  'ab.fact3': 'ciudades: Kennewick, Pasco y Richland',
+  'ab.fact4': 'aparta tu fecha',
+  'ab.howEyebrow': 'Cómo trabajamos',
+  'ab.howTitle': 'Llevamos la cocina<br>a tu evento.',
+  'ab.how1': 'Nuestros tráileres llegan a tu patio, salón o lugar de trabajo, y cada taco se cocina ahí mismo y se sirve recién salido de la plancha. Nada se deja horas antes ni se mantiene en charolas calientes.',
+  'ab.how2': 'El menú gira en torno a tacos y quesadillas de asada, pastor y pollo, quesabirria, cajas de tacos y refrescos. Las opciones pueden variar según el evento, así que eliges lo que va con tus invitados.',
+  'ab.how3': 'Nuestros paquetes son puntos de partida honestos, no cotizaciones finales. Un depósito de $200 aparta tu fecha, y Tony revisa cada reserva y confirma tu total final según el número de invitados, el menú, la ubicación y los detalles del evento.',
+  'ab.imgAlt': 'El tráiler de TC Tacos al atardecer con la ventanilla abierta y el equipo preparando',
+  'ab.eventsEyebrow': 'Qué atendemos',
+  'ab.eventsTitle': 'Hecho para los días que la gente recuerda',
+  'ab.eventsLede': 'Cada ocasión tiene su propia página con lo que debes saber, por dónde empezar y respuestas a preguntas comunes.',
+  'ab.followEyebrow': 'Síguenos',
+  'ab.followTitle': 'Mira nuestros eventos reales',
+  'ab.followBody': 'Compartimos fotos y videos de nuestros eventos en Instagram y Facebook.',
+  'ab.ctaTitle': 'Hablemos de tu evento',
+  'ab.ctaBody': 'Consulta tu fecha y cotiza en línea, o pregúntanos lo que quieras primero en el chat.',
+  'ab.contactBtn': 'Contáctanos',
+  'gal.eyebrow': 'Galería',
+  'gal.title': 'Del atardecer a las luces.<br><em>Una noche con TC Tacos.</em>',
+  'gal.lede': 'Estas fotos son de uno de nuestros eventos: el tráiler instalado en la hora dorada, comida caliente servida al anochecer e invitados bajo las luces colgantes. Toca cualquier foto para verla más grande.',
+  'gal.gridTitle': 'Fotos del evento',
+  'gal.c1': 'Sirviendo al anochecer',
+  'gal.c2': 'Preparando antes de que lleguen los invitados',
+  'gal.c3': 'La hora dorada, antes del servicio',
+  'gal.c4': 'La ventanilla abierta al caer el sol',
+  'gal.c5': 'Invitados acomodándose en las mesas',
+  'gal.c6': 'Fila en la mesa de servicio',
+  'gal.c7': 'Charolas calientes, listas para servir',
+  'gal.c8': 'Sirviendo bajo las luces colgantes',
+  'gal.a1': 'El equipo sirviendo desde el tráiler de TC Tacos y la mesa de comida al anochecer mientras los invitados se reúnen en el pasto',
+  'gal.a2': 'El equipo llevando una charola de comida junto al tráiler de TC Tacos en la hora dorada',
+  'gal.a3': 'El tráiler de TC Tacos al atardecer con la ventanilla abierta y el equipo preparando',
+  'gal.a4': 'La ventanilla del tráiler abierta con el sol poniéndose detrás del patio',
+  'gal.a5': 'Invitados conversando en el pasto y comiendo en mesas de patio bajo luces colgantes',
+  'gal.a6': 'Invitados haciendo fila en la mesa de servicio de TC Tacos al atardecer mientras el equipo sirve desde el tráiler',
+  'gal.a7': 'Invitados recibiendo comida de una mesa con charolas calientes al anochecer',
+  'gal.a8': 'El equipo sirviendo a los invitados en el tráiler bajo luces colgantes por la noche',
+  'gal.ctaTitle': 'Imagina esto en tu evento',
+  'gal.ctaBody': 'Consulta tu fecha en línea. Tony revisa cada reserva y confirma tu total final.',
+  'cp.eyebrow': 'Contacto',
+  'cp.title': '¿Preguntas antes de reservar?<br><em>Aquí estamos.</em>',
+  'cp.lede': 'La forma más rápida de contactarnos es nuestro chat. Responde preguntas sobre el menú, precios y disponibilidad al instante, a cualquier hora, y te pone en contacto con Tony cuando lo necesites.',
+  'cp.optEyebrow': 'Cómo contactarnos',
+  'cp.optTitle': 'Elige lo que te sea más fácil',
+  'cp.chatTitle': 'Chatea con nosotros',
+  'cp.chatBody': 'Respuestas al instante sobre el menú, paquetes, precios, disponibilidad y reservas. Si necesitas a Tony, el chat te conecta.',
+  'cp.chatBtn': 'Iniciar el chat',
+  'cp.phoneTitle': 'Llama o escribe a Tony',
+  'cp.phoneBody': '¿Prefieres hablarlo? Empieza aquí: nuestro chat responde la mayoría de las preguntas al instante y te pone en contacto con Tony cuando lo necesites.',
+  'cp.emailTitle': 'Correo a Tony',
+  'cp.emailBody': '¿Tienes detalles que enviar? Empieza aquí, y nuestro chat te pondrá en contacto con Tony cuando lo necesites.',
+  'cp.igBody': 'Fotos y videos de nuestros eventos.',
+  'cp.fbBody': 'Novedades y fotos de eventos de TC Tacos Catering.',
+  'cp.areaEyebrow': 'Zona de servicio',
+  'cp.areaTitle': 'Vamos hasta ti',
+  'cp.whereTitle': 'Kennewick, Pasco y Richland',
+  'cp.whereBody': 'Cocinamos desde nuestros food trucks en casas, salones y lugares de trabajo en Tri-Cities. ¿Tu evento es más lejos? Agrega la dirección al reservar, ya que la ubicación es parte de tu cotización.',
+  'cp.bookTitle': '¿Listo para reservar?',
+  'cp.bookBody': 'Elige una fecha disponible, cuéntanos sobre tu evento y paga el depósito de $200 para apartarla. Tony revisa cada reserva y confirma tu total final.',
+  'cp.faqTitle': 'Respuestas rápidas',
+  'cp.faqBody': 'Depósitos, precios, el menú y dónde servimos están en nuestras preguntas frecuentes.',
+  'fp.eyebrow': 'Preguntas frecuentes',
+  'fp.title': 'Bueno saber<br><em>antes de reservar.</em>',
+  'fp.lede': 'Respuestas sobre reservas, precios, el menú y dónde servimos. ¿No encuentras la tuya? Nuestro chat responde al instante.',
+  'fp.listLabel': 'Preguntas y respuestas',
+  'fp.tocTitle': 'Temas',
+  'fp.ctaTitle': 'Cuando tú estés listo',
+  'fp.ctaBody': 'Elige una fecha disponible, cuéntanos sobre tu evento y paga el depósito de $200 para apartarla. Tony confirma tu total final.',
+
   /* Section 04: packages */
   'nav.packages': 'Paquetes',
   'pkg.compare': 'Comparar paquetes en detalle',
@@ -112,24 +211,6 @@ var TC_ES = {
   'faq.eyebrow': 'Preguntas',
   'faq.title': 'Bueno saber antes de reservar',
   'faq.more': '¿Tienes otra pregunta? Nuestro asistente te responde al instante.',
-  'faq.q1': '¿Cómo reservo mi fecha?',
-  'faq.a1': 'Escoge una fecha disponible en nuestro calendario de reservas, responde unas preguntas rápidas sobre tu evento (invitados, ubicación, paquete y menú) y paga el depósito de $200. Tu fecha queda reservada cuando se paga el depósito.',
-  'faq.q2': '¿Cuánto cuesta el catering de tacos?',
-  'faq.a2': 'Los paquetes empiezan en $1,000 para eventos pequeños, $2,000 para eventos estándar y $3,000 para eventos grandes. El precio final depende del número de invitados, el menú, la ubicación y los detalles del evento, y Tony lo confirma después de revisar tus elecciones.',
-  'faq.q3': '¿Para qué es el depósito de $200?',
-  'faq.a3': 'Aparta tu fecha en nuestro calendario para que un tráiler quede reservado para ti. El saldo restante se confirma después de que Tony revisa los detalles de tu evento.',
-  'faq.q4': '¿Qué áreas atienden?',
-  'faq.a4': 'Atendemos todo <span class="nowrap">Tri-Cities</span>: Kennewick, Pasco y Richland. ¿Tu evento es más lejos? Agrega la dirección al reservar, ya que la ubicación es parte de tu total final.',
-  'faq.q5': '¿Cocinan en el evento?',
-  'faq.a5': 'Sí. Llevamos el tráiler y cocinamos todo fresco en el lugar, para que tus invitados reciban sus tacos calientes.',
-  'faq.q6': '¿Pueden atender más de un evento el mismo día?',
-  'faq.a6': 'Tenemos tres tráileres y podemos atender hasta tres eventos por día. Los fines de semana populares se llenan, así que es mejor reservar con tiempo.',
-  'faq.q7': '¿Pueden adaptarse a alergias o necesidades alimenticias?',
-  'faq.a7': 'Agrega cualquier alergia o necesidad alimenticia al reservar tu fecha, y Tony te dirá qué puede adaptar el menú.',
-  'faq.q8': '¿Qué hay en el menú?',
-  'faq.q9': '¿Tienes una pregunta que no está aquí?',
-  'faq.a9': 'Nuestro chat responde preguntas sobre el menú, precios, disponibilidad y reservas al instante, a cualquier hora, y puede ponerte en contacto con Tony cuando haga falta.',
-  'faq.a8': 'Tacos y quesadillas de asada, pastor y pollo, quesabirria, cajas de tacos y refrescos. Las opciones pueden variar según el evento.',
 
   'book.eyebrow': 'Planea tu evento',
   'book.title': 'Tu celebración. Nuestros tacos.<br>Apartemos tu fecha.',
@@ -201,6 +282,21 @@ var TC_ES = {
 (function () {
   var nodes, original = new Map();
 
+  // Attribute translations: data-i18n-alt / -label / -caption="key"
+  var ATTRS = { alt: 'alt', label: 'aria-label', caption: 'data-caption' }, attrOriginal = new Map();
+  function applyAttrs(lang) {
+    Object.keys(ATTRS).forEach(function (k) {
+      var name = ATTRS[k];
+      document.querySelectorAll('[data-i18n-' + k + ']').forEach(function (el) {
+        if (!attrOriginal.has(el)) attrOriginal.set(el, {});
+        var store = attrOriginal.get(el);
+        if (!(name in store)) store[name] = el.getAttribute(name);
+        var key = el.getAttribute('data-i18n-' + k);
+        el.setAttribute(name, (lang === 'es' && TC_ES[key] !== undefined) ? TC_ES[key] : store[name]);
+      });
+    });
+  }
+
   function applyLang(lang) {
     nodes = nodes || document.querySelectorAll('[data-i18n]');
     nodes.forEach(function (el) {
@@ -208,6 +304,7 @@ var TC_ES = {
       var key = el.getAttribute('data-i18n');
       el.innerHTML = (lang === 'es' && TC_ES[key] !== undefined) ? TC_ES[key] : original.get(el);
     });
+    applyAttrs(lang);
     document.documentElement.lang = lang;
     document.querySelectorAll('.lang-btn').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang));

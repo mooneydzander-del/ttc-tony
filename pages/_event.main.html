@@ -1,0 +1,91 @@
+<!-- template: event landing page — one page per record in data/events.js. {{text:x}} / {{html:x}} / {{id}} / {{suggestedPackage}} are filled by scripts/build-pages.js -->
+<main id="main" class="ev-page" data-event="{{id}}">
+
+    <!-- Event hero -->
+    <section class="menu-hero ev-hero" aria-labelledby="ev-title">
+      <div class="wrap ev-hero-inner">
+        <div class="ev-hero-copy">
+          <p class="eyebrow" data-ev-text="eyebrow">{{text:eyebrow}}</p>
+          <h1 class="menu-hero-title ev-title" id="ev-title" data-ev-text="title">{{text:title}}</h1>
+          <p class="menu-hero-lede" data-ev-text="lede">{{text:lede}}</p>
+          <div class="menu-hero-actions">
+            <a href="/#book" class="btn btn-primary btn-lg" data-track="booking_cta_click" data-track-location="event_{{id}}_hero" data-i18n="cta.quote2">Check Your Date &amp; Get a Quote</a>
+            <a href="#chat" class="btn btn-ghost btn-lg" data-contact="chat" data-track-location="event_{{id}}_hero" data-i18n="ev.askBtn">Ask a question first</a>
+          </div>
+          <p class="ev-hero-note" data-i18n="ev.heroNote">Packages from $1,000 · Cooked fresh on-site · Kennewick, Pasco &amp; Richland</p>
+        </div>
+        <figure class="ev-hero-media">
+          {{html:imageTag}}
+        </figure>
+      </div>
+    </section>
+
+    <!-- Benefits -->
+    <section class="pkg-section ev-benefits-section" aria-labelledby="ev-benefits-title">
+      <div class="wrap">
+        <header class="pkg-head">
+          <p class="eyebrow" data-i18n="ev.benefitsEyebrow">Why it works</p>
+          <h2 class="section-title" id="ev-benefits-title" data-ev-text="benefitsTitle">{{text:benefitsTitle}}</h2>
+        </header>
+        <div data-landing="benefits">{{html:benefits}}</div>
+      </div>
+    </section>
+
+    <!-- Catering information -->
+    <section class="pkg-section ev-info-section" aria-labelledby="ev-info-title">
+      <div class="wrap pkg-split">
+        <header class="pkg-split-head">
+          <p class="eyebrow" data-i18n="ev.infoEyebrow">Catering details</p>
+          <h2 class="section-title" id="ev-info-title" data-i18n="ev.infoTitle">What to know before you book</h2>
+          <p class="pkg-head-lede" data-ev-text="infoLede">{{text:infoLede}}</p>
+        </header>
+        <div data-landing="info">{{html:info}}</div>
+      </div>
+    </section>
+
+    <!-- Package guidance -->
+    <section class="pkg-section ev-packages" aria-labelledby="ev-packages-title">
+      <div class="wrap">
+        <header class="pkg-head">
+          <p class="eyebrow" data-i18n="ev.guideEyebrow">Packages</p>
+          <h2 class="section-title" id="ev-packages-title" data-i18n="ev.guideTitle">Where to start</h2>
+          <div class="ev-guide" data-landing="guide">{{html:guide}}</div>
+        </header>
+        <div class="package-row" data-packages-cards="compact" data-packages-suggest="{{suggestedPackage}}"></div>
+        <p class="pkg-disclaimer" role="note"><strong data-i18n="pp.discLead">Starting prices are not final quotes.</strong> <span data-i18n="pp.discBody">Tony reviews every booking and confirms your total based on your guest count, menu, location and event details.</span></p>
+        <p class="ev-more"><a href="/packages#compare" class="menu-note-link" data-i18n="pkg.compare">Compare packages in detail</a></p>
+      </div>
+    </section>
+
+    <!-- Event FAQs -->
+    <section class="faq ev-faq" aria-labelledby="ev-faq-title">
+      <div class="wrap faq-wrap">
+        <header class="faq-head">
+          <p class="eyebrow" data-i18n="faq.eyebrow">Questions</p>
+          <h2 class="section-title" id="ev-faq-title" data-i18n="ev.faqTitle">Good to know</h2>
+          <p data-i18n="faq.more">Still wondering about something? Our assistant can answer right away.</p>
+          <a class="faq-phone" href="#chat" data-contact="chat" data-track-location="event_{{id}}_faq" data-i18n="chat.cta">Chat with us</a>
+          <p class="faq-all"><a href="/faq" data-i18n="faq.all">See all questions</a></p>
+        </header>
+        <div class="faq-list" data-landing="faq">{{html:faq}}</div>
+      </div>
+    </section>
+
+    <!-- Closing CTA + other occasions -->
+    <section class="menu-cta ev-cta" aria-labelledby="ev-cta-title">
+      <div class="wrap menu-cta-inner">
+        <p class="eyebrow" data-i18n="ev.ctaEyebrow">Check availability</p>
+        <h2 class="section-title" id="ev-cta-title" data-ev-text="ctaTitle">{{text:ctaTitle}}</h2>
+        <p data-i18n="ev.ctaBody">Pick an open date, tell us about your event and pay the $200 deposit to hold it. Tony reviews your details and confirms your final total.</p>
+        <div class="menu-hero-actions">
+          <a href="/#book" class="btn btn-primary btn-lg" data-track="booking_cta_click" data-track-location="event_{{id}}_cta" data-i18n="cta.availability">Check Availability</a>
+          <a href="#chat" class="btn btn-ghost btn-lg" data-contact="chat" data-track-location="event_{{id}}_cta" data-i18n="chat.cta">Chat with us</a>
+        </div>
+        <nav class="ev-links" aria-labelledby="ev-links-title">
+          <h2 class="ev-links-title" id="ev-links-title" data-i18n="ev.otherTitle">Catering for every occasion</h2>
+          <ul data-landing="links">{{html:links}}</ul>
+        </nav>
+      </div>
+    </section>
+
+</main>

@@ -29,7 +29,7 @@
 
   <link rel="preload" href="assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=s04c">
+  <link rel="stylesheet" href="styles.css?v=s05c">
   <script>
     /* Enables reveal/entrance styles. If main.js ever fails to run,
        drop the class so nothing stays hidden. */
@@ -79,8 +79,8 @@
           <li><a href="#home" data-i18n="nav.home">Home</a></li>
           <li><a href="/menu" data-i18n="nav.menu">Menu</a></li>
           <li><a href="#services" data-i18n="nav.services">Catering</a></li>
-          <li><a href="#gallery" data-i18n="nav.gallery">Gallery</a></li>
-          <li><a href="#about" data-i18n="nav.about">About</a></li>
+          <li><a href="/gallery" data-i18n="nav.gallery">Gallery</a></li>
+          <li><a href="/about" data-i18n="nav.about">About</a></li>
         </ol>
         <div class="nav-panel-foot">
           <div class="lang-switch" role="group" aria-label="Language / Idioma">
@@ -199,6 +199,7 @@
           <p data-i18n="story.quote">“Best service in town.”</p>
           <footer data-i18n="story.quoteBy">— painted on our trailer, and the standard we hold ourselves to</footer>
         </blockquote>
+        <p class="why-more"><a href="/about" class="menu-note-link" data-i18n="why.more">More about TC Tacos</a></p>
       </div>
       <figure class="story-media reveal-mask">
         <img src="assets/photos/golden-1600.webp"
@@ -318,6 +319,10 @@
             <p data-i18n="occ.5d">Neighborhood gatherings and community events with a line out the door.</p></div>
           </li>
         </ol>
+        <nav class="occ-links" aria-labelledby="occ-links-title">
+          <h3 class="occ-links-title" id="occ-links-title" data-i18n="occ.linksTitle">Plan by occasion</h3>
+          <ul data-event-links></ul>
+        </nav>
         <div class="section-cta"><a href="#book" class="btn btn-primary btn-lg" data-book="occasions"><span data-i18n="cta.quote2">Check Your Date &amp; Get a Quote</span><svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
       </div>
     </section>
@@ -364,20 +369,21 @@
             <span data-i18n="gallery.more">More from our events on</span>
             <a href="https://www.instagram.com/tctacoscatering/" target="_blank" rel="noopener">Instagram</a> &amp;
             <a href="https://www.facebook.com/TCTacosCatering/" target="_blank" rel="noopener">Facebook</a>
+            <br><a href="/gallery" class="gallery-all" data-i18n="gallery.all">See the full gallery</a>
           </p>
         </header>
 
         <ul class="gallery-grid">
-          <li class="g-a"><button type="button" class="g-item" data-full="assets/photos/g-setup-1600.webp" data-caption="Setting up before the guests arrive">
-            <img src="assets/photos/g-setup-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="Staff carrying a tray of food past the TC Tacos trailer at golden hour"></button></li>
-          <li class="g-b"><button type="button" class="g-item" data-full="assets/photos/g-sunset-1600.webp" data-caption="Window open as the sun goes down">
-            <img src="assets/photos/g-sunset-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="The trailer serving window open with the sun setting behind the yard"></button></li>
-          <li class="g-c"><button type="button" class="g-item" data-full="assets/photos/g-table-1600.webp" data-caption="Hot pans, ready to serve">
-            <img src="assets/photos/g-table-800.webp" width="800" height="496" loading="lazy" decoding="async" alt="Guests being served from a table of hot food pans at dusk"></button></li>
-          <li class="g-d"><button type="button" class="g-item" data-full="assets/photos/g-lights-1600.webp" data-caption="Serving under the string lights">
-            <img src="assets/photos/g-lights-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="Staff serving guests at the trailer under string lights after dark"></button></li>
-          <li class="g-e"><button type="button" class="g-item" data-full="assets/photos/g-patio-1600.webp" data-caption="Guests settling in at the tables">
-            <img src="assets/photos/g-patio-800.webp" width="800" height="720" loading="lazy" decoding="async" alt="Guests talking on the lawn and eating at patio tables under string lights"></button></li>
+          <li class="g-a"><button type="button" class="g-item" data-full="assets/photos/g-setup-1600.webp" data-caption="Setting up before the guests arrive" data-i18n-caption="gal.c2">
+            <img src="assets/photos/g-setup-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="Staff carrying a tray of food past the TC Tacos trailer at golden hour" data-i18n-alt="gal.a2"></button></li>
+          <li class="g-b"><button type="button" class="g-item" data-full="assets/photos/g-sunset-1600.webp" data-caption="Window open as the sun goes down" data-i18n-caption="gal.c4">
+            <img src="assets/photos/g-sunset-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="The trailer serving window open with the sun setting behind the yard" data-i18n-alt="gal.a4"></button></li>
+          <li class="g-c"><button type="button" class="g-item" data-full="assets/photos/g-table-1600.webp" data-caption="Hot pans, ready to serve" data-i18n-caption="gal.c7">
+            <img src="assets/photos/g-table-800.webp" width="800" height="496" loading="lazy" decoding="async" alt="Guests being served from a table of hot food pans at dusk" data-i18n-alt="gal.a7"></button></li>
+          <li class="g-d"><button type="button" class="g-item" data-full="assets/photos/g-lights-1600.webp" data-caption="Serving under the string lights" data-i18n-caption="gal.c8">
+            <img src="assets/photos/g-lights-800.webp" width="800" height="450" loading="lazy" decoding="async" alt="Staff serving guests at the trailer under string lights after dark" data-i18n-alt="gal.a8"></button></li>
+          <li class="g-e"><button type="button" class="g-item" data-full="assets/photos/g-patio-1600.webp" data-caption="Guests settling in at the tables" data-i18n-caption="gal.c5">
+            <img src="assets/photos/g-patio-800.webp" width="800" height="720" loading="lazy" decoding="async" alt="Guests talking on the lawn and eating at patio tables under string lights" data-i18n-alt="gal.a5"></button></li>
         </ul>
       </div>
 
@@ -429,46 +435,10 @@
           <h2 class="section-title" id="faq-title" data-i18n="faq.title">Good to know before you book</h2>
           <p data-i18n="faq.more">Still wondering about something? Our assistant can answer right away.</p>
           <a class="faq-phone" href="#chat" data-contact="chat" data-track-location="faq" data-i18n="chat.cta">Chat with us</a>
+          <p class="faq-all"><a href="/faq" data-i18n="faq.all">See all questions</a></p>
         </header>
 
-        <div class="faq-list">
-          <details>
-            <summary data-i18n="faq.q1">How do I reserve my date?</summary>
-            <div class="faq-a"><p data-i18n="faq.a1">Choose an open date on our booking calendar, answer a few quick questions about your event (guest count, location, package and menu) and pay the $200 deposit. Your date is reserved once the deposit is paid.</p></div>
-          </details>
-          <details>
-            <summary data-i18n="faq.q2">How much does taco catering cost?</summary>
-            <div class="faq-a"><p data-i18n="faq.a2">Packages start at $1,000 for small events, $2,000 for standard events and $3,000 for large events. Your final price depends on guest count, menu choices, location and event details, and Tony confirms it after reviewing your choices.</p></div>
-          </details>
-          <details>
-            <summary data-i18n="faq.q3">What does the $200 deposit do?</summary>
-            <div class="faq-a"><p data-i18n="faq.a3">It holds your date on our calendar so a truck is reserved for you. The remaining balance is confirmed after Tony reviews your event details.</p></div>
-          </details>
-          <details>
-            <summary data-i18n="faq.q4">Which areas do you serve?</summary>
-            <div class="faq-a"><p data-i18n="faq.a4">We cater across the <span class="nowrap">Tri-Cities</span>: Kennewick, Pasco and Richland. Planning something farther out? Add the address when you reserve, since location is part of your final total.</p></div>
-          </details>
-          <details>
-            <summary data-i18n="faq.q5">Do you cook at the event?</summary>
-            <div class="faq-a"><p data-i18n="faq.a5">Yes. We bring the truck and cook everything fresh on-site, so your guests get their tacos hot.</p></div>
-          </details>
-          <details>
-            <summary data-i18n="faq.q6">Can you handle more than one event on the same day?</summary>
-            <div class="faq-a"><p data-i18n="faq.a6">We run three trucks and can serve up to three events per day. Popular weekends still fill up, so it is best to reserve early.</p></div>
-          </details>
-          <details>
-            <summary data-i18n="faq.q7">Can you work with allergies or dietary needs?</summary>
-            <div class="faq-a"><p data-i18n="faq.a7">Add any allergies or dietary needs when you reserve your date, and Tony will let you know what the menu can accommodate.</p></div>
-          </details>
-          <details>
-            <summary data-i18n="faq.q8">What is on the menu?</summary>
-            <div class="faq-a"><p data-i18n="faq.a8">Asada, al pastor and pollo tacos and quesadillas, quesabirria, taco boxes and sodas. Menu options may vary by event.</p></div>
-          </details>
-          <details>
-            <summary data-i18n="faq.q9">Have a question that isn't answered here?</summary>
-            <div class="faq-a"><p><span data-i18n="faq.a9">Our chat answers questions about the menu, prices, availability and booking right away, any time of day, and can connect you with Tony when needed.</span> <a href="#chat" class="faq-chat-link" data-contact="chat" data-track-location="faq_answer" data-i18n="chat.cta">Chat with us</a></p></div>
-          </details>
-        </div>
+        <div class="faq-list" data-faq-list="home"></div>
       </div>
     </section>
 
@@ -569,10 +539,21 @@
           <li><a href="/menu" data-i18n="nav.menu">Menu</a></li>
           <li><a href="/packages" data-i18n="nav.packages">Packages</a></li>
           <li><a href="#services" data-i18n="nav.services">Catering</a></li>
-          <li><a href="#gallery" data-i18n="nav.gallery">Gallery</a></li>
-          <li><a href="#about" data-i18n="nav.about">About</a></li>
-          <li><a href="#faq" data-i18n="nav.faq">FAQs</a></li>
+          <li><a href="/gallery" data-i18n="nav.gallery">Gallery</a></li>
+          <li><a href="/about" data-i18n="nav.about">About</a></li>
+          <li><a href="/faq" data-i18n="nav.faq">FAQs</a></li>
+          <li><a href="/contact" data-i18n="nav.contact">Contact</a></li>
           <li><a href="#book" data-book="footer" data-i18n="cta.plan">Plan Your Event</a></li>
+        </ul>
+      </nav>
+      <nav class="footer-col" aria-labelledby="footer-events-title">
+        <h2 id="footer-events-title" data-i18n="footer.events">Catering for</h2>
+        <ul>
+          <li><a href="/catering/weddings" data-i18n="ev.n.weddings">Weddings</a></li>
+          <li><a href="/catering/birthdays" data-i18n="ev.n.birthdays">Birthdays</a></li>
+          <li><a href="/catering/graduations" data-i18n="ev.n.graduations">Graduations</a></li>
+          <li><a href="/catering/corporate-events" data-i18n="ev.n.corporate">Corporate events</a></li>
+          <li><a href="/catering/private-celebrations" data-i18n="ev.n.private">Private celebrations</a></li>
         </ul>
       </nav>
       <div class="footer-col">
@@ -602,13 +583,16 @@
     <a href="#book" class="btn btn-primary mobile-bar-book" data-book="mobile_bar" data-i18n="cta.availability">Check Availability</a>
   </div>
 
-  <script src="booking.js?v=s04c" defer></script>
-  <script src="lang.js?v=s04c" defer></script>
-  <script src="chat.js?v=s04c" defer></script>
-  <script src="data/menu.js?v=s04c" defer></script>
-  <script src="menu-render.js?v=s04c" defer></script>
-  <script src="data/packages.js?v=s04c" defer></script>
-  <script src="packages-render.js?v=s04c" defer></script>
-  <script src="main.js?v=s04c" defer></script>
+  <script src="booking.js?v=s05c" defer></script>
+  <script src="lang.js?v=s05c" defer></script>
+  <script src="chat.js?v=s05c" defer></script>
+  <script src="data/menu.js?v=s05c" defer></script>
+  <script src="menu-render.js?v=s05c" defer></script>
+  <script src="data/packages.js?v=s05c" defer></script>
+  <script src="packages-render.js?v=s05c" defer></script>
+  <script src="data/faq.js?v=s05c" defer></script>
+  <script src="data/events.js?v=s05c" defer></script>
+  <script src="landing-render.js?v=s05c" defer></script>
+  <script src="main.js?v=s05c" defer></script>
 </body>
 </html>

@@ -11,7 +11,11 @@
    or any pages/*.main.html, then commit the generated *.html:
        node scripts/build-pages.js
    Each pages/*.main.html starts with:
-       <!-- page: {"path":"/x","title":"…","description":"…","ogTitle":"…","navActive":"/x"} -->
+       <!-- page: {"path":"/x","title":"…","description":"…","ogTitle":"…","navActive":"/x","ogImage":"/assets/…"} -->
+   Event landing pages (/catering/<slug>) come from ONE template,
+   pages/_event.main.html, filled from each record in data/events.js.
+   {{html:x}} placeholders are pre-rendered (English) with the same
+   components landing-render.js uses in the browser.
    ============================================================ */
 'use strict';
 const fs = require('fs');
@@ -19,7 +23,17 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
 const src = read('index.html');
+const vm = require('vm');
 const SITE = 'https://ttc-tony.vercel.app';
+
+/* Load the data files + landing components exactly as the browser does */
+const sandbox = { window: {} };
+sandbox.window.window = sandbox.window;
+vm.createContext(sandbox.window);
+['data/packages.js', 'data/faq.js', 'data/events.js', 'landing-render.js']
+  .forEach(f => vm.runInContext(read(f), sandbox.window, { filename: f }));
+const W = sandbox.window, L = W.TCLanding;
+if (!L || !W.TC_EVENTS || !W.TC_FAQ) throw new Error('landing data failed to load');
 
 function between(a, b) {
   const i = src.indexOf(a); if (i < 0) throw new Error('index.html is missing ' + a);
@@ -32,12 +46,46 @@ const toHome = s => s
   .replace(/href="#([a-z][\w-]*)"/g, (m, id) => (id !== 'chat' && HOME_IDS.has(id)) ? `href="/#${id}"` : m)
   .replace(/ data-book="[^"]*"/g, '');                    // booking buttons link to /#book instead
 
+/* Fill {{…}} placeholders; fail loudly on anything left over */
+function fill(main, ctx, file) {
+  const out = main
+    .replace(/\{\{html:(\w+)\}\}/g, (m, k) => {
+      if (ctx.ev) {
+        if (k === 'links') return L.html.links(ctx.ev.id, 'en');
+        if (k === 'imageTag') return L.html.imageTag(ctx.ev, 'en');
+        if (L.html[k]) return L.html[k](ctx.ev, 'en');
+      }
+      if (k === 'eventLinks') return L.html.links(null, 'en');
+      if (k === 'faqPage') return L.html.faqPage('en');
+      if (k === 'faqToc') return L.html.faqToc('en');
+      throw new Error(file + ': unknown placeholder ' + m);
+    })
+    .replace(/\{\{text:(\w+)\}\}/g, (m, k) => {
+      if (!ctx.ev || !ctx.ev[k]) throw new Error(file + ': unknown placeholder ' + m);
+      return L.t(ctx.ev[k], 'en');
+    })
+    .replace(/\{\{(id|suggestedPackage)\}\}/g, (m, k) => ctx.ev[k]);
+  if (/\{\{/.test(out)) throw new Error(file + ': unfilled placeholder');
+  return out;
+}
+
 function page(file) {
   const raw = read(path.join('pages', file));
   const metaMatch = raw.match(/^<!-- page: (\{.*\}) -->\n/);
   if (!metaMatch) throw new Error(file + ': missing page meta comment');
   const meta = JSON.parse(metaMatch[1]);
-  const main = raw.slice(metaMatch[0].length).trim();
+  const main = fill(raw.slice(metaMatch[0].length).trim(), {}, file);
+  return build(meta, main, path.basename(file, '.main.html') + '.html', file);
+}
+
+function eventPage(ev) {
+  const raw = read('pages/_event.main.html').replace(/^<!-- template:.*-->\n/, '');
+  const meta = { path: L.eventPath(ev), title: ev.meta.title, description: ev.meta.description, ogTitle: ev.meta.ogTitle,
+                 ogImage: '/assets/photos/og-' + ev.image.base + '.jpg', ogImageAlt: ev.image.alt.en };
+  return build(meta, fill(raw.trim(), { ev }, '_event.main.html'), path.join('catering', ev.slug + '.html'), '_event.main.html + data/events.js (' + ev.id + ')');
+}
+
+function build(meta, main, out, source) {
   const url = SITE + meta.path;
 
   let head = src.slice(0, src.indexOf('</head>') + 7)
@@ -47,6 +95,11 @@ function page(file) {
     .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${url}">`)
     .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${meta.ogTitle || meta.title}">`)
     .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${meta.description}">`)
+    .replace(/<meta property="og:image" content="[^"]*">/, m => meta.ogImage ? `<meta property="og:image" content="${SITE + meta.ogImage}">` : m)
+    .replace(/<meta property="og:image:width" content="[^"]*">/, m => meta.ogImageSize ? `<meta property="og:image:width" content="${meta.ogImageSize[0]}">` : m)
+    .replace(/<meta property="og:image:height" content="[^"]*">/, m => meta.ogImageSize ? `<meta property="og:image:height" content="${meta.ogImageSize[1]}">` : m)
+    .replace(/<meta property="og:image:alt" content="[^"]*">/, m => meta.ogImageAlt ? `<meta property="og:image:alt" content="${meta.ogImageAlt}">` : m)
+    .replace(/<meta name="twitter:card" content="summary_large_image">/, m => `${m}\n  <meta name="twitter:title" content="${meta.ogTitle || meta.title}">\n  <meta name="twitter:description" content="${meta.description}">`)
     .replace(/\s*<!-- Hero image is the LCP element: fetch it first -->\s*<link rel="preload" as="image"[\s\S]*?fetchpriority="high">/, '')
     .replace(/\s*<script type="application\/ld\+json">[\s\S]*?<\/script>/, '')
     .replace(/(href|src)="(?!\/|https?:|#|data:)([^"]+)"/g, '$1="/$2"');
@@ -64,7 +117,7 @@ function page(file) {
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- ════════ GENERATED by scripts/build-pages.js from index.html + pages/${file} — do not edit by hand ════════ -->
+  <!-- ════════ GENERATED by scripts/build-pages.js from index.html + pages/${source} — do not edit by hand ════════ -->
   ${abs(header)}
 
   ${main}
@@ -76,10 +129,11 @@ function page(file) {
 ${abs(scripts)}
 </html>
 `;
-  const out = path.basename(file, '.main.html') + '.html';
+  fs.mkdirSync(path.dirname(path.join(root, out)), { recursive: true });
   fs.writeFileSync(path.join(root, out), html);
   return out;
 }
 
-const files = fs.readdirSync(path.join(root, 'pages')).filter(f => f.endsWith('.main.html'));
+const files = fs.readdirSync(path.join(root, 'pages')).filter(f => f.endsWith('.main.html') && !f.startsWith('_'));
 files.forEach(f => console.log('built', page(f)));
+W.TC_EVENTS.events.forEach(ev => console.log('built', eventPage(ev)));
