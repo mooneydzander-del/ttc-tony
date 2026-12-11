@@ -1,0 +1,193 @@
+# Database
+
+One PostgreSQL database is shared by the public website and the future TC
+Tacos Manager app. Section 07 built its foundation: the schema, migrations,
+typed access helpers and tests. No booking, dashboard or automation feature
+reads from or writes to it yet.
+
+| | |
+|---|---|
+| Hosted | Supabase project **tc-tacos** (ref `ucqtwzywzspwkgsiqmgz`, region us-west-1, Postgres 17, free tier) |
+| Local | PGlite (Postgres in WebAssembly) persisted in `.local/pgdata` (git-ignored) |
+| Schema | `app` (private: not exposed through Supabase's REST/GraphQL API) |
+| Timezone | `America/Los_Angeles` (database default and `business_settings.timezone`) |
+| Money | integer **cents** (`*_cents integer`, never float/numeric) |
+| Time | `timestamptz` everywhere; calendar days are `date` in the business timezone |
+| IDs | `uuid` (`gen_random_uuid()`); human numbers `quote_no` / `booking_no` are identity columns |
+
+## Commands
+
+```powershell
+npm install                 # once
+npm run db:migrate          # apply pending migrations
+npm run db:status           # applied / pending / changed per migration
+npm run db:seed-catalog     # sync menu + packages from data/menu.js and data/packages.js
+npm test                    # 30 tests on a fresh in-memory database
+npm run typecheck           # TypeScript (types only, no build output)
+```
+
+Without `DATABASE_URL` these use the local PGlite database. With
+`DATABASE_URL` (environment or a git-ignored `.env.local`, see
+`.env.example`) they use that Postgres server over TLS. The connection string
+is a secret: it lives only in server environment variables, never in code,
+docs, commits or browser files.
+
+## Migrations
+
+Versioned SQL files in `supabase/migrations/`, named
+`<YYYYMMDDHHMMSS>_<name>.sql` (the Supabase CLI convention):
+
+| Version | Name | Contents |
+|---|---|---|
+| 20261211000100 | foundation | `app` schema, `btree_gist`, timezone, migration ledger, helpers, roles, users, business settings, integration settings |
+| 20261211000200 | catalog | menu categories and items, packages, inclusions, add-ons, pricing rules |
+| 20261211000300 | operations | customers, requests, trucks, staff, availability, quotes, bookings, holds, allocations, payments, contracts |
+| 20261211000400 | messaging_automation_audit | messages, notifications, automation events, audit records and triggers, RLS lockdown |
+| 20261211000500 | reference_data | roles, the settings row, 3 trucks, disabled integrations |
+| 20261211000600 | function_search_path | pins `search_path` on helper functions (Supabase security advisor) |
+
+Rules:
+
+- **Never edit an applied migration.** `app.schema_migrations` stores each
+  file's SHA-256 (line endings normalized), and `db:migrate` refuses to run
+  when an applied file has changed. Add a new file instead.
+- Each migration runs in one transaction together with its ledger row.
+- The SQL is plain Postgres that runs on both Supabase and PGlite. Supabase-only
+  roles (`anon`, `authenticated`) are handled only when they exist.
+- After a migration, regenerate `server/db/database.types.ts` with the
+  Supabase type generator for schema `app`.
+- The hosted project was migrated through the Supabase connector, with the
+  same files and the same ledger rows and checksums. Once `DATABASE_URL` is
+  set, `npm run db:migrate` takes over.
+
+## Tables (27)
+
+Columns `created_at` / `updated_at` exist wherever rows change. A trigger
+maintains `updated_at`.
+
+### People and access
+- **roles**: `owner`, `manager`, `staff`. A simple role code, no
+  permission matrix yet.
+- **users**: Manager logins. `auth_user_id` links to an auth provider later
+  (no FK, so the schema stays portable). Email is unique, case-insensitive.
+- **staff_members**: people who work events, optionally linked to a user.
+- **trucks**: the three food trucks (`truck-1` to `truck-3`; names are
+  placeholders until TC Tacos names them).
+
+### Business configuration
+- **business_settings**: exactly one row (`id = true`). Holds timezone (fixed),
+  currency USD, service area, truck count 3, max events per day 3, and
+  deposit 20000 cents. `hold_duration_minutes`, `public_email` and
+  `public_phone` stay **null** until TC Tacos confirms them.
+- **integration_settings**: one row per external integration, all
+  `disabled`. `mode` is `disabled` / `simulated` / `live`. `secret_env_var`
+  stores only the *name* of an environment variable (format-checked so a
+  key-looking value is rejected), never a secret.
+
+### Catalog (website source of truth stays `data/*.js`)
+- **menu_categories**, **menu_items**: bilingual names, descriptions and
+  verified ingredients. `dietary_labels` is empty (nothing verified).
+- **packages**: `starting_price_cents` 100000 / 200000 / 300000.
+  **package_inclusions** holds the 4 verified "included with every package"
+  items (cooked fresh on-site, your menu, $200 reserves your date, reviewed by
+  Tony).
+- **add_ons**: `pricing_unit` is flat / per_guest / per_hour / quoted, where
+  quoted means no price. `is_approved` defaults to false, matching the site.
+  Empty for now.
+- **pricing_rules**: future quote rules (base, per guest, travel fee,
+  minimum, discount, surcharge, deposit). Exactly one of `amount_cents` or
+  `percent_bps`, optional guest and date ranges, and `is_active` defaults
+  to false. Empty: no pricing rules are verified.
+
+`npm run db:seed-catalog` copies `data/menu.js` and `data/packages.js` into
+these tables (upsert by slug), so the site files remain the single place to
+edit until the Manager takes over catalog editing.
+
+### Customers and requests
+- **customers**: must have an email or a phone. Email is unique,
+  case-insensitive. Preferred language is `en` / `es`.
+- **customer_requests**: what a customer asked for (source, event type,
+  date, guests, package, city, message). Its status is deliberately short
+  (`received`, `in_review`, `quoted`, `booked`, `closed`). This is **not** a
+  leads pipeline: no stages, scores, owners or follow-up cadences (project
+  rule 9).
+
+### Scheduling and capacity
+- **availability_blocks**: closures and unavailability for the business, a
+  truck or a staff member, as a bounded `tstzrange`. The scope must match its
+  target.
+- **reservation_holds**: a short claim on a date/time (optionally a truck)
+  while a customer finishes booking. A GiST exclusion constraint prevents two
+  *active* holds from overlapping on one truck. `event_date` must be the
+  Los Angeles date of the hold's start.
+- **resource_allocations**: which truck or staff member works which booking
+  and when. Exclusion constraints prevent double-booking a truck or a person
+  (released allocations don't count). Back-to-back periods are allowed
+  (`[start, end)`).
+
+### Quotes, bookings, money, documents
+- **quotes** / **quote_lines**:
+  - `total = subtotal − discount + fee + tax` and `discount ≤ subtotal`.
+  - `deposit ≤ total`; `accepted` needs `accepted_at`.
+  - Each line requires `line_total = quantity × unit_price`.
+  - `supersedes_id` chains revisions.
+- **bookings**:
+  - `event_date` must equal the Los Angeles date of `event_starts_at` (a
+    23:30 PDT start is still that day, even though it is the next day in UTC).
+  - End after start, at most 24 h.
+  - `pending_review` → `confirmed` requires `confirmed_at` and `total_cents`
+    (Tony confirms the total).
+  - `cancelled` ⇔ `cancelled_at`.
+- **payments**:
+  - `amount_cents > 0`, and `kind` (deposit / balance / refund / adjustment)
+    gives the direction.
+  - `provider` is one of manual / stripe / paypal / square / calendly /
+    simulated. No processor is chosen and the deposit method is unverified.
+  - `(provider, provider_payment_id)` is unique (idempotent webhooks).
+  - `succeeded` needs `paid_at`.
+- **contracts**: versioned per booking. `signed` needs `signed_at` and
+  `signer_name`. `document_path` is a storage path, never a public URL with a
+  token.
+
+### Communication and automation
+- **messages**: one log for email / SMS / chat / phone / internal notes,
+  linked to a customer, request or booking. `(channel, external_id)` is
+  unique.
+- **notifications**: to a user or a customer (exactly one), by in-app,
+  email, SMS or push, with delivery state and a schedule.
+- **automation_events**: a transactional outbox. Code writes an event such
+  as `booking.confirmed` in the same transaction as the change, and a worker
+  or n8n delivers it later. `idempotency_key` is unique and failures retry
+  through `attempts` / `available_at`. Nothing consumes it yet.
+
+### Audit
+- **audit_records**: append-only (update/delete raise an error). Triggers on
+  users, settings, integrations, packages, add-ons, pricing rules,
+  customers, quotes, bookings, holds, allocations, payments, contracts and
+  availability record insert/update/delete with old/new JSON and changed
+  columns. Updates that change only `updated_at` are skipped.
+- Server code sets the actor per transaction:
+  `db.transaction(fn, { actorType: 'user', actorId, requestId })`. This uses
+  `set_config('app.actor_*', …, true)`, so it cannot leak between requests.
+
+## Security
+
+- Every `app` table has row level security on with **no policies**, and all
+  privileges are revoked from Supabase's `anon` and `authenticated` roles.
+  The public API keys can read nothing. Supabase's advisor lists this as
+  "RLS enabled, no policy" (INFO), which is intended. Policies come with the
+  Manager's sign-in.
+- Only server code connects, using the database connection string from a
+  server environment variable.
+- Helper functions have a pinned `search_path`. The audit trigger is
+  `security definer` with `search_path = app, pg_catalog`.
+
+## Known follow-ups (later sections)
+
+- Supabase's performance advisor reports unused indexes (expected while the
+  tables are empty) and 19 foreign keys without a covering index. These are
+  low-volume "who did it" or optional links such as `created_by`,
+  `confirmed_by`, `package_id` on quotes and `supersedes_id`. Add indexes when
+  real queries need them.
+- Business data still to confirm before use: hold duration, truck names,
+  public contact details, add-ons, pricing rules, payment processor.

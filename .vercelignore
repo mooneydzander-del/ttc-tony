@@ -7,3 +7,15 @@ pages
 scripts
 CLAUDE.md
 docs
+# Backend foundation (Section 07): not deployed until the API section adds
+# a build step that keeps source out of the static output.
+api
+server
+supabase
+tests
+package.json
+package-lock.json
+tsconfig.json
+.env.example
+.local
+node_modules

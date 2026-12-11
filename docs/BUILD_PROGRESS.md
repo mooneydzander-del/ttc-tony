@@ -41,6 +41,7 @@ https://ttc-tony.vercel.app at the time). Already in place:
 | 04 | Catering packages, comparison and pricing | Complete — live 2026-12-09 | `section-04` → `main` (`eb35938`) |
 | 05 | Supporting pages + event landing pages | Complete — live 2026-12-11 | `section-05` → `main` (`178fbff`) |
 | 06 | Visual quality + mobile experience audit | Complete — live 2026-12-11 | `section-06` → `main` (`ed564b9`) |
+| 07 | Central database + backend foundation | Complete — preview, awaiting go-live | `section-07` |
 
 ## Section 01 — Visual foundation, navigation, hero
 
@@ -401,3 +402,104 @@ Full report with test results: [docs/audits/section-06-visual-audit.md](audits/s
 - Keyboard and reduced-motion verified; Lighthouse mobile 95–98 performance,
   100 accessibility / best practices / SEO on 8 pages.
 - Cache tag `s06a`. No new functionality, copy or business facts.
+
+## Section 07 — Central database and backend foundation
+
+Details: [ARCHITECTURE.md](ARCHITECTURE.md) and [DATABASE.md](DATABASE.md).
+
+### Done
+- **Database:** new free Supabase project `tc-tacos` (ref
+  `ucqtwzywzspwkgsiqmgz`, us-west-1, Postgres 17, $0/month). Nothing existed
+  before, so there was nothing to preserve. A local PGlite database
+  (`.local/pgdata`) runs the same migrations for development and tests.
+- **Schema `app`, 27 tables:**
+  - roles, users, staff members, trucks
+  - business settings (single row), integration settings (all disabled)
+  - menu categories and items, packages and inclusions, add-ons, pricing rules
+  - customers, customer requests (short status, not a pipeline)
+  - availability blocks, reservation holds, resource allocations
+  - quotes and lines, bookings, payments, contracts
+  - messages, notifications, automation events (outbox), audit records
+
+  Consolidated:
+  - one `messages` log for every channel
+  - one `availability_blocks` table for business, truck and staff
+  - one `resource_allocations` table for trucks and staff
+  - one generic, trigger-based audit table
+- **Integrity:**
+  - 199 primary-key, foreign-key, unique, check and exclusion constraints.
+  - Integer cents with `>= 0` and arithmetic checks.
+  - The booking/hold local date is checked against the America/Los_Angeles
+    date of its start time.
+  - GiST exclusion constraints stop double-booking a truck, a staff member
+    or an active hold.
+  - Indexes on lookups, queues and active rows.
+  - `updated_at` triggers; append-only audit with actor/request context.
+- **Migrations:** 6 versioned files in `supabase/migrations/`, with a
+  checksum ledger that refuses edited migrations. Applied identically to
+  local and Supabase: both have the same structural fingerprint and the same
+  ledger.
+- **Reference data (verified only):**
+  - 3 roles, 3 trucks
+  - $200 deposit, 3 events/day, Kennewick/Pasco/Richland
+  - integrations disabled
+
+  The catalog was synced from `data/menu.js` / `data/packages.js` (4
+  categories, 9 dishes, 3 packages at 100000/200000/300000 cents, 12
+  inclusions). Hold duration, public contact details, add-ons and pricing
+  rules stay empty.
+- **Code:**
+  - `server/db/client.ts`: Postgres or PGlite behind one typed interface,
+    with transactions and audit context.
+  - `migrate.ts` and the `cli.ts` commands.
+  - Generated `database.types.ts`.
+  - `tables.ts`: typed CRUD helpers.
+  - `server/api/validate.ts`: validators, America/Los_Angeles business date.
+  - `server/api/errors.ts`: shared API error format.
+  - `server/api/handler.ts`.
+  - `api/health.ts`.
+- **Secrets:** no connection string or key anywhere in the repo. `.env*` is
+  git-ignored and `.env.example` names `DATABASE_URL` only. RLS is on and
+  public Supabase roles have no access. The `app` schema is not exposed
+  through the API.
+- **Deploys unchanged:** backend folders and `package*.json` are in
+  `.vercelignore`, so production remains the same static site.
+
+### Tests
+- `npm test`: **30/30 pass** on a fresh in-memory Postgres.
+  - Migrations apply, re-run as a no-op and reject edited files.
+  - Connectivity and timezone; RLS on all 27 tables.
+  - All money columns are integer `*_cents` and there are no naive
+    timestamps.
+  - Verified reference data; catalog sync is idempotent with prices in cents.
+  - Constraints: single settings row, contactable customer, unique email,
+    FK rejection, quote and line math, fractional cents rejected, booking
+    local date around midnight in PDT/PST, booking time/confirm/cancel rules.
+  - Overlaps: truck allocation overlap → 23P01 (back-to-back allowed,
+    released ignored); active hold overlap.
+  - Payments; pricing-rule, add-on, availability, notification, automation,
+    contract and integration checks.
+  - `updated_at` trigger; audit actor context and append-only enforcement.
+  - Typed helpers and identifier allow-list.
+  - Validators, including DST dates; error mapping with no leaked internals.
+  - Handler: 405, `X-Request-Id`, `no-store`.
+  - `/api/health` → 503 `SERVICE_UNAVAILABLE` without a database.
+- `npm run typecheck` (TypeScript 7): clean.
+- **Supabase, live:**
+  - Migration ledger matches local checksums; timezone America/Los_Angeles.
+  - Constraint smoke test inside a rolled-back block: local date, truck
+    overlap, quote math, zero payment and audit immutability, 5/5 rejected
+    as expected.
+  - Security advisor: only the intended "RLS enabled, no policy" notices
+    (3 search-path warnings fixed by migration 0006).
+- Site: `node --check` on all JS, page build unchanged, static
+  link/ID/translation check passes.
+
+### Open items
+- `DATABASE_URL` is not set anywhere: local tools use PGlite. To use the
+  hosted database from code, copy the Supabase connection string into a
+  git-ignored `.env.local` (and later into Vercel env vars).
+- No API endpoint is deployed yet. The API section must split static output
+  from source before deploying `api/` (see ARCHITECTURE.md).
+- Truck names are placeholders ("Truck 1–3"). Hold duration, add-ons,
+  pricing rules and the payment processor await TC Tacos' confirmation.

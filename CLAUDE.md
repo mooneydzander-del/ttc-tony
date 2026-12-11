@@ -93,6 +93,21 @@ rebuilt in a **30-section development project**. Progress lives in
   `data-i18n-caption` (gallery captions).
 - Fonts are self-hosted in `assets/fonts`; media in `assets/photos`,
   `assets/menu`, `public/videos`.
+- **Shared backend + database (Section 07)** — details in
+  [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
+  [docs/DATABASE.md](docs/DATABASE.md). Supabase project `tc-tacos`
+  (ref `ucqtwzywzspwkgsiqmgz`), private schema `app`, RLS on with no
+  policies. Money in integer cents, `timestamptz`, business timezone
+  America/Los_Angeles. Migrations in `supabase/migrations/` — never edit an
+  applied one; add a file, run `npm run db:migrate`, regenerate
+  `server/db/database.types.ts`. Server code in `server/` (TypeScript run
+  directly by Node, `.ts` imports), endpoints in `api/`. Without
+  `DATABASE_URL` the tools use local PGlite (`.local/pgdata`). The
+  connection string is a secret and is not set anywhere yet. `api/`,
+  `server/`, `supabase/`, `tests/` and `package*.json` are excluded from
+  deploys until an API section adds a build step (see ARCHITECTURE.md).
+  The site's `data/*.js` files stay the catalog source;
+  `npm run db:seed-catalog` syncs them into the database.
 
 ## Working rules
 
@@ -100,8 +115,9 @@ rebuilt in a **30-section development project**. Progress lives in
   `index.html` whenever CSS or JS changes.
 - **Motion:** transform / opacity / clip-path only; everything must respect
   `prefers-reduced-motion`.
-- **Checks after each section** (there is no package.json, build or linter):
+- **Checks after each section** (no site build step or linter):
   `node --check` on every JS file, link/ID/translation checks, desktop + mobile
-  browser test, mobile Lighthouse.
+  browser test, mobile Lighthouse. Backend: `npm test` and
+  `npm run typecheck`.
 - Work on a branch per section; production changes only with the owner's OK.
   Checkpoint tags: `checkpoint/pre-section-NN`.
