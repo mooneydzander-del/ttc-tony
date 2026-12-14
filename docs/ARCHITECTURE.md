@@ -39,7 +39,7 @@ extensions. `npm run typecheck` checks types.
 | `supabase/migrations/*.sql` | Versioned schema migrations (see [DATABASE.md](DATABASE.md)) |
 | `server/db/client.ts` | `Db` interface over **node-postgres** (hosted) or **PGlite** (local/tests); `transaction(fn, auditContext)`; consistent value types (int8 → number, timestamptz → ISO string, date → `YYYY-MM-DD`) |
 | `server/db/migrate.ts` | Migration runner with checksum ledger |
-| `server/db/cli.ts` | `db:migrate`, `db:status`, `db:seed-catalog`, `catalog-sql` |
+| `server/db/cli.ts` | `db:migrate`, `db:status`, `db:init-env`, `db:seed-catalog`, `demo:provision`, `demo:reset`, `users:create`, `catalog-sql`, `demo-sql` |
 | `server/db/database.types.ts` | Generated row/insert/update types for schema `app` |
 | `server/db/tables.ts` | Typed helpers: `getById`, `requireById`, `insertRow`, `updateById`, `deleteById`, `listRows`, `getBusinessSettings`; allow-listed identifiers, parameterized values |
 | `server/db/catalog.ts` | Syncs `data/menu.js` + `data/packages.js` into the catalog tables |
@@ -47,6 +47,10 @@ extensions. `npm run typecheck` checks types.
 | `server/api/errors.ts` | Shared API error format and Postgres error mapping |
 | `server/api/handler.ts` | `apiHandler(methods, fn)` wrapper for Vercel Node functions |
 | `api/health.ts` | `GET /api/health`: database check, no business data |
+| `server/env.ts` | `APP_ENV`, `APP_ORIGINS`, database environment stamp check (`getAppDb()`) |
+| `server/auth/*` | Passwords (scrypt), sessions, sign-in service, roles/permissions, `withPrincipal` (RLS) — see [AUTH.md](AUTH.md) |
+| `server/demo/seed.ts` | Fictional demo data, provisioning and reset (demo databases only) |
+| `api/auth/*`, `api/admin/*`, `api/demo/reset.ts` | Sign-in, session, password, account and integration administration, demo reset |
 | `tests/*.test.ts` | `node --test`; in-memory PGlite, so no credentials needed |
 
 ### Shared API error format
@@ -88,6 +92,7 @@ Every API error response has this body:
   `.env.local` for local work. `.env.example` documents the name only.
 - Integration secrets follow the same rule. `app.integration_settings`
   stores the *name* of the environment variable, never the value.
+- Authentication and authorization (Section 08): [AUTH.md](AUTH.md).
 - Browser code never talks to the database. The `app` schema is not exposed
   through Supabase's public API, RLS is on, and the `anon`/`authenticated`
   roles have no privileges.
@@ -102,7 +107,10 @@ API endpoint must:
 
 1. Move the static site into its own output directory, or add a build step,
    so that only `api/*` functions plus public files deploy.
-2. Set `DATABASE_URL` in Vercel (Production and Preview).
+2. Set `APP_ENV`, `DATABASE_URL` and `APP_ORIGINS` in Vercel: Production
+   → `live` + the `tc-tacos` database; Preview → `demo` + the
+   `tc-tacos-demo` database. Never point a demo deployment at the live
+   database (the server refuses: stamp mismatch).
 3. Confirm `/api/health` returns `200 {"ok":true,…}` on a preview.
 
 ### Integrations

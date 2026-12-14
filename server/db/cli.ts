@@ -1,50 +1,130 @@
 /**
  * Database CLI (local/server use only).
  *
- *   npm run db:migrate         apply pending migrations
- *   npm run db:status          list applied / pending migrations
- *   npm run db:seed-catalog    load menu + packages from data/*.js
- *   node server/db/cli.ts catalog-sql   print that sync as SQL (for the hosted DB)
+ *   APP_ENV=demo|live picks the environment (required).
+ *   DATABASE_URL picks a hosted database; without it, each environment
+ *   has its own local database: .local/pgdata-demo, .local/pgdata-live.
  *
- * Target: DATABASE_URL if set (e.g. in .env.local, never committed),
- * otherwise the persistent local development database in .local/pgdata.
+ *   npm run db:migrate                      apply pending migrations
+ *   npm run db:status                       applied / pending / changed
+ *   npm run db:init-env                     stamp the database with APP_ENV (once, permanent)
+ *   npm run db:seed-catalog                 sync menu + packages from data/*.js
+ *   npm run demo:provision                  DEMO ONLY: all demo data + accounts with new passwords
+ *   npm run demo:reset                      DEMO ONLY: rebuild demo records, keep accounts
+ *   npm run users:create -- --role owner --email you@example.com --name "Full Name"
+ *                                           create an account; prints a temporary password once
+ *   node server/db/cli.ts catalog-sql       print the catalog sync as SQL
+ *   node server/db/cli.ts demo-sql [--accounts]   print the demo data as SQL (hosted demo)
+ *
+ * Demo passwords are written to .local/demo-credentials.<target>.json
+ * (git-ignored) and printed once. Nothing secret is ever committed.
  */
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
 import { createPostgresDb, createPgliteDb, type Db } from './client.ts';
 import { migrate, migrationStatus } from './migrate.ts';
 import { catalogSql, seedCatalog } from './catalog.ts';
+import { databaseEnvironment, initDatabaseEnvironment, isAppEnv, loadEnvFile, type AppEnv } from '../env.ts';
+import { demoSeedSql, newDemoCredentials, provisionDemo, resetDemo, type DemoCredential } from '../demo/seed.ts';
+import { provisionAccount } from '../auth/service.ts';
+import { ROLES, type Role } from '../auth/authz.ts';
 
-function loadEnvFile(path: string): void {
-  if (!existsSync(path)) return;
-  for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
-    const m = /^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
-    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+loadEnvFile('.env.local');
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: {
+    role: { type: 'string' }, email: { type: 'string' }, name: { type: 'string' }, phone: { type: 'string' },
+    accounts: { type: 'boolean', default: false }, out: { type: 'string' },
+  },
+});
+const command = positionals[0] ?? 'status';
+
+function appEnv(): AppEnv {
+  const env = process.env.APP_ENV;
+  if (!isAppEnv(env)) {
+    console.error('Set APP_ENV=demo or APP_ENV=live (e.g. in .env.local).');
+    process.exit(2);
   }
+  return env;
 }
 
-async function open(): Promise<Db> {
-  loadEnvFile('.env.local');
-  if (process.env.DATABASE_URL) {
-    console.log('Target: DATABASE_URL (remote Postgres)');
-    return createPostgresDb(process.env.DATABASE_URL, { max: 1 });
-  }
-  console.log('Target: local development database (.local/pgdata)');
+function saveCredentials(target: string, credentials: DemoCredential[], path?: string): string {
   mkdirSync('./.local', { recursive: true });
-  return createPgliteDb('./.local/pgdata');
+  const file = path ?? `./.local/demo-credentials.${target}.json`;
+  writeFileSync(file, JSON.stringify({ environment: 'demo', target, createdAt: new Date().toISOString(), accounts: credentials }, null, 2) + '\n', { mode: 0o600 });
+  try { chmodSync(file, 0o600); } catch { /* Windows */ }
+  return file;
 }
 
-const command = process.argv[2] ?? 'status';
 if (command === 'catalog-sql') { console.log(catalogSql()); process.exit(0); }
-const db = await open();
+if (command === 'demo-sql') {
+  // For a hosted demo database you cannot reach with DATABASE_URL: the SQL
+  // re-checks the environment stamp itself and refuses outside demo.
+  if (values.accounts) {
+    const { credentials, hashes } = await newDemoCredentials();
+    const file = saveCredentials('hosted', credentials, values.out);
+    console.error(`Demo passwords saved to ${file} (git-ignored).`);
+    console.log(demoSeedSql(hashes));
+  } else {
+    console.log(demoSeedSql());
+  }
+  process.exit(0);
+}
+
+const env = appEnv();
+let db: Db;
+let target: string;
+if (process.env.DATABASE_URL) {
+  target = 'hosted';
+  console.log(`Target: DATABASE_URL (${env})`);
+  db = createPostgresDb(process.env.DATABASE_URL, { max: 1 });
+} else {
+  target = `local-${env}`;
+  mkdirSync('./.local', { recursive: true });
+  console.log(`Target: local ${env} database (.local/pgdata-${env})`);
+  db = await createPgliteDb(`./.local/pgdata-${env}`);
+}
+
+async function requireStamp(): Promise<void> {
+  const actual = await databaseEnvironment(db);
+  if (actual !== env) throw new Error(`Refusing: APP_ENV=${env} but this database is ${actual ? `stamped '${actual}'` : 'not stamped (run db:init-env)'}.`);
+}
+
 try {
   if (command === 'migrate') {
     const applied = await migrate(db);
     console.log(applied.length ? `Applied: ${applied.join(', ')}` : 'Already up to date.');
   } else if (command === 'status') {
     for (const s of await migrationStatus(db)) console.log(`${s.state.padEnd(8)} ${s.version} ${s.name}`);
+    console.log(`Environment stamp: ${(await databaseEnvironment(db).catch(() => null)) ?? 'none'}`);
+  } else if (command === 'init-env') {
+    const r = await initDatabaseEnvironment(db, env);
+    console.log(r === 'created' ? `Database stamped as '${env}'.` : `Database already stamped as '${env}'.`);
   } else if (command === 'seed-catalog') {
+    await requireStamp();
     const n = await seedCatalog(db);
     console.log(`Catalog synced: ${n.categories} categories, ${n.items} menu items, ${n.packages} packages, ${n.inclusions} inclusions.`);
+  } else if (command === 'demo:provision') {
+    if (env !== 'demo') throw new Error('Refusing: demo:provision only runs with APP_ENV=demo.');
+    await requireStamp();
+    const { credentials, counts } = await provisionDemo(db);
+    const file = saveCredentials(target, credentials);
+    console.log(`Demo data loaded: ${JSON.stringify(counts)}`);
+    console.log(`Demo accounts (passwords also saved to ${file}, git-ignored):`);
+    for (const c of credentials) console.log(`  ${c.role.padEnd(9)} ${c.email.padEnd(38)} ${c.password}`);
+  } else if (command === 'demo:reset') {
+    if (env !== 'demo') throw new Error('Refusing: demo:reset only runs with APP_ENV=demo.');
+    await requireStamp();
+    console.log(`Demo data restored: ${JSON.stringify(await resetDemo(db))}`);
+  } else if (command === 'users:create') {
+    await requireStamp();
+    const role = values.role as Role;
+    if (!ROLES.includes(role) || !values.email || !values.name) {
+      throw new Error('Usage: users:create --role owner|admin|staff|customer --email <email> --name "<full name>" [--phone <phone>]');
+    }
+    const created = await provisionAccount(db, { role, email: values.email, fullName: values.name, phone: values.phone ?? null }, 'cli-users-create');
+    console.log(`Created ${role} account ${values.email} (${env}).`);
+    console.log(`Temporary password (shown once; must be changed at first sign-in): ${created.temporaryPassword}`);
   } else {
     console.error(`Unknown command: ${command}`);
     process.exitCode = 1;

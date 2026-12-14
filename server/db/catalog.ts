@@ -39,7 +39,7 @@ export const dollarsToCents = (d: number): number => {
 };
 
 /** SQL literal for repo-controlled values (standard_conforming_strings = on). */
-function lit(v: string | number | boolean | null | string[]): string {
+export function lit(v: string | number | boolean | null | string[]): string {
   if (v === null || v === undefined) return 'null';
   if (typeof v === 'boolean') return v ? 'true' : 'false';
   if (typeof v === 'number') {

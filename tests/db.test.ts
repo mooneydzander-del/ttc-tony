@@ -65,6 +65,8 @@ after(async () => { await db.close(); });
 // ---------------------------------------------------------------- migrations
 test('migrations: apply in order on an empty database', async () => {
   const applied = await migrate(db);
+  // Payments need an environment stamp (Section 08); these tests use demo rules.
+  await db.query(`insert into app.environment (name) values ('demo')`);
   assert.deepEqual(applied, loadMigrations().map((m) => m.version));
   assert.ok(applied.length >= 5);
 });
@@ -90,7 +92,7 @@ test('connectivity: database answers and uses the business timezone', async () =
 test('schema: every app table has row level security enabled', async () => {
   const rows = await db.query<{ relname: string; relrowsecurity: boolean }>(
     `select relname, relrowsecurity from pg_class where relnamespace = 'app'::regnamespace and relkind = 'r'`);
-  assert.equal(rows.length, 27);
+  assert.equal(rows.length, 31);
   assert.deepEqual(rows.filter((r) => !r.relrowsecurity), []);
 });
 
@@ -140,7 +142,7 @@ test('reference data: verified facts only', async () => {
   assert.equal(s.hold_duration_minutes, null);
   assert.equal(s.public_phone, null);
   assert.equal((await listRows(db, 'trucks')).length, 3);
-  assert.deepEqual((await listRows(db, 'roles', { orderBy: 'sort_order' })).map((r) => r.code), ['owner', 'manager', 'staff']);
+  assert.deepEqual((await listRows(db, 'roles', { orderBy: 'sort_order' })).map((r) => r.code), ['owner', 'admin', 'staff', 'customer']);
   const integrations = await listRows(db, 'integration_settings');
   assert.ok(integrations.length >= 5);
   assert.ok(integrations.every((i) => i.mode === 'disabled'));
@@ -268,11 +270,13 @@ test('constraint: payments are positive cents with unique provider references', 
   await scratch(async (tx) => {
     const b = await booking(tx);
     await insertRow(tx, 'payments', { booking_id: b.id, kind: 'deposit', amount_cents: 20000, provider: 'simulated', provider_payment_id: 'sim_1' });
+    // Demo environment: real providers are refused (environment guard).
     await rejectsWith(insertRow(tx, 'payments', { booking_id: b.id, kind: 'deposit', amount_cents: 20000, provider: 'simulated', provider_payment_id: 'sim_1' }), '23505');
     await rejectsWith(insertRow(tx, 'payments', { booking_id: b.id, kind: 'deposit', amount_cents: 0, provider: 'simulated' }), '23514');
     await rejectsWith(insertRow(tx, 'payments', { booking_id: b.id, kind: 'deposit', amount_cents: 100, provider: 'simulated', status: 'succeeded' }), '23514', 'payments_succeeded_has_time');
     await rejectsWith(insertRow(tx, 'payments', { kind: 'deposit', amount_cents: 100, provider: 'simulated' }), '23514', 'payments_has_target');
     await rejectsWith(insertRow(tx, 'payments', { booking_id: b.id, kind: 'deposit', amount_cents: 100, provider: 'venmo' }), '23514');
+    await rejectsWith(insertRow(tx, 'payments', { booking_id: b.id, kind: 'deposit', amount_cents: 100, provider: 'stripe' }), '23514', 'payments_environment');
   });
 });
 

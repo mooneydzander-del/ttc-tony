@@ -33,6 +33,8 @@ export interface ErrorBody {
   error: {
     code: ErrorCode;
     message: string;
+    /** Machine-readable sub-state, e.g. 'session_expired' (auth errors). */
+    reason?: string;
     details?: FieldIssue[];
     requestId?: string;
   };
@@ -42,13 +44,15 @@ export class ApiError extends Error {
   readonly code: ErrorCode;
   readonly status: number;
   readonly details?: FieldIssue[];
+  readonly reason?: string;
 
-  constructor(code: ErrorCode, message: string, details?: FieldIssue[]) {
+  constructor(code: ErrorCode, message: string, details?: FieldIssue[], reason?: string) {
     super(message);
     this.name = 'ApiError';
     this.code = code;
     this.status = ERROR_STATUS[code];
     this.details = details;
+    this.reason = reason;
   }
 
   toBody(requestId?: string): ErrorBody {
@@ -56,6 +60,7 @@ export class ApiError extends Error {
       error: {
         code: this.code,
         message: this.message,
+        ...(this.reason ? { reason: this.reason } : {}),
         ...(this.details?.length ? { details: this.details } : {}),
         ...(requestId ? { requestId } : {}),
       },
@@ -87,6 +92,7 @@ export function toApiError(err: unknown): ApiError {
     case '22P02':
     case '22007':
     case '22008': return new ApiError('VALIDATION_ERROR', 'A value has the wrong format.', [{ field, issue: 'format' }]);
+    case '42501': return new ApiError('FORBIDDEN', "You don't have access to that.", undefined, 'not_permitted');
     case '57P01':
     case '08006':
     case '08001': return new ApiError('SERVICE_UNAVAILABLE', 'The database is temporarily unavailable.');

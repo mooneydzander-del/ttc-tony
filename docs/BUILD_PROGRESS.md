@@ -42,6 +42,7 @@ https://ttc-tony.vercel.app at the time). Already in place:
 | 05 | Supporting pages + event landing pages | Complete — live 2026-12-11 | `section-05` → `main` (`178fbff`) |
 | 06 | Visual quality + mobile experience audit | Complete — live 2026-12-11 | `section-06` → `main` (`ed564b9`) |
 | 07 | Central database + backend foundation | Complete — live 2026-12-11 | `section-07` → `main` (`0288745`) |
+| 08 | Authentication, authorization + environment isolation | Complete — preview, awaiting go-live | `section-08` |
 
 ## Section 01 — Visual foundation, navigation, hero
 
@@ -503,3 +504,96 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md) and [DATABASE.md](DATABASE.md).
   from source before deploying `api/` (see ARCHITECTURE.md).
 - Truck names are placeholders ("Truck 1–3"). Hold duration, add-ons,
   pricing rules and the payment processor await TC Tacos' confirmation.
+
+## Section 08 — Authentication, authorization and environment isolation
+
+Details: [AUTH.md](AUTH.md).
+
+### Done
+- **Roles:** owner, admin (Administrator), staff, customer. `manager` from
+  Section 07 became `admin`. Customer accounts link to their customer record.
+- **Authentication (own, server-side):**
+  - scrypt password hashes; password policy; generic sign-in errors with
+    equal timing.
+  - 5-failure account lockout (15 min) and per-IP throttling; every attempt
+    logged in `app.auth_events`.
+  - Opaque session tokens stored only as SHA-256, in a `__Host-` HttpOnly,
+    Secure, SameSite=Lax cookie. Idle and absolute expiry per role group.
+  - Sign-out, password change (ends other sessions), account disable (ends
+    all sessions), forced change of temporary passwords.
+  - Origin allow-list for every state-changing request; named error states.
+- **Authorization, twice:**
+  - Code: permission matrix (`server/auth/authz.ts`) checked by `apiHandler`.
+  - Database: RLS policies for the restricted role `app_user`, entered per
+    request with the user's claims. Customers see only their own records;
+    staff see only their assignments through `app.staff_assignments`
+    (operational fields, no money or customer tables); only the owner
+    manages administrators and integrations. Credentials, sessions and the
+    sign-in log are unreachable from `app_user`.
+- **Environments:**
+  - DEMO database: new free Supabase project `tc-tacos-demo`
+    (ref `chjxhlkqzhbslwaivphn`, us-west-1, $0/month). LIVE stays `tc-tacos`.
+    Locally: `.local/pgdata-demo` and `.local/pgdata-live`.
+  - Each database is stamped once (`app.environment`, immutable). The server
+    refuses to run when `APP_ENV` does not match (503 `environment_mismatch`).
+  - Triggers: live refuses simulated payments and simulated integrations;
+    demo refuses real providers; an unstamped database refuses all payments.
+  - Demo data: fictional, visibly labelled customers ("(Demo Customer)",
+    `.invalid` emails, 555-01xx phones), test requests/quotes/bookings,
+    simulated deposits, test messages and an internal note, truck/crew
+    allocations, a hold, a maintenance block, notifications, a skipped
+    automation event.
+  - `demo:provision` (accounts with new random passwords, saved only to
+    git-ignored `.local/`), `demo:reset` and `POST /api/demo/reset`; all
+    refused in live by code and by the database.
+  - Live: no fictional records, no accounts; integrations are reported as
+    disconnected. The first real account is created with `users:create`.
+- **Endpoints:** `/api/auth/login|logout|session|password`,
+  `/api/admin/users`, `/api/admin/integrations`, `/api/demo/reset`;
+  `/api/health` now reports the environment.
+- **Migrations:** 0007 `auth_rls`, 0008 `environment`.
+- **Docs:** `AUTH.md` (roles, sessions, error states, environments, env
+  variables), `.env.example` (`APP_ENV`, `DATABASE_URL`, `APP_ORIGINS`, no
+  values), DATABASE.md, ARCHITECTURE.md, CLAUDE.md.
+
+### Tests
+- `npm test`: **51/51 pass** (30 earlier + 21 new) on fresh in-memory demo
+  and live databases.
+  - Hashing and policy; sign-in for every role; tokens stored only as hashes.
+  - Same error for unknown email and wrong password; lockout; IP throttling.
+  - Session states: missing, unknown, idle/absolute expiry, signed out,
+    disabled account. Cookie flags.
+  - Password change rules; temporary passwords blocked from admin endpoints.
+  - Permission matrix; administrators cannot create administrators/owners
+    or disable them; staff and customers cannot manage accounts.
+  - RLS cross-account: customer A cannot read, change or create customer B's
+    records, cannot see internal notes, cannot pay, cannot raise their own
+    role, cannot read credentials/sessions. Staff see one assignment with no
+    money/email columns and none of the customer tables. Admins see all
+    operational data but not owner accounts; only the owner changes
+    integrations. Audit records who acted.
+  - Environments: stamps immutable, mismatch and missing `APP_ENV` refused,
+    live refuses simulated payments/integrations, demo refuses real ones,
+    demo seed/reset refused in live, live holds no fictional records.
+    Demo labels, simulated payments, reset restores data and keeps accounts.
+  - HTTP: sign-in, cookie, origin blocking, role gates on admin and demo
+    endpoints, sign-out; demo reset is 404 in live; a demo session token and
+    demo accounts mean nothing to live; mismatched `APP_ENV` answers 503.
+- `npm run typecheck`: clean.
+- CLI run on local databases: migrate → stamp → catalog → demo provision
+  (6 accounts, 3 customers, 3 bookings, 3 payments, 4 messages) → reset;
+  `demo:reset` with `APP_ENV=live` refused.
+- Site: unchanged (`node --check`, static checks).
+
+### Open items
+- **Hosted databases not yet migrated:** migrations 0007–0008 still need to
+  be applied to `tc-tacos` (then stamped `live`), and all 8 migrations,
+  catalog, `demo` stamp and demo data to `tc-tacos-demo`. The Supabase
+  connector requires approving each change; do it at go-live, then
+  regenerate `server/db/database.types.ts` and run the security advisors.
+- No real accounts exist. TC Tacos creates the owner account with
+  `users:create` (temporary password, changed at first sign-in).
+- The backend is still not deployed (see ARCHITECTURE.md); `APP_ENV`,
+  `DATABASE_URL` and `APP_ORIGINS` are not set in Vercel.
+- No sign-in screens yet; they arrive with the Manager app and the customer
+  booking sections.

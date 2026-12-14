@@ -108,6 +108,15 @@ rebuilt in a **30-section development project**. Progress lives in
   deploys until an API section adds a build step (see ARCHITECTURE.md).
   The site's `data/*.js` files stay the catalog source;
   `npm run db:seed-catalog` syncs them into the database.
+- **Auth + environments (Section 08)** — [docs/AUTH.md](docs/AUTH.md).
+  Roles owner/admin/staff/customer; own scrypt passwords + hashed session
+  tokens; per-request RLS as role `app_user` via `withPrincipal`. Two
+  databases: LIVE `tc-tacos` and DEMO `tc-tacos-demo`
+  (ref `chjxhlkqzhbslwaivphn`), each stamped in `app.environment`;
+  `APP_ENV` must match or the server answers 503. Demo data/accounts only
+  via `demo:provision` / `demo:reset` (refused in live); passwords go to
+  git-ignored `.local/`, never to git. Live gets no fictional records and
+  no simulated payments or integrations.
 
 ## Working rules
 

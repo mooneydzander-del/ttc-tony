@@ -9,7 +9,11 @@
     "db:status": "node server/db/cli.ts status",
     "db:seed-catalog": "node server/db/cli.ts seed-catalog",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "node --test tests/*.test.ts"
+    "test": "node --test tests/*.test.ts",
+    "db:init-env": "node server/db/cli.ts init-env",
+    "demo:provision": "node server/db/cli.ts demo:provision",
+    "demo:reset": "node server/db/cli.ts demo:reset",
+    "users:create": "node server/db/cli.ts users:create"
   },
   "dependencies": {
     "pg": "^8.23.1"

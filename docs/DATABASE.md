@@ -8,7 +8,8 @@ reads from or writes to it yet.
 | | |
 |---|---|
 | Hosted | Supabase project **tc-tacos** (ref `ucqtwzywzspwkgsiqmgz`, region us-west-1, Postgres 17, free tier) |
-| Local | PGlite (Postgres in WebAssembly) persisted in `.local/pgdata` (git-ignored) |
+| Hosted demo | Supabase project **tc-tacos-demo** (ref `chjxhlkqzhbslwaivphn`) — fictional data only |
+| Local | PGlite (Postgres in WebAssembly), one per environment: `.local/pgdata-demo`, `.local/pgdata-live` (git-ignored) |
 | Schema | `app` (private: not exposed through Supabase's REST/GraphQL API) |
 | Timezone | `America/Los_Angeles` (database default and `business_settings.timezone`) |
 | Money | integer **cents** (`*_cents integer`, never float/numeric) |
@@ -21,12 +22,14 @@ reads from or writes to it yet.
 npm install                 # once
 npm run db:migrate          # apply pending migrations
 npm run db:status           # applied / pending / changed per migration
+npm run db:init-env         # stamp the database as APP_ENV (demo|live), once
 npm run db:seed-catalog     # sync menu + packages from data/menu.js and data/packages.js
-npm test                    # 30 tests on a fresh in-memory database
+npm run demo:provision      # demo only: fictional data + demo accounts (see AUTH.md)
+npm test                    # 51 tests on fresh in-memory databases
 npm run typecheck           # TypeScript (types only, no build output)
 ```
 
-Without `DATABASE_URL` these use the local PGlite database. With
+All commands need `APP_ENV=demo` or `APP_ENV=live`. Without `DATABASE_URL` they use that environment's local PGlite database. With
 `DATABASE_URL` (environment or a git-ignored `.env.local`, see
 `.env.example`) they use that Postgres server over TLS. The connection string
 is a secret: it lives only in server environment variables, never in code,
@@ -45,6 +48,8 @@ Versioned SQL files in `supabase/migrations/`, named
 | 20261211000400 | messaging_automation_audit | messages, notifications, automation events, audit records and triggers, RLS lockdown |
 | 20261211000500 | reference_data | roles, the settings row, 3 trucks, disabled integrations |
 | 20261211000600 | function_search_path | pins `search_path` on helper functions (Supabase security advisor) |
+| 20261211000700 | auth_rls | roles owner/admin/staff/customer, customer accounts, credentials, sessions, auth events, `app_user` role, claim helpers, RLS policies, `staff_assignments` view |
+| 20261211000800 | environment | `app.environment` stamp, payment + integration environment guards, demo-only `app.demo_reset()` |
 
 Rules:
 
@@ -60,14 +65,18 @@ Rules:
   same files and the same ledger rows and checksums. Once `DATABASE_URL` is
   set, `npm run db:migrate` takes over.
 
-## Tables (27)
+## Tables (31)
 
 Columns `created_at` / `updated_at` exist wherever rows change. A trigger
 maintains `updated_at`.
 
 ### People and access
-- **roles**: `owner`, `manager`, `staff`. A simple role code, no
-  permission matrix yet.
+- **roles**: `owner`, `admin`, `staff`, `customer` (Section 08; `manager`
+  was renamed `admin`). Permissions: [AUTH.md](AUTH.md).
+- **user_credentials**, **sessions**, **auth_events** (Section 08): scrypt
+  password hashes, hashed session tokens, sign-in log. Server connection
+  only; `app_user` has no privileges on them.
+- **environment** (Section 08): single immutable row, `demo` or `live`.
 - **users**: Manager logins. `auth_user_id` links to an auth provider later
   (no FK, so the schema stays portable). Email is unique, case-insensitive.
 - **staff_members**: people who work events, optionally linked to a user.
@@ -172,11 +181,12 @@ edit until the Manager takes over catalog editing.
 
 ## Security
 
-- Every `app` table has row level security on with **no policies**, and all
-  privileges are revoked from Supabase's `anon` and `authenticated` roles.
-  The public API keys can read nothing. Supabase's advisor lists this as
-  "RLS enabled, no policy" (INFO), which is intended. Policies come with the
-  Manager's sign-in.
+- Every `app` table has row level security on, and all privileges are
+  revoked from Supabase's `anon` and `authenticated` roles: the public API
+  keys can read nothing.
+- Section 08 adds policies for the restricted role `app_user` only. The
+  server switches into it per request with the signed-in user's claims; see
+  [AUTH.md](AUTH.md) for the role matrix and the demo/live separation.
 - Only server code connects, using the database connection string from a
   server environment variable.
 - Helper functions have a pinned `search_path`. The audit trigger is
