@@ -545,19 +545,25 @@ Details: [AUTH.md](AUTH.md).
     automation event.
   - `demo:provision` (accounts with new random passwords, saved only to
     git-ignored `.local/`), `demo:reset` and `POST /api/demo/reset`; all
-    refused in live by code and by the database.
+    refused in live by code and by the stamp check inside the generated SQL.
+    No reset routine is installed in any database; audit records stay
+    append-only everywhere.
   - Live: no fictional records, no accounts; integrations are reported as
     disconnected. The first real account is created with `users:create`.
 - **Endpoints:** `/api/auth/login|logout|session|password`,
   `/api/admin/users`, `/api/admin/integrations`, `/api/demo/reset`;
   `/api/health` now reports the environment.
-- **Migrations:** 0007 `auth_rls`, 0008 `environment`.
+- **Migrations:** 0007 `auth_rls`, 0008 `environment` — rewritten before
+  any hosted apply to be purely additive (owner review, 2026-12-14): no
+  DELETE/DROP/REVOKE/UPDATE/CREATE OR REPLACE, no security-definer
+  functions, `manager` role retired instead of deleted, explicit per-table
+  grants instead of grant-all-then-revoke.
 - **Docs:** `AUTH.md` (roles, sessions, error states, environments, env
   variables), `.env.example` (`APP_ENV`, `DATABASE_URL`, `APP_ORIGINS`, no
   values), DATABASE.md, ARCHITECTURE.md, CLAUDE.md.
 
 ### Tests
-- `npm test`: **51/51 pass** (30 earlier + 21 new) on fresh in-memory demo
+- `npm test`: **52/52 pass** (30 earlier + 22 new) on fresh in-memory demo
   and live databases.
   - Hashing and policy; sign-in for every role; tokens stored only as hashes.
   - Same error for unknown email and wrong password; lockout; IP throttling.

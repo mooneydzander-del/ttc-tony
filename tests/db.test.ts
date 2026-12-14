@@ -142,7 +142,7 @@ test('reference data: verified facts only', async () => {
   assert.equal(s.hold_duration_minutes, null);
   assert.equal(s.public_phone, null);
   assert.equal((await listRows(db, 'trucks')).length, 3);
-  assert.deepEqual((await listRows(db, 'roles', { orderBy: 'sort_order' })).map((r) => r.code), ['owner', 'admin', 'staff', 'customer']);
+  assert.deepEqual((await listRows(db, 'roles', { orderBy: 'code' })).map((r) => r.code), ['admin', 'customer', 'manager', 'owner', 'staff']);
   const integrations = await listRows(db, 'integration_settings');
   assert.ok(integrations.length >= 5);
   assert.ok(integrations.every((i) => i.mode === 'disabled'));

@@ -75,7 +75,27 @@ begin
   if app.current_environment() is distinct from 'demo' then
     raise exception 'Demo data can only be loaded in the demo environment' using errcode = '42501';
   end if;
-  perform app.demo_reset(${withAccounts ? 'false' : 'true'});
+  -- clear the previous demo data set (demo database only — checked above)
+  delete from app.automation_events;
+  delete from app.notifications;
+  delete from app.messages;
+  delete from app.contracts;
+  delete from app.payments;
+  delete from app.resource_allocations;
+  delete from app.reservation_holds;
+  delete from app.bookings;
+  delete from app.quote_lines;
+  delete from app.quotes;
+  delete from app.customer_requests;
+  delete from app.availability_blocks;
+  ${withAccounts
+    ? `delete from app.sessions;
+  delete from app.users;
+  delete from app.staff_members;
+  delete from app.customers;`
+    : `delete from app.customers c where not exists (select 1 from app.users u where u.customer_id = c.id);
+  delete from app.staff_members s where s.user_id is null;`}
+  update app.integration_settings set mode = 'disabled' where mode <> 'disabled';
 
   -- accounts
   ${accounts}

@@ -170,6 +170,23 @@ test('password change: needs the current password, ends other sessions, clears t
   await rejectsApi(login(demo, { email: 'newcust@demo.tctacos.invalid', password: created.temporaryPassword! }), 'UNAUTHORIZED');
 });
 
+test('migrations are additive: retired manager role kept but unusable; app_user grants are explicit', async () => {
+  const roles = (await live.query<{ code: string }>(`select code from app.roles order by code`)).map((r) => r.code);
+  assert.deepEqual(roles, ['admin', 'customer', 'manager', 'owner', 'staff']);
+  await rejectsPg(live.query(`insert into app.users (email, full_name, role_code) values ('m@example.com', 'M', 'manager')`), '23514');
+  const privs = await live.query<{ table_name: string }>(
+    `select distinct table_name from information_schema.role_table_grants where grantee = 'app_user' and table_schema = 'app'`);
+  const granted = new Set(privs.map((p) => p.table_name));
+  for (const t of ['user_credentials', 'sessions', 'auth_events', 'schema_migrations']) assert.ok(!granted.has(t), `${t} not granted`);
+  const writes = await live.query<{ table_name: string }>(
+    `select table_name from information_schema.role_table_grants where grantee = 'app_user' and table_schema = 'app'
+      and table_name in ('roles', 'audit_records', 'environment') and privilege_type <> 'SELECT'`);
+  assert.equal(writes.length, 0, 'reference, audit and environment tables are read-only for app_user');
+  const definers = await live.query(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'app' and p.prosecdef and p.proname not in ('audit_row_change')`);
+  assert.deepEqual(definers.map((d) => (d as { proname: string }).proname).filter((n) => !/audit/.test(n)), [], 'no new security-definer functions');
+});
+
 // ---------------------------------------------------------------- code-level authorization
 test('permissions: role matrix', () => {
   const expect: Record<string, Role[]> = {
@@ -343,14 +360,14 @@ test('environment: live refuses simulated payments and integrations; demo refuse
   await demo.query(`update app.integration_settings set mode = 'simulated' where provider = 'payments'`);
   await rejectsPg(demo.query(`insert into app.payments (booking_id, kind, amount_cents, provider) select id, 'deposit', 100, 'stripe' from app.bookings limit 1`), '23514');
   for (const t of ['payments', 'bookings', 'customers']) await live.query(`delete from app.${t}`);
-  await live.query(`delete from app.audit_records`).catch(() => { /* audit log is append-only in live */ });
 });
 
 test('environment: demo seed and reset are impossible in live', async () => {
   await assert.rejects(provisionDemo(live), /not stamped as the demo/);
   await assert.rejects(resetDemo(live), /not stamped as the demo/);
   await rejectsPg(live.query(demoSeedSql()), '42501');
-  await rejectsPg(live.query(`select app.demo_reset(false)`), '42501');
+  const [fn] = await live.query<{ n: number }>(`select count(*)::int n from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname like '%reset%'`);
+  assert.equal(fn.n, 0, 'no reset routine exists in the database');
   const [n] = await live.query<{ c: number; b: number; p: number; u: number; m: number }>(`select
     (select count(*)::int from app.customers) c, (select count(*)::int from app.bookings) b,
     (select count(*)::int from app.payments) p, (select count(*)::int from app.users) u, (select count(*)::int from app.messages) m`);
@@ -382,9 +399,10 @@ test('demo data: labelled, simulated, and reset restores it while keeping accoun
   assert.equal(counts.bookings, 3);
   assert.equal(counts.messages, 4);
   assert.equal((await demo.query(`select 1 from app.bookings where guest_count = 999`)).length, 0);
-  // The audit log restarts with the reset itself.
-  const [audit] = await demo.query<{ n: number }>(`select count(*)::int n from app.audit_records where request_id is distinct from 'test-reset'`);
-  assert.equal(audit.n, 0);
+  // Audit records are never erased, not even by a demo reset.
+  const [audit] = await demo.query<{ n: number }>(`select count(*)::int n from app.audit_records where request_id = 'test-reset' and action = 'delete'`);
+  assert.ok(audit.n > 0, 'the reset itself is audited');
+  await rejectsPg(demo.query(`delete from app.audit_records`), 'P0001');
   // Accounts and passwords survive a reset.
   const s = await login(demo, { email: E.ana, password: pw(E.ana) });
   const p = (await validateSession(demo, s.token)).principal;

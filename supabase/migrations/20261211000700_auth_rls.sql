@@ -8,23 +8,25 @@
 -- database role `app_user`, with the user's claims set per
 -- transaction; Row Level Security policies decide which rows that
 -- user may read or change.
+--
+-- Additive only: no existing row or object is deleted, dropped,
+-- replaced or revoked. Privileges are granted table by table, so
+-- anything not listed here stays unreachable for app_user.
 -- ============================================================
 
 -- ---------- roles ----------
+-- 'manager' (from 0005) stays in the table as a retired code; the
+-- users constraint below stops anyone from holding it.
 insert into app.roles (code, name, description, sort_order) values
   ('admin',    'Administrator', 'Runs bookings, quotes, schedule, customers, catalog and staff accounts.', 2),
   ('customer', 'Customer',      'Sees and manages only their own requests, quotes, bookings and messages.', 4)
 on conflict (code) do nothing;
-update app.roles set description = 'Full access, including settings, integrations and administrator accounts.' where code = 'owner';
-update app.roles set description = 'Sees their own assignments and the operational details needed to work them.', sort_order = 3 where code = 'staff';
--- 'manager' (from 0005) is replaced by 'admin'; no user can hold it yet.
-update app.users set role_code = 'admin' where role_code = 'manager';
-delete from app.roles where code = 'manager';
 
 -- ---------- users: customer accounts ----------
 alter table app.users
   add column customer_id uuid unique references app.customers(id) on delete cascade,
   add column must_change_password boolean not null default false,
+  add constraint users_role_supported check (role_code in ('owner','admin','staff','customer')),
   add constraint users_customer_link check ((role_code = 'customer') = (customer_id is not null));
 
 -- ---------- credentials ----------
@@ -86,48 +88,55 @@ end $$;
 do $$ begin execute format('grant app_user to %I', current_user); end $$;
 
 grant usage on schema app to app_user;
-grant select, insert, update, delete on all tables in schema app to app_user;
+-- Table privileges, explicitly. Row Level Security narrows every one of
+-- them per user. Not granted (and so never reachable from a request):
+-- user_credentials, sessions, auth_events, schema_migrations.
+grant select on app.roles, app.audit_records to app_user;
+grant select, update on app.business_settings, app.integration_settings to app_user;
+grant select, insert, update, delete on
+  app.users, app.staff_members, app.trucks, app.availability_blocks, app.resource_allocations,
+  app.menu_categories, app.menu_items, app.packages, app.package_inclusions, app.add_ons, app.pricing_rules,
+  app.customers, app.customer_requests, app.quotes, app.quote_lines, app.bookings, app.reservation_holds,
+  app.payments, app.contracts, app.messages, app.notifications, app.automation_events
+  to app_user;
 grant usage, select on all sequences in schema app to app_user;
--- Never reachable from a user's request:
-revoke all on app.user_credentials, app.sessions, app.auth_events, app.schema_migrations from app_user;
-revoke insert, update, delete on app.audit_records, app.roles from app_user;
 
 -- ---------- claims (set by the server, per transaction) ----------
-create or replace function app.claim_user_id() returns uuid
+create function app.claim_user_id() returns uuid
 language sql stable set search_path = pg_catalog as $$
   select nullif(current_setting('app.user_id', true), '')::uuid
 $$;
-create or replace function app.claim_role() returns text
+create function app.claim_role() returns text
 language sql stable set search_path = pg_catalog as $$
   select nullif(current_setting('app.role', true), '')
 $$;
-create or replace function app.claim_customer_id() returns uuid
+create function app.claim_customer_id() returns uuid
 language sql stable set search_path = pg_catalog as $$
   select nullif(current_setting('app.customer_id', true), '')::uuid
 $$;
-create or replace function app.claim_staff_id() returns uuid
+create function app.claim_staff_id() returns uuid
 language sql stable set search_path = pg_catalog as $$
   select nullif(current_setting('app.staff_id', true), '')::uuid
 $$;
-create or replace function app.is_admin() returns boolean
+create function app.is_admin() returns boolean
 language sql stable set search_path = pg_catalog as $$
   select coalesce(app.claim_role() in ('owner','admin'), false)
 $$;
-create or replace function app.is_team() returns boolean
+create function app.is_team() returns boolean
 language sql stable set search_path = pg_catalog as $$
   select coalesce(app.claim_role() in ('owner','admin','staff'), false)
 $$;
--- Bookings a customer owns (security definer: avoids policy recursion).
-create or replace function app.owns_booking(p_booking uuid) returns boolean
-language sql stable security definer set search_path = pg_catalog as $$
+-- Bookings / quotes the signed-in customer owns. Security invoker: the
+-- lookup itself runs under the caller's own RLS, so it can only ever
+-- confirm rows the caller may already see.
+create function app.owns_booking(p_booking uuid) returns boolean
+language sql stable security invoker set search_path = pg_catalog as $$
   select exists (select 1 from app.bookings b where b.id = p_booking and b.customer_id = app.claim_customer_id())
 $$;
-create or replace function app.owns_quote(p_quote uuid) returns boolean
-language sql stable security definer set search_path = pg_catalog as $$
+create function app.owns_quote(p_quote uuid) returns boolean
+language sql stable security invoker set search_path = pg_catalog as $$
   select exists (select 1 from app.quotes q where q.id = p_quote and q.customer_id = app.claim_customer_id() and q.status <> 'draft')
 $$;
-revoke execute on function app.owns_booking(uuid), app.owns_quote(uuid) from public;
-grant execute on function app.owns_booking(uuid), app.owns_quote(uuid) to app_user;
 
 -- ---------- policies ----------
 -- Reference data every signed-in user may read.
@@ -250,5 +259,4 @@ select ra.id               as allocation_id,
    and ra.status <> 'released'
    and b.status in ('pending_review','confirmed')
    and (ra.staff_id = app.claim_staff_id() or app.is_admin());
-revoke all on app.staff_assignments from public;
 grant select on app.staff_assignments to app_user;

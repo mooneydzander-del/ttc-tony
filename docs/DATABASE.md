@@ -25,7 +25,7 @@ npm run db:status           # applied / pending / changed per migration
 npm run db:init-env         # stamp the database as APP_ENV (demo|live), once
 npm run db:seed-catalog     # sync menu + packages from data/menu.js and data/packages.js
 npm run demo:provision      # demo only: fictional data + demo accounts (see AUTH.md)
-npm test                    # 51 tests on fresh in-memory databases
+npm test                    # 52 tests on fresh in-memory databases
 npm run typecheck           # TypeScript (types only, no build output)
 ```
 
@@ -48,8 +48,8 @@ Versioned SQL files in `supabase/migrations/`, named
 | 20261211000400 | messaging_automation_audit | messages, notifications, automation events, audit records and triggers, RLS lockdown |
 | 20261211000500 | reference_data | roles, the settings row, 3 trucks, disabled integrations |
 | 20261211000600 | function_search_path | pins `search_path` on helper functions (Supabase security advisor) |
-| 20261211000700 | auth_rls | roles owner/admin/staff/customer, customer accounts, credentials, sessions, auth events, `app_user` role, claim helpers, RLS policies, `staff_assignments` view |
-| 20261211000800 | environment | `app.environment` stamp, payment + integration environment guards, demo-only `app.demo_reset()` |
+| 20261211000700 | auth_rls | roles admin/customer (manager retired, not deleted), customer accounts, credentials, sessions, auth events, `app_user` role with explicit grants, claim helpers, RLS policies, `staff_assignments` view. Additive only |
+| 20261211000800 | environment | `app.environment` stamp, payment + integration environment guards. Additive only |
 
 Rules:
 
@@ -71,8 +71,9 @@ Columns `created_at` / `updated_at` exist wherever rows change. A trigger
 maintains `updated_at`.
 
 ### People and access
-- **roles**: `owner`, `admin`, `staff`, `customer` (Section 08; `manager`
-  was renamed `admin`). Permissions: [AUTH.md](AUTH.md).
+- **roles**: `owner`, `admin`, `staff`, `customer` (Section 08). `manager`
+  from Section 07 is kept as a retired row; `users_role_supported` stops
+  anyone holding it. Permissions: [AUTH.md](AUTH.md).
 - **user_credentials**, **sessions**, **auth_events** (Section 08): scrypt
   password hashes, hashed session tokens, sign-in log. Server connection
   only; `app_user` has no privileges on them.

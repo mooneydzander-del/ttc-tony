@@ -114,7 +114,8 @@ rebuilt in a **30-section development project**. Progress lives in
   databases: LIVE `tc-tacos` and DEMO `tc-tacos-demo`
   (ref `chjxhlkqzhbslwaivphn`), each stamped in `app.environment`;
   `APP_ENV` must match or the server answers 503. Demo data/accounts only
-  via `demo:provision` / `demo:reset` (refused in live); passwords go to
+  via `demo:provision` / `demo:reset` (refused in live; no reset routine
+  lives in any database; migrations stay additive); passwords go to
   git-ignored `.local/`, never to git. Live gets no fictional records and
   no simulated payments or integrations.
 
