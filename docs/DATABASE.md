@@ -65,6 +65,15 @@ Rules:
   same files and the same ledger rows and checksums (each file's SQL plus its
   `app.schema_migrations` row, exactly as `migrate.ts` writes them). Once
   `DATABASE_URL` is set, `npm run db:migrate` takes over.
+- Rollback for 0007/0008 on live: both only add objects, and nothing uses
+  them until the backend is deployed, so leaving them in place is safe. If
+  they ever had to be removed, that is a new compensating migration (0009)
+  that drops exactly what they added (view, policies, functions, triggers,
+  the three auth tables, `app.environment`, the two `users` columns and
+  checks, the two role rows, `app_user`). It is destructive by nature, runs
+  only with the owner's approval, and is checked against the pre-0007 data
+  snapshot in `.local/`. Supabase's free plan keeps no automatic backups:
+  take a snapshot before every live migration.
 - Hosted state (2026-12-15): `tc-tacos-demo` has migrations 0001–0008,
   stamp `demo`, catalog and demo data. `tc-tacos` (live) has 0001–0006;
   0007–0008 and the `live` stamp wait for the owner's approval.

@@ -619,6 +619,38 @@ Details: [AUTH.md](AUTH.md).
   only, merging them would need DROP POLICY, left as is), INFO unindexed
   foreign keys and unused indexes (new database).
 
+### Pre-live verification (2026-12-15)
+- Preview for `ab89145`: Vercel status success. The Vercel connector had
+  lost team access, so the protected preview URL was not opened directly;
+  `git diff main..section-08` touches no deployed file (all changes are in
+  `.vercelignore`d paths), so the preview's static files equal production.
+- The preview and production run no backend: no `api/` functions are
+  deployed and no database variables are set in Vercel, so neither can
+  reach the demo or the live database. Production returns 200 for every
+  public page and asset and 404 for `/api/*`, `server/`, `supabase/`,
+  `docs/`, `package.json`, `.env.example` and `.local/` files.
+- Site: `node --check` on all JS and the page/link/translation checks pass.
+- Hosted demo sign-in: for all 6 accounts the hash stored in
+  `tc-tacos-demo` matches the one generated with the saved password, the
+  saved password verifies with `server/auth/password.ts`, a wrong one is
+  rejected; every account is active, unlocked, linked to its customer or
+  staff record, and has no open sessions. (A full HTTP sign-in against the
+  hosted database needs `DATABASE_URL`, which is not set; the HTTP flow is
+  covered by `npm test` on local databases.)
+- 0007/0008: unchanged since `45c629d`; checksums equal the demo ledger;
+  executable SQL has no DROP/DELETE/TRUNCATE/REVOKE/UPDATE/CREATE OR
+  REPLACE/SECURITY DEFINER (keyword hits are FK `on delete` rules, grant
+  privileges, a `for delete` policy and a trigger that blocks deleting the
+  stamp).
+- Live compatibility (read-only): Postgres 17.12, connect role `postgres`
+  (same as demo), ledger 0001–0006 with matching checksums, none of the new
+  tables/columns/constraints/functions/policies/role present, 0 users, 0
+  customers/bookings/payments/messages, no demo records.
+- Backup: Supabase free plan has no automatic daily backups. A read-only
+  snapshot of every live `app` row (27 tables) was saved to git-ignored
+  `.local/live-snapshot-2026-12-15-pre-0007.json`; the schema is rebuilt
+  from migrations 0001–0006. Rollback plan in DATABASE.md.
+
 ### Open items
 - **Live database not yet migrated:** 0007–0008 (with ledger rows) and the
   `live` stamp still need to be applied to `tc-tacos`, after the owner's
