@@ -558,12 +558,22 @@ Details: [AUTH.md](AUTH.md).
   DELETE/DROP/REVOKE/UPDATE/CREATE OR REPLACE, no security-definer
   functions, `manager` role retired instead of deleted, explicit per-table
   grants instead of grant-all-then-revoke.
+- **Hosted demo (2026-12-15):** `tc-tacos-demo` was down (Supabase-side
+  Postgres stop on 2026-12-14); the owner restarted it. Applied 0001–0008
+  through the connector with ledger rows matching the local checksums,
+  loaded the catalog (4 categories, 9 items, 3 packages, 12 inclusions),
+  stamped it `demo`, and loaded the demo data with the new insert-only
+  `demo-sql --accounts --first-load` (no DELETE/UPDATE). Passwords exist
+  only in git-ignored `.local/demo-credentials.hosted.json`.
+- **Types:** `server/db/database.types.ts` regenerated from the hosted
+  schema (adds credentials, sessions, auth events, environment,
+  `staff_assignments` and the claim functions).
 - **Docs:** `AUTH.md` (roles, sessions, error states, environments, env
   variables), `.env.example` (`APP_ENV`, `DATABASE_URL`, `APP_ORIGINS`, no
   values), DATABASE.md, ARCHITECTURE.md, CLAUDE.md.
 
 ### Tests
-- `npm test`: **52/52 pass** (30 earlier + 22 new) on fresh in-memory demo
+- `npm test`: **53/53 pass** (30 earlier + 23 new) on fresh in-memory demo
   and live databases.
   - Hashing and policy; sign-in for every role; tokens stored only as hashes.
   - Same error for unknown email and wrong password; lockout; IP throttling.
@@ -590,13 +600,31 @@ Details: [AUTH.md](AUTH.md).
   (6 accounts, 3 customers, 3 bookings, 3 payments, 4 messages) → reset;
   `demo:reset` with `APP_ENV=live` refused.
 - Site: unchanged (`node --check`, static checks).
+- Hosted demo (`tc-tacos-demo`), as each role inside rolled-back
+  transactions:
+  - Reads: owner sees 6 accounts, admin 5 (not the owner), each customer
+    only their own customer/booking/payment and non-internal messages,
+    staff no customers/bookings/payments and exactly one assignment; no
+    claims = nothing; credentials unreadable for every role.
+  - Writes: customer editing another's booking, staff editing bookings,
+    admin promoting themself, admin changing an integration → 0 rows;
+    customer filing a request for another customer → 42501.
+  - Environment: real-provider payment and live integration refused
+    (23514), stamp change refused (P0001), sessions unreachable (42501).
+  - Ledger 0001–0008 matches local checksums.
+- Supabase advisors (demo): security — only INFO "RLS enabled, no policy"
+  on `user_credentials`, `sessions`, `auth_events`, `schema_migrations`,
+  which is intended (server-only, no `app_user` grant = deny). Performance —
+  WARN multiple permissive policies (owner/admin + own-row policies; speed
+  only, merging them would need DROP POLICY, left as is), INFO unindexed
+  foreign keys and unused indexes (new database).
 
 ### Open items
-- **Hosted databases not yet migrated:** migrations 0007–0008 still need to
-  be applied to `tc-tacos` (then stamped `live`), and all 8 migrations,
-  catalog, `demo` stamp and demo data to `tc-tacos-demo`. The Supabase
-  connector requires approving each change; do it at go-live, then
-  regenerate `server/db/database.types.ts` and run the security advisors.
+- **Live database not yet migrated:** 0007–0008 (with ledger rows) and the
+  `live` stamp still need to be applied to `tc-tacos`, after the owner's
+  approval. No demo data goes to live. Then run the advisors on live.
+- Hosted integration tests run through the connector only; `npm test`
+  against a hosted database needs `DATABASE_URL`, which is not set.
 - No real accounts exist. TC Tacos creates the owner account with
   `users:create` (temporary password, changed at first sign-in).
 - The backend is still not deployed (see ARCHITECTURE.md); `APP_ENV`,

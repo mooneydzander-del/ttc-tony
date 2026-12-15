@@ -378,6 +378,16 @@ test('environment: demo seed and reset are impossible in live', async () => {
   assert.ok(integrations.every((i) => i.mode === 'disabled'), 'live providers are disconnected');
 });
 
+test('demo data: insert-only first load has no DELETE/UPDATE and never overwrites', async () => {
+  const hash = 'scrypt$32768$8$1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  const hashes = Object.fromEntries(['owner', 'admin', 'marco', 'lucia', 'ana', 'ben'].map((k) => [k, hash]));
+  const sql = demoSeedSql(hashes, { firstLoad: true });
+  assert.doesNotMatch(sql, /\b(delete|update|drop|truncate|alter|revoke)\b/i);
+  assert.throws(() => demoSeedSql(undefined, { firstLoad: true }), /needs account hashes/);
+  await rejectsPg(demo.query(sql), '55000');   // demo already holds data
+  await rejectsPg(live.query(sql), '42501');   // never in live
+});
+
 test('demo data: labelled, simulated, and reset restores it while keeping accounts', async () => {
   const customers = await demo.query<{ full_name: string; email: string; phone: string }>(
     `select full_name, email, phone from app.customers where email like '%@demo.tctacos.invalid' and full_name like '%(Demo%'`);

@@ -53,29 +53,20 @@ function accountSql(a: (typeof DEMO_ACCOUNTS)[number], hash: string): string {
  * The demo data set as one SQL statement. With `accountHashes`, every
  * record (accounts included) is replaced; without, existing demo
  * accounts are kept and everything else is rebuilt.
+ *
+ * `firstLoad` produces an insert-only variant for an empty demo database
+ * (no DELETE or UPDATE at all): it refuses if demo data is already there.
  */
-export function demoSeedSql(accountHashes?: Partial<Record<DemoAccountKey, string>>): string {
+export function demoSeedSql(accountHashes?: Partial<Record<DemoAccountKey, string>>, opts: { firstLoad?: boolean } = {}): string {
   const withAccounts = !!accountHashes;
-  const accounts = withAccounts
-    ? DEMO_ACCOUNTS.map((a) => accountSql(a, accountHashes![a.key] ?? (() => { throw new Error(`Missing hash for ${a.key}`); })())).join('\n  ')
-    : DEMO_ACCOUNTS.map((a) => `select id, customer_id into u_${a.key}, c_${a.key} from app.users where lower(email) = ${lit(a.email)};`
-        + (a.role === 'staff' ? `\n  select id into s_${a.key} from app.staff_members where user_id = u_${a.key};` : '')).join('\n  ');
-
-  return `do $seed$
-declare
-  today date := (now() at time zone 'America/Los_Angeles')::date;
-  u_owner uuid; u_admin uuid; u_marco uuid; u_lucia uuid; u_ana uuid; u_ben uuid;
-  c_owner uuid; c_admin uuid; c_marco uuid; c_lucia uuid; c_ana uuid; c_ben uuid; c_carla uuid;
-  s_marco uuid; s_lucia uuid;
-  t1 uuid; t2 uuid; t3 uuid; p_small uuid; p_std uuid; p_large uuid;
-  r_ana uuid; r_ben uuid; r_carla uuid; q_ana uuid; q_ben uuid; q_carla uuid;
-  b_ana uuid; b_ben uuid; b_carla uuid; h_ben uuid;
-  ana_start timestamptz; ben_start timestamptz; carla_start timestamptz;
-begin
-  if app.current_environment() is distinct from 'demo' then
-    raise exception 'Demo data can only be loaded in the demo environment' using errcode = '42501';
-  end if;
-  -- clear the previous demo data set (demo database only — checked above)
+  if (opts.firstLoad && !withAccounts) throw new Error('firstLoad needs account hashes');
+  const clear = opts.firstLoad
+    ? `-- insert-only first load: refuse if any demo data is already present
+  if exists (select 1 from app.users) or exists (select 1 from app.customers) or exists (select 1 from app.staff_members)
+     or exists (select 1 from app.bookings) or exists (select 1 from app.payments) or exists (select 1 from app.messages) then
+    raise exception 'Demo data already present; use npm run demo:reset instead' using errcode = '55000';
+  end if;`
+    : `-- clear the previous demo data set (demo database only — checked above)
   delete from app.automation_events;
   delete from app.notifications;
   delete from app.messages;
@@ -95,7 +86,27 @@ begin
   delete from app.customers;`
     : `delete from app.customers c where not exists (select 1 from app.users u where u.customer_id = c.id);
   delete from app.staff_members s where s.user_id is null;`}
-  update app.integration_settings set mode = 'disabled' where mode <> 'disabled';
+  update app.integration_settings set mode = 'disabled' where mode <> 'disabled';`;
+  const accounts = withAccounts
+    ? DEMO_ACCOUNTS.map((a) => accountSql(a, accountHashes![a.key] ?? (() => { throw new Error(`Missing hash for ${a.key}`); })())).join('\n  ')
+    : DEMO_ACCOUNTS.map((a) => `select id, customer_id into u_${a.key}, c_${a.key} from app.users where lower(email) = ${lit(a.email)};`
+        + (a.role === 'staff' ? `\n  select id into s_${a.key} from app.staff_members where user_id = u_${a.key};` : '')).join('\n  ');
+
+  return `do $seed$
+declare
+  today date := (now() at time zone 'America/Los_Angeles')::date;
+  u_owner uuid; u_admin uuid; u_marco uuid; u_lucia uuid; u_ana uuid; u_ben uuid;
+  c_owner uuid; c_admin uuid; c_marco uuid; c_lucia uuid; c_ana uuid; c_ben uuid; c_carla uuid;
+  s_marco uuid; s_lucia uuid;
+  t1 uuid; t2 uuid; t3 uuid; p_small uuid; p_std uuid; p_large uuid;
+  r_ana uuid; r_ben uuid; r_carla uuid; q_ana uuid; q_ben uuid; q_carla uuid;
+  b_ana uuid; b_ben uuid; b_carla uuid; h_ben uuid;
+  ana_start timestamptz; ben_start timestamptz; carla_start timestamptz;
+begin
+  if app.current_environment() is distinct from 'demo' then
+    raise exception 'Demo data can only be loaded in the demo environment' using errcode = '42501';
+  end if;
+  ${clear}
 
   -- accounts
   ${accounts}

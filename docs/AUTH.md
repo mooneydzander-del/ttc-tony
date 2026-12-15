@@ -130,7 +130,12 @@ random 20-character passwords. They are printed once and saved to
 are never committed. `npm run demo:reset` restores the records but keeps the
 accounts and passwords. For a hosted demo database without `DATABASE_URL`,
 `node server/db/cli.ts demo-sql --accounts` prints the same data as SQL (it
-re-checks the stamp itself) and saves the passwords locally.
+re-checks the stamp itself) and saves the passwords locally. Add
+`--first-load` for an empty demo database: the SQL is then insert-only (no
+DELETE or UPDATE) and refuses to run if any demo data already exists. The
+hosted `tc-tacos-demo` database was loaded this way on 2026-12-15; its
+passwords are in `.local/demo-credentials.hosted.json` on the machine that
+generated them.
 
 ### Real accounts (live)
 

@@ -25,7 +25,7 @@ npm run db:status           # applied / pending / changed per migration
 npm run db:init-env         # stamp the database as APP_ENV (demo|live), once
 npm run db:seed-catalog     # sync menu + packages from data/menu.js and data/packages.js
 npm run demo:provision      # demo only: fictional data + demo accounts (see AUTH.md)
-npm test                    # 52 tests on fresh in-memory databases
+npm test                    # 53 tests on fresh in-memory databases
 npm run typecheck           # TypeScript (types only, no build output)
 ```
 
@@ -61,9 +61,13 @@ Rules:
   roles (`anon`, `authenticated`) are handled only when they exist.
 - After a migration, regenerate `server/db/database.types.ts` with the
   Supabase type generator for schema `app`.
-- The hosted project was migrated through the Supabase connector, with the
-  same files and the same ledger rows and checksums. Once `DATABASE_URL` is
-  set, `npm run db:migrate` takes over.
+- The hosted projects are migrated through the Supabase connector, with the
+  same files and the same ledger rows and checksums (each file's SQL plus its
+  `app.schema_migrations` row, exactly as `migrate.ts` writes them). Once
+  `DATABASE_URL` is set, `npm run db:migrate` takes over.
+- Hosted state (2026-12-15): `tc-tacos-demo` has migrations 0001–0008,
+  stamp `demo`, catalog and demo data. `tc-tacos` (live) has 0001–0006;
+  0007–0008 and the `live` stamp wait for the owner's approval.
 
 ## Tables (31)
 

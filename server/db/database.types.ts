@@ -1,5 +1,5 @@
 /**
- * GENERATED from the Supabase schema `app` (project tc-tacos) — do not edit by hand.
+ * GENERATED from the Supabase schema `app` (projects tc-tacos and tc-tacos-demo share one schema) — do not edit by hand.
  * Regenerate after every migration (Supabase type generator, schema "app").
  * Note: the database drivers return int8 as number, timestamptz as ISO strings
  * and date as YYYY-MM-DD strings, matching these types (see server/db/client.ts).
@@ -111,6 +111,42 @@ export type Database = {
           table_name?: string
         }
         Relationships: []
+      }
+      auth_events: {
+        Row: {
+          event: string
+          id: number
+          ip: unknown
+          occurred_at: string
+          request_id: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          event: string
+          id?: never
+          ip?: unknown
+          occurred_at?: string
+          request_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          event?: string
+          id?: never
+          ip?: unknown
+          occurred_at?: string
+          request_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auth_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       automation_events: {
         Row: {
@@ -445,6 +481,13 @@ export type Database = {
             referencedRelation: "bookings"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "contracts_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "staff_assignments"
+            referencedColumns: ["booking_id"]
+          },
         ]
       }
       customer_requests: {
@@ -545,6 +588,25 @@ export type Database = {
           phone?: string | null
           preferred_language?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      environment: {
+        Row: {
+          created_at: string
+          id: boolean
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: boolean
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: boolean
+          name?: string
         }
         Relationships: []
       }
@@ -749,6 +811,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "bookings"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "staff_assignments"
+            referencedColumns: ["booking_id"]
           },
           {
             foreignKeyName: "messages_customer_id_fkey"
@@ -975,6 +1044,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "bookings"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "staff_assignments"
+            referencedColumns: ["booking_id"]
           },
           {
             foreignKeyName: "payments_hold_id_fkey"
@@ -1309,6 +1385,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "reservation_holds_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "staff_assignments"
+            referencedColumns: ["booking_id"]
+          },
+          {
             foreignKeyName: "reservation_holds_customer_id_fkey"
             columns: ["customer_id"]
             isOneToOne: false
@@ -1378,6 +1461,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "resource_allocations_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "staff_assignments"
+            referencedColumns: ["booking_id"]
+          },
+          {
             foreignKeyName: "resource_allocations_staff_id_fkey"
             columns: ["staff_id"]
             isOneToOne: false
@@ -1439,6 +1529,57 @@ export type Database = {
           version?: string
         }
         Relationships: []
+      }
+      sessions: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          idle_expires_at: string
+          ip: unknown
+          last_seen_at: string
+          revoked_at: string | null
+          revoked_reason: string | null
+          token_hash: string
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          idle_expires_at: string
+          ip?: unknown
+          last_seen_at?: string
+          revoked_at?: string | null
+          revoked_reason?: string | null
+          token_hash: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          idle_expires_at?: string
+          ip?: unknown
+          last_seen_at?: string
+          revoked_at?: string | null
+          revoked_reason?: string | null
+          token_hash?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       staff_members: {
         Row: {
@@ -1513,15 +1654,53 @@ export type Database = {
         }
         Relationships: []
       }
+      user_credentials: {
+        Row: {
+          failed_attempts: number
+          locked_until: string | null
+          password_changed_at: string
+          password_hash: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          failed_attempts?: number
+          locked_until?: string | null
+          password_changed_at?: string
+          password_hash: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          failed_attempts?: number
+          locked_until?: string | null
+          password_changed_at?: string
+          password_hash?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_credentials_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       users: {
         Row: {
           auth_user_id: string | null
           created_at: string
+          customer_id: string | null
           email: string
           full_name: string
           id: string
           is_active: boolean
           last_login_at: string | null
+          must_change_password: boolean
           phone: string | null
           role_code: string
           updated_at: string
@@ -1530,11 +1709,13 @@ export type Database = {
         Insert: {
           auth_user_id?: string | null
           created_at?: string
+          customer_id?: string | null
           email: string
           full_name: string
           id?: string
           is_active?: boolean
           last_login_at?: string | null
+          must_change_password?: boolean
           phone?: string | null
           role_code: string
           updated_at?: string
@@ -1542,16 +1723,25 @@ export type Database = {
         Update: {
           auth_user_id?: string | null
           created_at?: string
+          customer_id?: string | null
           email?: string
           full_name?: string
           id?: string
           is_active?: boolean
           last_login_at?: string | null
+          must_change_password?: boolean
           phone?: string | null
           role_code?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "users_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: true
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "users_role_code_fkey"
             columns: ["role_code"]
@@ -1563,10 +1753,43 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      staff_assignments: {
+        Row: {
+          allocation_id: string | null
+          allocation_status: string | null
+          booking_id: string | null
+          booking_no: number | null
+          booking_status: string | null
+          customer_name: string | null
+          customer_phone: string | null
+          event_date: string | null
+          event_ends_at: string | null
+          event_starts_at: string | null
+          event_type: string | null
+          guest_count: number | null
+          package_name_en: string | null
+          package_name_es: string | null
+          shift: unknown
+          truck_name: string | null
+          venue_address: string | null
+          venue_city: string | null
+          venue_name: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       business_date: { Args: { ts: string }; Returns: string }
+      claim_customer_id: { Args: Record<PropertyKey, never>; Returns: string }
+      claim_role: { Args: Record<PropertyKey, never>; Returns: string }
+      claim_staff_id: { Args: Record<PropertyKey, never>; Returns: string }
+      claim_user_id: { Args: Record<PropertyKey, never>; Returns: string }
+      current_environment: { Args: Record<PropertyKey, never>; Returns: string }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_team: { Args: Record<PropertyKey, never>; Returns: boolean }
+      owns_booking: { Args: { p_booking: string }; Returns: boolean }
+      owns_quote: { Args: { p_quote: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

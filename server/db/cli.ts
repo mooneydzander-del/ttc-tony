@@ -14,7 +14,8 @@
  *   npm run users:create -- --role owner --email you@example.com --name "Full Name"
  *                                           create an account; prints a temporary password once
  *   node server/db/cli.ts catalog-sql       print the catalog sync as SQL
- *   node server/db/cli.ts demo-sql [--accounts]   print the demo data as SQL (hosted demo)
+ *   node server/db/cli.ts demo-sql [--accounts [--first-load]]   print the demo data as SQL (hosted demo;
+ *                                       --first-load = insert-only, for an empty database)
  *
  * Demo passwords are written to .local/demo-credentials.<target>.json
  * (git-ignored) and printed once. Nothing secret is ever committed.
@@ -34,7 +35,7 @@ const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
     role: { type: 'string' }, email: { type: 'string' }, name: { type: 'string' }, phone: { type: 'string' },
-    accounts: { type: 'boolean', default: false }, out: { type: 'string' },
+    accounts: { type: 'boolean', default: false }, 'first-load': { type: 'boolean', default: false }, out: { type: 'string' },
   },
 });
 const command = positionals[0] ?? 'status';
@@ -64,7 +65,7 @@ if (command === 'demo-sql') {
     const { credentials, hashes } = await newDemoCredentials();
     const file = saveCredentials('hosted', credentials, values.out);
     console.error(`Demo passwords saved to ${file} (git-ignored).`);
-    console.log(demoSeedSql(hashes));
+    console.log(demoSeedSql(hashes, { firstLoad: values['first-load'] }));
   } else {
     console.log(demoSeedSql());
   }
