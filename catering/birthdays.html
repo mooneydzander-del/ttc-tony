@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Birthday Party Taco Catering in the Tri-Cities | TC Tacos Catering</title>
-  <meta name="description" content="Birthday party taco catering at your home or venue in Kennewick, Pasco and Richland. Tacos cooked fresh on-site from our food truck. Packages start at $1,000.">
+  <meta name="description" content="Birthday party taco catering at your home or venue in Kennewick, Pasco and Richland. Tacos cooked fresh on-site from our food truck." data-live="Birthday party taco catering at your home or venue in Kennewick, Pasco and Richland. Tacos cooked fresh on-site from our food truck. Packages start at {from}.">
   <link rel="canonical" href="https://ttc-tony.vercel.app/catering/birthdays">
   <meta name="theme-color" content="#171511">
 
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="TC Tacos Catering">
   <meta property="og:title" content="Birthday Party Taco Catering | TC Tacos Catering">
-  <meta property="og:description" content="Birthday party taco catering at your home or venue in Kennewick, Pasco and Richland. Tacos cooked fresh on-site from our food truck. Packages start at $1,000.">
+  <meta property="og:description" content="Birthday party taco catering at your home or venue in Kennewick, Pasco and Richland. Tacos cooked fresh on-site from our food truck.">
   <meta property="og:url" content="https://ttc-tony.vercel.app/catering/birthdays">
   <meta property="og:image" content="https://ttc-tony.vercel.app/assets/photos/og-g-patio.jpg">
   <meta property="og:image:width" content="1200">
@@ -20,7 +20,7 @@
   <meta property="og:image:alt" content="Guests talking on the lawn and eating at patio tables under string lights">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Birthday Party Taco Catering | TC Tacos Catering">
-  <meta name="twitter:description" content="Birthday party taco catering at your home or venue in Kennewick, Pasco and Richland. Tacos cooked fresh on-site from our food truck. Packages start at $1,000.">
+  <meta name="twitter:description" content="Birthday party taco catering at your home or venue in Kennewick, Pasco and Richland. Tacos cooked fresh on-site from our food truck.">
 
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/photos/apple-touch-icon.png">
@@ -28,11 +28,14 @@
   <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/fraunces-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=s09c">
+  <link rel="stylesheet" href="/styles.css?v=s09e">
   <script>
     /* Enables reveal/entrance styles. If main.js ever fails to run,
        drop the class so nothing stays hidden. */
     document.documentElement.classList.add('js');
+    /* Arriving at a section from another page (/#book): land on it directly.
+       main.js keeps it in place while the page settles, then removes this. */
+    if (location.hash.length > 1) document.documentElement.classList.add('arriving');
     setTimeout(function () { if (!window.TC_MAIN) document.documentElement.classList.remove('js'); }, 3000);
   </script>
 </head>
@@ -228,17 +231,17 @@
     <a href="/#book" class="btn btn-primary mobile-bar-book" data-i18n="cta.availability">Check Availability</a>
   </div>
 
-  <script src="/booking.js?v=s09c" defer></script>
-  <script src="/lang.js?v=s09c" defer></script>
-  <script src="/chat.js?v=s09c" defer></script>
-  <script src="/data/business.js?v=s09c" defer></script>
-  <script src="/data/packages.js?v=s09c" defer></script>
-  <script src="/data/faq.js?v=s09c" defer></script>
-  <script src="/data/events.js?v=s09c" defer></script>
-  <script src="/content.js?v=s09c" defer></script>
-  <script src="/notices.js?v=s09c" defer></script>
-  <script src="/packages-render.js?v=s09c" defer></script>
-  <script src="/landing-render.js?v=s09c" defer></script>
-  <script src="/main.js?v=s09c" defer></script>
+  <script src="/booking.js?v=s09e" defer></script>
+  <script src="/lang.js?v=s09e" defer></script>
+  <script src="/chat.js?v=s09e" defer></script>
+  <script src="/data/business.js?v=s09e" defer></script>
+  <script src="/data/packages.js?v=s09e" defer></script>
+  <script src="/data/faq.js?v=s09e" defer></script>
+  <script src="/data/events.js?v=s09e" defer></script>
+  <script src="/content.js?v=s09e" defer></script>
+  <script src="/notices.js?v=s09e" defer></script>
+  <script src="/packages-render.js?v=s09e" defer></script>
+  <script src="/landing-render.js?v=s09e" defer></script>
+  <script src="/main.js?v=s09e" defer></script>
 </body>
 </html>

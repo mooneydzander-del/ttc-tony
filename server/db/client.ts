@@ -11,6 +11,7 @@
  */
 import pg from 'pg';
 import { ApiError } from '../api/errors.ts';
+import { SUPABASE_ROOT_CA } from './supabase-ca.ts';
 
 export type Params = readonly unknown[];
 
@@ -69,15 +70,31 @@ async function applyContext(tx: Queryable, ctx?: AuditContext): Promise<void> {
   );
 }
 
+const TLS_PARAMS = ['ssl', 'sslmode', 'sslcert', 'sslkey', 'sslrootcert', 'sslnegotiation', 'uselibpqcompat'];
+
+/**
+ * Connection settings with full certificate verification: the chain must
+ * lead to Supabase's CA and the host name must match. TLS options in the
+ * URL are dropped, because node-postgres lets them override `ssl`
+ * (`?sslmode=no-verify` would switch verification off).
+ */
+export function connectionConfig(connectionString: string): { connectionString: string; ssl: false | { ca: string; rejectUnauthorized: true } } {
+  let url: URL;
+  try { url = new URL(connectionString); } catch { throw new Error('DATABASE_URL is not a valid connection string.'); } // never echo it
+  for (const p of TLS_PARAMS) url.searchParams.delete(p);
+  // A `host` option would redirect the connection after the check below
+  for (const p of ['host', 'port']) url.searchParams.delete(p);
+  const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+  return { connectionString: url.toString(), ssl: local ? false : { ca: SUPABASE_ROOT_CA, rejectUnauthorized: true } };
+}
+
 /** node-postgres implementation (Supabase in production). */
 export function createPostgresDb(connectionString: string, opts: { max?: number } = {}): Db {
-  const local = /@(localhost|127\.0\.0\.1)(:|\/)/.test(connectionString);
   const pool = new pg.Pool({
-    connectionString,
+    ...connectionConfig(connectionString),
     max: opts.max ?? 3,                       // serverless: keep it small
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 8_000,
-    ssl: local ? undefined : { rejectUnauthorized: false },
   });
   const q = async <T>(c: pg.Pool | pg.PoolClient, text: string, params?: Params) =>
     (await c.query(text, params as unknown[] | undefined)).rows as T[];

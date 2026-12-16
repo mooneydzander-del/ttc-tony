@@ -68,9 +68,26 @@ Standard wording is bilingual; custom wording must be given in both
 languages. The site never says a specific date is available: that needs the
 availability engine (Section 12).
 
-**Not dynamic:** page titles, meta descriptions and JSON-LD (static for
-search engines, rebuilt with `build:pages`), event page copy, and the n8n
-chat assistant's prompt, which has its own copy of prices. Photos can only be
+**Search and sharing descriptions:** the static HTML never states a price (the
+build and a test enforce it). Pages that advertise one carry a template
+(`descriptionLive` → `data-live`) that `content.js` fills in only while the
+content is `live`, and removes when it is not. Google renders scripts and can
+see the price; link previews that don't run scripts show the price-free text.
+
+**Section links:** `/#book` and other section links from another page open
+directly on the section (`html.arriving`, `main.js`); clicks within a page still
+scroll smoothly. It works for any section, with nothing specific to booking, so
+Section 10 can point the links at `/book` without touching it.
+
+**Not dynamic:** page titles, JSON-LD (no prices in either), event page copy.
+
+**Chat assistant: still fixed information.** The n8n prompt has its own copy of
+the prices, deposit and menu and does not know the operating status. After a
+price, menu or status change in the database the chat can contradict the
+website until its prompt is edited by hand. Section 27 replaces this; do not
+rebuild it before then.
+
+ Photos can only be
 chosen from images already deployed with the site.
 
 ## Backend foundation (Section 07)
@@ -96,6 +113,7 @@ extensions. `npm run typecheck` checks types.
 | `server/content/public.ts` | `getPublicContent()`: published content as `site_visitor` |
 | `server/content/manage.ts` | Content, price, announcement, settings and status services for the Manager |
 | `server/dev.ts` | `npm run dev`: site + API on http://localhost:3457 with the local demo database |
+| `server/db/supabase-ca.ts` | Supabase's public root certificate; every hosted connection verifies chain and host name against it |
 | `server/env.ts` | `APP_ENV`, `APP_ORIGINS`, database environment stamp check (`getAppDb()`) |
 | `server/auth/*` | Passwords (scrypt), sessions, sign-in service, roles/permissions, `withPrincipal` (RLS) — see [AUTH.md](AUTH.md) |
 | `server/demo/seed.ts` | Fictional demo data, provisioning and reset (demo databases only) |
@@ -155,7 +173,8 @@ never edited by hand. It is the only server file Vercel receives:
 `vercel.json` rewrites `/api/*` to that one function. A test fails when the
 bundle is out of date. Add new endpoints to `ROUTES` in the router.
 
-Vercel settings (entered by the owner, never in git):
+Vercel settings (entered by the owner, never in git; step by step in
+[VERCEL_SETUP.md](VERCEL_SETUP.md)):
 
 | | `APP_ENV` | `DATABASE_URL` | `APP_ORIGINS` |
 |---|---|---|---|

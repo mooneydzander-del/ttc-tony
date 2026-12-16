@@ -12,6 +12,10 @@
        node scripts/build-pages.js
    Each pages/*.main.html starts with:
        <!-- page: {"path":"/x","title":"…","description":"…","ogTitle":"…","navActive":"/x","ogImage":"/assets/…"} -->
+   "description" must not contain prices: the static HTML can't know the
+   current ones. Put them in an optional "descriptionLive" with tokens
+   ({from}, {deposit}, {packages}); content.js uses it once the database
+   has confirmed today's prices.
    Event landing pages (/catering/<slug>) come from ONE template,
    pages/_event.main.html, filled from each record in data/events.js.
    {{html:x}} placeholders are pre-rendered (English) with the same
@@ -80,17 +84,19 @@ function page(file) {
 
 function eventPage(ev) {
   const raw = read('pages/_event.main.html').replace(/^<!-- template:.*-->\n/, '');
-  const meta = { path: L.eventPath(ev), title: ev.meta.title, description: ev.meta.description, ogTitle: ev.meta.ogTitle,
+  const meta = { path: L.eventPath(ev), title: ev.meta.title, description: ev.meta.description, descriptionLive: ev.meta.descriptionLive, ogTitle: ev.meta.ogTitle,
                  ogImage: '/assets/photos/og-' + ev.image.base + '.jpg', ogImageAlt: ev.image.alt.en };
   return build(meta, fill(raw.trim(), { ev }, '_event.main.html'), path.join('catering', ev.slug + '.html'), '_event.main.html + data/events.js (' + ev.id + ')');
 }
 
 function build(meta, main, out, source) {
   const url = SITE + meta.path;
+  for (const k of ['title', 'description', 'ogTitle']) if (/\$\d|\{/.test(meta[k] || '')) throw new Error(`${source}: "${k}" must not contain a price or token (use descriptionLive)`);
+  const live = meta.descriptionLive ? ` data-live="${meta.descriptionLive.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"` : '';
 
   let head = src.slice(0, src.indexOf('</head>') + 7)
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${meta.title}</title>`)
-    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${meta.description}">`)
+    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${meta.description}"${live}>`)
     .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${url}">`)
     .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${url}">`)
     .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${meta.ogTitle || meta.title}">`)

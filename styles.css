@@ -81,6 +81,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+html.arriving { scroll-behavior: auto; }
 body {
   margin: 0;
   background: var(--color-bg);

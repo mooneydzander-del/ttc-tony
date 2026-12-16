@@ -19,6 +19,38 @@
   var isDesktop = window.matchMedia('(min-width: 961px)');
   var track = window.track || function () {};
 
+  /* ── Arriving at a section (/#book from another page) ─────
+     The page opens on the section itself instead of animating there
+     from the top, and stays on it while menus, packages and live
+     content change the page height. Any touch, scroll or key press
+     hands control back to the visitor. Works for every section link,
+     so it stays valid when booking moves to its own page. */
+  (function () {
+    var html = document.documentElement;
+    if (!html.classList.contains('arriving')) return;
+    var target = null, timer = null, observer = null;
+    try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
+    var inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    function done() {
+      clearTimeout(timer);
+      if (observer) observer.disconnect();
+      inputs.forEach(function (n) { window.removeEventListener(n, done); });
+      document.removeEventListener('tc:content', settle);
+      html.classList.remove('arriving');
+    }
+    function settle() { align(); clearTimeout(timer); timer = setTimeout(done, 1500); }
+    function align() { if (hold) target.scrollIntoView({ block: 'start' }); }
+    // Reload and back/forward return to where the visitor was: the browser does that
+    var nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+    var hold = !!target && target.matches('section[id]:not(.menu-group)') && (!nav || nav.type === 'navigate');
+    inputs.forEach(function (n) { window.addEventListener(n, done, { passive: true }); });
+    align();
+    if (hold && 'ResizeObserver' in window) { observer = new ResizeObserver(align); observer.observe(document.body); }
+    document.addEventListener('tc:content', settle);
+    if (document.readyState === 'complete') settle(); else window.addEventListener('load', settle, { once: true });
+    timer = setTimeout(done, 12000);
+  })();
+
   /* ── Header: solid after scrolling ────────────────────── */
   var header = document.querySelector('.site-header');
   function onScrollHeader() { header.classList.toggle('is-scrolled', window.scrollY > 24); }

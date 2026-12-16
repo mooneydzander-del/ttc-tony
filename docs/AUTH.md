@@ -157,6 +157,8 @@ sign-in. Administrators then create staff and customer accounts through
 
 ## Environment variables
 
+How to enter them in Vercel: [VERCEL_SETUP.md](VERCEL_SETUP.md).
+
 Documented in `.env.example`; values live only in server environments
 (Vercel project settings or a git-ignored `.env.local`).
 

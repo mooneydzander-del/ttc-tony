@@ -158,7 +158,20 @@
     changed.announcements = JSON.stringify(api.announcements) !== was[1];
     return changed;
   }
+  /* Search and sharing descriptions. The static page never states a price;
+     prices are added only while the database confirms them, and removed
+     again if it can't be reached. */
+  var DESC = 'meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]', plain = null;
+  function describe() {
+    var main = document.querySelector('meta[name="description"][data-live]');
+    if (!main) return;
+    if (plain === null) plain = main.getAttribute('content');
+    var ok = api.state === 'live' && sortedPackages().length > 0;
+    var text = ok ? tokens(main.getAttribute('data-live'), 'en') : plain;
+    document.querySelectorAll(DESC).forEach(function (m) { m.setAttribute('content', text); });
+  }
   function announce(changed) {
+    describe();
     document.dispatchEvent(new CustomEvent('tc:content', { detail: { changed: changed, state: api.state } }));
   }
 

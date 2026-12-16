@@ -77,7 +77,9 @@ rebuilt in a **30-section development project**. Progress lives in
   `tc:content`; `notices.js` shows announcements, booking status and hours.
   Escape database text (`TCContent.rich` / `textContent`). Prices, deposit and
   cities in copy use tokens (`{deposit}`) or `<data value="deposit">`, never
-  fixed text. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+  fixed text. Page `description`s never contain a price: use
+  `descriptionLive` with tokens. The chat assistant still uses fixed prices
+  until Section 27. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **Menu data lives only in `data/menu.js`** (`window.TC_MENU`, JSDoc-typed,
   shaped like future database records). `menu-render.js` renders the homepage
   reel + tabs and the /menu page from it; never hand-write dishes in HTML.

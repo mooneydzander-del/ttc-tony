@@ -216,6 +216,9 @@ fields only, so running it again never undoes an edit.
   on named public columns of 8 tables, published rows only, no writes.
 - Only server code connects, using the database connection string from a
   server environment variable.
+- Hosted connections use TLS with full verification (Supabase CA valid until
+  2031-04-26, host name checked). TLS options in `DATABASE_URL` are ignored, so
+  they cannot switch it off.
 - Helper functions have a pinned `search_path`. The audit trigger is
   `security definer` with `search_path = app, pg_catalog`.
 

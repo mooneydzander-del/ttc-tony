@@ -736,7 +736,7 @@ Branch `section-09` from `main` (`8d78dec`); recovery tag
   authority.
 
 ### Tests (2026-12-15)
-- `npm test` 71/71 (18 new), `npm run typecheck` clean, `node --check` on
+- `npm test` 71/71 (18 new; 76/76 after the corrections below), `npm run typecheck` clean, `node --check` on
   every script, page/link/translation checks pass. The project has no linter.
 - Browser, against the local demo database through the real admin API: 12
   pages × EN/ES × 375/768/1366 px (72 views) with a changed price, changed
@@ -754,18 +754,34 @@ Branch `section-09` from `main` (`8d78dec`); recovery tag
   rewrite adding a space to the path; database city and package names not
   escaped on event pages.
 
+### Corrections (2026-12-15, owner's review)
+- **Database TLS:** the Section 07 client encrypted without verifying the
+  server. It now verifies chain and host name against Supabase's root CA, and
+  ignores TLS options in the connection string. Checked against the
+  tc-tacos-demo pooler (handshake verified, answer from the server to a
+  non-existent role); a self-signed impostor and a wrong host name are refused,
+  also with `sslmode=no-verify`. A signed-in query still needs the owner's
+  connection string.
+- **/#book from other pages:** the browser animated about 9,000 px from the top
+  of the homepage, so slow phones showed the hero first and an animation that
+  did not run left visitors at the top. Arrivals now land directly. 352 clicks
+  on every booking link of all 12 pages, 1366 and 390 px, first and repeat
+  visit: all land on the section. Also with the real calendar, slow phone,
+  background tab, late content and reduced motion. Reload and back keep the
+  visitor's place.
+- **Metadata:** no price in static descriptions; live price filled in from the
+  database (checked with $1,150 / $250), none when the API is down.
+- `npm test` 76/76, types clean.
+
 ### Open items
 - **Live needs approval:** migration 0009, then the content load, after a new
   snapshot of the live rows.
 - **Vercel settings** `APP_ENV`, `DATABASE_URL`, `APP_ORIGINS` are not set
-  (the owner enters them). Set them and update live before merging; until then
-  the site would run on its fallback and label prices as recent.
-- The n8n chat prompt still has fixed prices and does not know the operating
-  status.
-- Existing issue, also on production: opening `/#book` from another page can
-  stay at the top of the homepage instead of scrolling to the booking section
-  (seen in the test browser). Not changed here.
-- The database connection is encrypted but does not verify the server
-  certificate (`rejectUnauthorized: false`, Section 07). Pin the Supabase CA
-  before customer data goes through it.
+  (the owner enters them, see VERCEL_SETUP.md). Set them and update live before
+  merging; until then the site would run on its fallback and label prices as
+  recent.
+- The chat assistant still uses fixed prices and menu and does not know the
+  operating status (ARCHITECTURE.md). Deferred to Section 27 by the owner.
+- Hosted preview still to be verified against tc-tacos-demo once the Vercel
+  settings exist.
 - TC Tacos to confirm: business hours, public email and phone.

@@ -25,7 +25,9 @@
  * @property {string} slug            URL segment: /catering/<slug>
  * @property {number} order
  * @property {LocalizedText} name     Short occasion name (links, nav)
- * @property {{ title: string, description: string, ogTitle: string }} meta   English page metadata
+ * @property {{ title: string, description: string, descriptionLive?: string, ogTitle: string }} meta   English page metadata.
+ *   `description` never contains a price; `descriptionLive` may use {from}/{deposit}/{packages} and
+ *   replaces it in the browser once current prices are confirmed from the database
  * @property {LocalizedText} eyebrow
  * @property {LocalizedText} title    H1
  * @property {LocalizedText} lede
@@ -74,7 +76,8 @@ window.TC_EVENTS = {
       name: { en: 'Weddings', es: 'Bodas' },
       meta: {
         title: 'Wedding Taco Catering in the Tri-Cities | TC Tacos Catering',
-        description: 'Taco catering for weddings and receptions in Kennewick, Pasco and Richland, cooked fresh on-site from our food truck. Packages start at $1,000; Tony confirms your final quote.',
+        description: 'Taco catering for weddings and receptions in Kennewick, Pasco and Richland, cooked fresh on-site from our food truck. Tony confirms your final quote.',
+        descriptionLive: 'Taco catering for weddings and receptions in Kennewick, Pasco and Richland, cooked fresh on-site from our food truck. Packages start at {from}; Tony confirms your final quote.',
         ogTitle: 'Wedding Taco Catering | TC Tacos Catering'
       },
       eyebrow: { en: 'Wedding catering', es: 'Catering para bodas' },
@@ -111,7 +114,8 @@ window.TC_EVENTS = {
       name: { en: 'Birthdays', es: 'Cumpleaños' },
       meta: {
         title: 'Birthday Party Taco Catering in the Tri-Cities | TC Tacos Catering',
-        description: 'Birthday party taco catering at your home or venue in Kennewick, Pasco and Richland. Tacos cooked fresh on-site from our food truck. Packages start at $1,000.',
+        description: 'Birthday party taco catering at your home or venue in Kennewick, Pasco and Richland. Tacos cooked fresh on-site from our food truck.',
+        descriptionLive: 'Birthday party taco catering at your home or venue in Kennewick, Pasco and Richland. Tacos cooked fresh on-site from our food truck. Packages start at {from}.',
         ogTitle: 'Birthday Party Taco Catering | TC Tacos Catering'
       },
       eyebrow: { en: 'Birthday catering', es: 'Catering para cumpleaños' },
@@ -148,7 +152,8 @@ window.TC_EVENTS = {
       name: { en: 'Graduations', es: 'Graduaciones' },
       meta: {
         title: 'Graduation Party Taco Catering in the Tri-Cities | TC Tacos Catering',
-        description: 'Graduation party catering in Kennewick, Pasco and Richland: tacos cooked fresh on-site from our food truck. Three trucks, up to three events a day. Packages start at $1,000.',
+        description: 'Graduation party catering in Kennewick, Pasco and Richland: tacos cooked fresh on-site from our food truck. Three trucks, up to three events a day.',
+        descriptionLive: 'Graduation party catering in Kennewick, Pasco and Richland: tacos cooked fresh on-site from our food truck. Three trucks, up to three events a day. Packages start at {from}.',
         ogTitle: 'Graduation Party Taco Catering | TC Tacos Catering'
       },
       eyebrow: { en: 'Graduation catering', es: 'Catering para graduaciones' },
@@ -222,7 +227,8 @@ window.TC_EVENTS = {
       name: { en: 'Private celebrations', es: 'Celebraciones privadas' },
       meta: {
         title: 'Private Party Taco Catering in the Tri-Cities | TC Tacos Catering',
-        description: 'Taco catering for family dinners, reunions and private parties in Kennewick, Pasco and Richland. Cooked fresh on-site from our food truck. Backyard Fiesta starts at $1,000.',
+        description: 'Taco catering for family dinners, reunions and private parties in Kennewick, Pasco and Richland. Cooked fresh on-site from our food truck.',
+        descriptionLive: 'Taco catering for family dinners, reunions and private parties in Kennewick, Pasco and Richland. Cooked fresh on-site from our food truck. Packages start at {from}.',
         ogTitle: 'Private Party Taco Catering | TC Tacos Catering'
       },
       eyebrow: { en: 'Private party catering', es: 'Catering para fiestas privadas' },
