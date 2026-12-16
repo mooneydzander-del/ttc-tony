@@ -42,7 +42,7 @@ https://ttc-tony.vercel.app at the time). Already in place:
 | 05 | Supporting pages + event landing pages | Complete — live 2026-12-11 | `section-05` → `main` (`178fbff`) |
 | 06 | Visual quality + mobile experience audit | Complete — live 2026-12-11 | `section-06` → `main` (`ed564b9`) |
 | 07 | Central database + backend foundation | Complete — live 2026-12-11 | `section-07` → `main` (`0288745`) |
-| 08 | Authentication, authorization + environment isolation | Complete — preview, awaiting go-live | `section-08` |
+| 08 | Authentication, authorization + environment isolation | Complete — live database migrated; branch awaiting merge to `main` | `section-08` |
 
 ## Section 01 — Visual foundation, navigation, hero
 
@@ -651,10 +651,35 @@ Details: [AUTH.md](AUTH.md).
   `.local/live-snapshot-2026-12-15-pre-0007.json`; the schema is rebuilt
   from migrations 0001–0006. Rollback plan in DATABASE.md.
 
+### Live database migration (2026-12-15, owner-approved)
+- Preflight, right before applying: project `tc-tacos`
+  (`ucqtwzywzspwkgsiqmgz`), ledger 0001–0006 with matching checksums, none
+  of the new objects present, 0 users/customers; the payloads were the
+  committed 0007/0008 files byte for byte (checksums `b44034e5…`,
+  `e651b96b…`). Between 0007 and 0008, live data matched the pre-0007
+  snapshot (last row change 2026-12-11), so the snapshot is current.
+- Applied 0007 `auth_rls` and 0008 `environment`, each with its ledger
+  row, then `insert into app.environment (name) values ('live')`. Ledger:
+  8 rows; 55 policies; role `app_user` present.
+- Verified on live as `app_user` with test claims (no data changed):
+  no claims → no catalog rows; customer → catalog only (0 customers,
+  integrations, audit, trucks); staff → trucks only (0 integrations,
+  0 assignments); admin → 5 integrations, 9 audit rows; owner →
+  credentials, sessions and the migration ledger denied (42501). Changing
+  the stamp → P0001; a simulated payment or simulated integration → 23514.
+- No fictional records: 0 users, customers, bookings, payments, messages,
+  staff, credentials, sessions; catalog/settings/trucks/audit unchanged.
+  All 5 integrations still `disabled` (payments, email, SMS, n8n, Calendly
+  not activated).
+- Advisors on live match demo: security only INFO rls_enabled_no_policy on
+  the 4 server-only tables (intended); performance 23 WARN
+  multiple_permissive_policies (kept, fixing needs DROP POLICY), 19 INFO
+  unindexed FKs, 36 INFO unused indexes (empty tables).
+- Production site after the migration: all public pages/assets 200;
+  `/api/*`, `server/`, `.env.example`, `package.json`, `.local/` 404.
+  `npm test` 53/53, `npm run typecheck` clean.
+
 ### Open items
-- **Live database not yet migrated:** 0007–0008 (with ledger rows) and the
-  `live` stamp still need to be applied to `tc-tacos`, after the owner's
-  approval. No demo data goes to live. Then run the advisors on live.
 - Hosted integration tests run through the connector only; `npm test`
   against a hosted database needs `DATABASE_URL`, which is not set.
 - No real accounts exist. TC Tacos creates the owner account with

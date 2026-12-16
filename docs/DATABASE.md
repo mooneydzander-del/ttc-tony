@@ -75,8 +75,9 @@ Rules:
   snapshot in `.local/`. Supabase's free plan keeps no automatic backups:
   take a snapshot before every live migration.
 - Hosted state (2026-12-15): `tc-tacos-demo` has migrations 0001–0008,
-  stamp `demo`, catalog and demo data. `tc-tacos` (live) has 0001–0006;
-  0007–0008 and the `live` stamp wait for the owner's approval.
+  stamp `demo`, catalog and demo data. `tc-tacos` (live) has 0001–0008
+  (applied 2026-12-15 with the owner's approval), stamp `live`, catalog
+  only: no users, customers, bookings or payments.
 
 ## Tables (31)
 
