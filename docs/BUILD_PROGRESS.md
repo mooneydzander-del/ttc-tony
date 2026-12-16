@@ -42,7 +42,8 @@ https://ttc-tony.vercel.app at the time). Already in place:
 | 05 | Supporting pages + event landing pages | Complete — live 2026-12-11 | `section-05` → `main` (`178fbff`) |
 | 06 | Visual quality + mobile experience audit | Complete — live 2026-12-11 | `section-06` → `main` (`ed564b9`) |
 | 07 | Central database + backend foundation | Complete — live 2026-12-11 | `section-07` → `main` (`0288745`) |
-| 08 | Authentication, authorization + environment isolation | Complete — live database migrated; branch awaiting merge to `main` | `section-08` |
+| 08 | Authentication, authorization + environment isolation | Complete — live 2026-12-15 | `section-08` → `main` (`b9089e4`) |
+| 09 | — | Not started — awaiting the owner's prompt | — |
 
 ## Section 01 — Visual foundation, navigation, hero
 
@@ -678,6 +679,30 @@ Details: [AUTH.md](AUTH.md).
 - Production site after the migration: all public pages/assets 200;
   `/api/*`, `server/`, `.env.example`, `package.json`, `.local/` 404.
   `npm test` 53/53, `npm run typecheck` clean.
+
+### Go-live (2026-12-15, owner-approved)
+- Pre-merge: clean tree, `section-08` = `origin/section-08`, `main` an
+  ancestor (fast-forward, no conflicts). No tracked `.local/`, credential,
+  snapshot or database files; none of the 6 hosted demo passwords appears
+  in any tracked file or in git history; `.env.example` holds names only.
+  The only test passwords in the diff are throwaway accounts on the
+  reserved `.invalid` domain, created inside the tests' temporary local
+  databases.
+- `main` fast-forwarded `da93430` → `b9089e4` and pushed; Vercel production
+  deployment succeeded. No deployed file changed (all 30 changed paths are
+  `.vercelignore`d).
+- Production: 23 public pages/assets 200; `/api/*`, `server/`,
+  `supabase/`, `tests/`, `docs/`, `CLAUDE.md`, `package.json`,
+  `.env.example` and `.local/` files 404; homepage has no demo or
+  credential text; page/link/translation checks pass.
+- Databases after the merge: live and demo ledgers identical (0001–0008,
+  same checksums), 55 policies each. Live stamp `live`, 0 users /
+  customers / bookings / payments / messages. Demo stamp `demo`, demo
+  records only, payments `simulated` only. Every integration `disabled`
+  in both (no payments, email, SMS, Calendly, n8n or Google Calendar).
+- Recovery: branch `section-08` kept at `b9089e4`; tag
+  `checkpoint/pre-section-09` marks the state before Section 09; live data
+  snapshot in `.local/` (pre-0007).
 
 ### Open items
 - Hosted integration tests run through the connector only; `npm test`
