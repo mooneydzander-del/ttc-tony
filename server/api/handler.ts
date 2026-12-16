@@ -70,10 +70,17 @@ export function sendJson(res: ServerResponse, status: number, body: unknown, req
 }
 
 async function readBody(req: ApiRequest): Promise<unknown> {
-  if (req.body !== undefined) return req.body;          // already parsed by the platform
   const type = String(req.headers['content-type'] ?? '');
   if (!type.toLowerCase().startsWith('application/json')) {
     throw new ApiError('BAD_REQUEST', 'Send the request as JSON.', undefined, 'unsupported_media_type');
+  }
+  let parsed: unknown;
+  try { parsed = req.body; } catch {                    // the platform parses on access and throws on bad JSON
+    throw new ApiError('BAD_REQUEST', 'The request body is not valid JSON.', undefined, 'invalid_json');
+  }
+  if (parsed !== undefined) {
+    if (Number(req.headers['content-length'] ?? 0) > BODY_LIMIT) throw new ApiError('BAD_REQUEST', 'The request is too large.', undefined, 'body_too_large');
+    return parsed;
   }
   const chunks: Buffer[] = [];
   let size = 0;

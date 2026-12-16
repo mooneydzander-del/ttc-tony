@@ -8,6 +8,12 @@
       "permanent": true
     }
   ],
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api?__path=$1"
+    }
+  ],
   "headers": [
     {
       "source": "/assets/fonts/(.*)",
@@ -37,7 +43,7 @@
       ]
     },
     {
-      "source": "/(styles.css|main.js|booking.js|lang.js|chat.js|menu-render.js|packages-render.js|landing-render.js|favicon.svg|robots.txt|sitemap.xml)",
+      "source": "/(styles.css|main.js|booking.js|lang.js|chat.js|menu-render.js|packages-render.js|landing-render.js|content.js|notices.js|favicon.svg|robots.txt|sitemap.xml)",
       "headers": [
         {
           "key": "Cache-Control",

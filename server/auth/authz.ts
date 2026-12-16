@@ -31,7 +31,10 @@ export const PERMISSIONS = {
   'users.manage': ['owner', 'admin'],
   /** Create/disable administrator and owner accounts. */
   'users.manage_admins': ['owner'],
+  /** Contact details, hours, service area, deposit and operating status. */
   'settings.manage': ['owner', 'admin'],
+  /** Menu, packages and prices, add-ons, FAQs and announcements. */
+  'content.manage': ['owner', 'admin'],
   'integrations.read': ['owner', 'admin'],
   'integrations.manage': ['owner'],
   'audit.read': ['owner', 'admin'],
@@ -80,4 +83,15 @@ export function withPrincipal<T>(db: Db, principal: Principal, fn: (tx: Queryabl
     await enterPrincipal(tx, principal);
     return fn(tx);
   }, { actorType: principal.role === 'customer' ? 'customer' : 'user', actorId: principal.userId, requestId: requestId ?? null });
+}
+
+/**
+ * Run `fn` as an anonymous website visitor: the database role
+ * `site_visitor`, which can only read public columns of published rows.
+ */
+export function withVisitor<T>(db: Db, fn: (tx: Queryable) => Promise<T>): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.query('set local role site_visitor');
+    return fn(tx);
+  });
 }

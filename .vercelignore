@@ -7,9 +7,12 @@ pages
 scripts
 CLAUDE.md
 docs
-# Backend foundation (Section 07): not deployed until the API section adds
-# a build step that keeps source out of the static output.
-api
+# Backend: only the generated bundle api/index.mjs is deployed
+# (npm run build:api). TypeScript sources, SQL and tests stay out.
+api/*.ts
+api/admin
+api/auth
+api/demo
 server
 supabase
 tests

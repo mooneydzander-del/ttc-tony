@@ -15,8 +15,10 @@
      [data-faq-list="home"]           homepage FAQ (items with `home`)
      [data-faq-page]                  /faq, grouped by category
      [data-event-links]               links to every event page
-   Content comes from our own data files and may hold simple
-   inline HTML (links), like the Spanish strings in lang.js.
+   Event copy comes from our own data file and may hold simple
+   inline HTML. FAQ text is editable in the database, so it is
+   always escaped: only [text](/link) links and {tokens} work
+   (TCContent.rich). Loads after content.js.
    ============================================================ */
 (function (root) {
   'use strict';
@@ -31,7 +33,10 @@
   function data() {
     return { faq: root.TC_FAQ || { categories: [], items: [] }, events: root.TC_EVENTS || { events: [], info: [] }, packages: root.TC_PACKAGES };
   }
-  function t(o, lang) { return o ? (o[lang] || o.en || '') : ''; }
+  var C = root.TCContent;
+  /* Our copy may hold HTML; the values filled into it come from the database and are escaped */
+  function t(o, lang) { return o ? C.tokens(o[lang] || o.en || '', lang, C.esc) : ''; }
+  function rich(o, lang) { return o ? C.rich(o[lang] || o.en || '', lang) : ''; }
   function attr(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
   function eventById(id) { return data().events.events.filter(function (e) { return e.id === id; })[0]; }
   function eventPath(ev) { return (data().events.basePath || '/catering/') + ev.slug; }
@@ -40,9 +45,9 @@
 
   /* ── FAQ ──────────────────────────────────────────── */
   function faqItem(item, lang) {
-    var a = t(item.a, lang);
+    var a = rich(item.a, lang);
     if (item.chatLink) a = '<span>' + a + '</span> <a href="#chat" class="faq-chat-link" data-contact="chat" data-track-location="faq_answer">' + UI[lang].chat + '</a>';
-    return '<details id="faq-' + item.id + '"><summary>' + t(item.q, lang) + '</summary><div class="faq-a"><p>' + a + '</p></div></details>';
+    return '<details id="faq-' + item.id + '"><summary>' + rich(item.q, lang) + '</summary><div class="faq-a"><p>' + a + '</p></div></details>';
   }
   function faqList(items, lang) {
     return items.filter(Boolean).map(function (i) { return faqItem(i, lang); }).join('');
@@ -72,7 +77,9 @@
 
   function faqToc(lang) {
     var d = data();
-    return d.faq.categories.map(function (c) {
+    return d.faq.categories.filter(function (c) {
+      return d.faq.items.some(function (i) { return i.category === c.id; });
+    }).map(function (c) {
       return '<li><a href="#faq-cat-' + c.id + '">' + t(c.title, lang) + '</a></li>';
     }).join('');
   }
@@ -95,7 +102,7 @@
     var html = '';
     if (p) {
       html += '<p class="ev-guide-pick"><span class="ev-guide-label">' + UI[lang].suggested + '</span> ' +
-              '<strong>' + t(p.name, lang) + '</strong> · ' + UI[lang].from + ' $' + Number(p.startingPrice).toLocaleString('en-US') + '</p>';
+              '<strong>' + rich(p.name, lang) + '</strong> · ' + UI[lang].from + ' ' + C.money(p.startingPrice) + '</p>';
     }
     return html + '<p class="ev-guide-body">' + t(ev.packageGuide, lang) + '</p>';
   }
@@ -144,6 +151,10 @@
   }
   render(true);
   document.addEventListener('tc:lang', function () { render(false); });
+  document.addEventListener('tc:content', function (e) {
+    var c = e.detail.changed;
+    if (c.faq || c.packages || c.business) { render(false); openHash(); }
+  });
 
   // Opening a deep-linked question (/faq#faq-deposit)
   function openHash() {

@@ -1,1 +1,1 @@
-{"version":"0.0.1","configurations":[{"name":"tc-tacos","runtimeExecutable":"npx","runtimeArgs":["serve","-l","3456","."],"port":3456}]}
+{"version":"0.0.1","configurations":[{"name":"tc-tacos","runtimeExecutable":"npx","runtimeArgs":["serve","-l","3456","."],"port":3456},{"name":"tc-tacos-demo","runtimeExecutable":"node","runtimeArgs":["server/dev.ts"],"port":3457}]}

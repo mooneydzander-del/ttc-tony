@@ -23,7 +23,7 @@
 
   var UI = {
     en: {
-      from: 'Starting at', idealFor: 'Ideal for', notFinal: 'Starting price, not a final quote.',
+      from: 'Starting at', idealFor: 'Ideal for', notFinal: 'Starting price, not a final quote.', recent: 'Recent starting price. Tony confirms current pricing in your quote.',
       choose: function (n) { return 'Choose ' + n; }, chooseShort: 'Choose this package',
       included: 'Included', quote: 'Set in your quote', caption: 'Compare catering packages',
       feature: 'What you get', addonsPrice: 'Priced in your quote',
@@ -31,7 +31,7 @@
       change: 'Compare packages', clear: 'Clear', suggested: 'Suggested for this occasion'
     },
     es: {
-      from: 'Desde', idealFor: 'Ideal para', notFinal: 'Precio inicial, no es una cotización final.',
+      from: 'Desde', idealFor: 'Ideal para', notFinal: 'Precio inicial, no es una cotización final.', recent: 'Precio inicial reciente. Tony confirma el precio actual en tu cotización.',
       choose: function (n) { return 'Elegir ' + n; }, chooseShort: 'Elegir este paquete',
       included: 'Incluido', quote: 'Se define en tu cotización', caption: 'Comparar paquetes de catering',
       feature: 'Qué incluye', addonsPrice: 'Se cotiza aparte',
@@ -40,9 +40,11 @@
     }
   };
   function lang() { return document.documentElement.lang === 'es' ? 'es' : 'en'; }
-  function tx(o) { return o ? (o[lang()] || o.en) : ''; }
+  var C = window.TCContent;
+  function tx(o) { return o ? C.tokens(o[lang()] || o.en, lang()) : ''; }
   function ui(k) { return UI[lang()][k]; }
-  function money(n) { return '$' + Number(n).toLocaleString('en-US'); }
+  var money = C.money;
+  function priceNote() { return ui(C.state === 'offline' ? 'recent' : 'notFinal'); }
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -52,7 +54,7 @@
   var ARROW = '<svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var CHECK = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
-  var packages = DATA.packages.slice().sort(function (a, b) { return a.order - b.order; });
+  var packages = [];
   function byId(id) { return packages.filter(function (p) { return p.id === id; })[0]; }
   var onHome = !!document.getElementById('book');
   var bookHref = onHome ? '#book' : '/#book';
@@ -83,7 +85,7 @@
     if (full) {
       var ul = el('ul', 'pkg-card-list');
       ul.setAttribute('aria-label', ui('included'));
-      DATA.included.forEach(function (item) {
+      p.included.forEach(function (item) {
         var li = el('li');
         li.innerHTML = CHECK;
         li.appendChild(el('span', null, tx(item.title)));
@@ -100,14 +102,17 @@
     if (!full) a.appendChild(el('span', 'sr-only', ' (' + tx(p.name) + ')'));   // visible text stays first in the accessible name
     a.insertAdjacentHTML('beforeend', full ? ARROW : ' <span aria-hidden="true">→</span>');
     foot.appendChild(a);
-    foot.appendChild(el('p', 'pkg-card-note', ui('notFinal')));
+    foot.appendChild(el('p', 'pkg-card-note', priceNote()));
     card.appendChild(foot);
     return card;
   }
 
   /* ── Comparison table ─────────────────────────────── */
+  /* A row about an inclusion (same id) follows what each package really includes */
+  function includes(p, id) { return p.included.some(function (x) { return x.id === id; }); }
   function cellFor(row, p) {
     var spec = row.cells.type ? row.cells : (row.cells[p.id] || { type: 'quote' });
+    if (spec.type === 'check' && !includes(p, row.id)) spec = { type: 'quote' };
     var td = el('td', 'pkg-cmp-cell is-' + spec.type);
     td.setAttribute('role', 'cell');
     td.setAttribute('data-package', tx(p.name));        // mobile label
@@ -147,6 +152,7 @@
 
     var tbody = el('tbody');
     DATA.comparison.forEach(function (row) {
+      if (row.cells.type === 'check' && !packages.some(function (p) { return includes(p, row.id); })) return;
       var tr = el('tr', 'pkg-cmp-row is-' + row.id);
       tr.setAttribute('role', 'row');
       var th = el('th', 'pkg-cmp-label');
@@ -229,13 +235,14 @@
 
   /* ── Render everything (also on language change) ──── */
   function renderAll() {
+    packages = DATA.packages.slice().sort(function (a, b) { return a.order - b.order; });
     document.querySelectorAll('[data-packages-cards]').forEach(function (m) {
       var v = m.getAttribute('data-packages-cards') || 'full';
       var sug = m.getAttribute('data-packages-suggest');
       m.innerHTML = '';
       packages.forEach(function (p) { m.appendChild(packageCard(p, v, byId(sug) ? sug : null)); });
     });
-    document.querySelectorAll('[data-packages-compare]').forEach(function (m) { m.innerHTML = ''; m.appendChild(compareTable()); });
+    document.querySelectorAll('[data-packages-compare]').forEach(function (m) { m.innerHTML = ''; if (packages.length) m.appendChild(compareTable()); });
     document.querySelectorAll('[data-packages-list]').forEach(function (m) { m.innerHTML = ''; m.appendChild(list(m.getAttribute('data-packages-list'))); });
     document.querySelectorAll('[data-packages-factors]').forEach(function (m) { m.innerHTML = ''; m.appendChild(factors()); });
     var addons = approvedAddons();
@@ -248,6 +255,10 @@
   }
   renderAll();
   document.addEventListener('tc:lang', renderAll);
+  document.addEventListener('tc:content', function (e) {
+    var c = e.detail.changed;
+    if (c.packages || c.business || c.state) renderAll();
+  });
 
   /* ── Package selection ────────────────────────────── */
   document.addEventListener('click', function (e) {

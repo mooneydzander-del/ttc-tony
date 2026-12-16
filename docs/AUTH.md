@@ -1,7 +1,7 @@
 # Authentication, authorization and environments (Section 08)
 
-Server-side only. Nothing here is deployed yet (the backend is excluded from
-Vercel until an API section adds a build step — see ARCHITECTURE.md).
+Server-side only. Deployed as one function since Section 09; it answers 503
+until the environment variables below are set in Vercel (see ARCHITECTURE.md).
 
 ## Roles
 
@@ -31,6 +31,10 @@ There is no Leads module or sales pipeline (project rule 9).
    for that transaction only. Policies in migration 0007 decide which rows
    are visible or writable, so a bug in an endpoint still cannot return
    another customer's data.
+
+Anonymous website visitors have no principal. `withVisitor(db, fn)` runs
+their one read as the role `site_visitor` (migration 0009): public columns,
+published rows, no writes.
 
 `app_user` has **no** privileges on `user_credentials`, `sessions`,
 `auth_events` or `schema_migrations`; only the server's own connection
@@ -77,6 +81,9 @@ There is no Leads module or sales pipeline (project rule 9).
 | `POST /api/auth/password` | signed in | Change password |
 | `GET/POST/DELETE /api/admin/users` | owner, admin | List, create (returns a one-time temporary password), disable |
 | `GET /api/admin/integrations` | owner, admin | Each provider marked connected / disconnected / simulated (demo only) |
+| `GET /api/content` | anyone | Published website content |
+| `GET/POST/PATCH/DELETE /api/admin/content` | owner, admin (`content.manage`) | Menu, packages and prices, add-ons, FAQs, announcements: list, create (unpublished), edit, publish/unpublish. Only announcements can be deleted |
+| `GET/PATCH /api/admin/settings` | owner, admin (`settings.manage`) | Contact details, hours, cities, deposit, operating status |
 | `POST /api/demo/reset` | owner, admin — **demo only** | Restore the demo data; 404 in live |
 
 Every non-GET request must carry an `Origin` listed in `APP_ORIGINS`.

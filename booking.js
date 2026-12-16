@@ -99,6 +99,25 @@ var TC_UTM = (function () {
 
   var root, embed, stateEl, started = false, mounted = false, timer = null, lastPrefill = {};
 
+  /* Booking status from the database. Unknown status (database not
+     reachable) keeps the calendar: Calendly shows its own open dates. */
+  var settled = false, wanted = false;
+  function accepting() {
+    var s = window.TC_BUSINESS && window.TC_BUSINESS.status;
+    return !s || (s.state !== 'paused' && s.state !== 'closed');
+  }
+  function onContent() {
+    settled = true;
+    if (!root || root.getAttribute('data-state') === 'scheduled') return;
+    if (!accepting()) {
+      clearTimeout(timer);
+      embed.innerHTML = '';
+      started = false; mounted = false;
+      setState('idle');
+    } else if (wanted && !started) mount();
+  }
+  document.addEventListener('tc:content', onContent);
+
   function setState(name) {
     if (!root) return;
     root.setAttribute('data-state', name);   // idle | loading | slow | ready | error | scheduled
@@ -145,6 +164,10 @@ var TC_UTM = (function () {
      answers (after the visitor edits their plan) it rebuilds the embed. */
   function mount(prefill) {
     if (!root) return;
+    wanted = true;
+    // Wait for the published status, so a paused calendar never flashes up
+    if (!settled) return;
+    if (!accepting()) return;
     if (prefill) lastPrefill = prefill;
     if (started) {
       if (!prefill || !window.Calendly) return;
@@ -162,6 +185,7 @@ var TC_UTM = (function () {
     }, TC_BOOKING.LOAD_TIMEOUT_MS);
 
     loadCalendly().then(function () {
+      if (!accepting()) return;        // paused while the script was loading
       // Calendly's documented embed options: match the site's terracotta
       window.Calendly.initInlineWidget({
         url: url + (url.indexOf('?') > -1 ? '&' : '?') + 'hide_gdpr_banner=1&primary_color=b4472d',
@@ -225,6 +249,7 @@ var TC_UTM = (function () {
   document.addEventListener('DOMContentLoaded', function () {
     root    = document.querySelector('[data-booking]');
     if (!root) return;
+    settled = !window.TCContent;         // content.js answers with `tc:content`
     embed   = root.querySelector('[data-booking-embed]');
     stateEl = root.querySelector('[data-booking-state]');
     setState('idle');

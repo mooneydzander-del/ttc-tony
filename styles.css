@@ -320,7 +320,7 @@ section[id] { scroll-margin-top: calc(var(--nav-h) + 8px); }
 
 .hero-inner {
   width: 100%; max-width: var(--container-wide); margin: 0 auto;
-  padding: calc(var(--nav-h) + var(--space-8)) var(--gutter) clamp(var(--space-7), 9vh, var(--space-9));
+  padding: calc(var(--nav-h) + var(--notice-h, 0px) + var(--space-8)) var(--gutter) clamp(var(--space-7), 9vh, var(--space-9));
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-7);
 }
 .hero-copy { max-width: 760px; }
@@ -379,7 +379,7 @@ section[id] { scroll-margin-top: calc(var(--nav-h) + 8px); }
   .hero-scrim {
     background: linear-gradient(0deg, rgba(23,21,17,.96) 0%, rgba(23,21,17,.8) 50%, rgba(23,21,17,.3) 100%);
   }
-  .hero-inner { padding-top: calc(var(--nav-h) + var(--space-7)); }
+  .hero-inner { padding-top: calc(var(--nav-h) + var(--notice-h, 0px) + var(--space-7)); }
   .hero-eyebrow .eb-sep { display: none; }
   .hero-eyebrow .eb-places { display: block; margin-top: 6px; }
   .hero-actions .btn { flex: 1 1 100%; }
@@ -946,7 +946,7 @@ section[id] { scroll-margin-top: calc(var(--nav-h) + 8px); }
 .menu-hero {
   background: var(--night);
   color: var(--cream);
-  padding: calc(var(--nav-h) + clamp(56px, 9vw, 120px)) 0 clamp(56px, 8vw, 104px);
+  padding: calc(var(--nav-h) + var(--notice-h, 0px) + clamp(56px, 9vw, 120px)) 0 clamp(56px, 8vw, 104px);
   position: relative;
   overflow: hidden;
 }
@@ -1271,7 +1271,7 @@ section[id] { scroll-margin-top: calc(var(--nav-h) + 8px); }
 @media (max-width: 960px) {
   .ev-hero-inner { grid-template-columns: 1fr; }
   .ev-hero-media { aspect-ratio: 16 / 10; order: -1; }
-  .ev-hero { padding-top: calc(var(--nav-h) + 24px); }
+  .ev-hero { padding-top: calc(var(--nav-h) + var(--notice-h, 0px) + 24px); }
 }
 
 /* Benefits */
@@ -1599,3 +1599,72 @@ section[id] { scroll-margin-top: calc(var(--nav-h) + 8px); }
   .footer-grid { grid-template-columns: 1fr 1fr; column-gap: 20px; }
   .footer-grid > div.footer-col { grid-column: 1 / -1; }
 }
+
+/* ============================================================
+   SECTION 09 — NOTICES (notices.js)
+   Announcement strip under the nav, booking status, hours.
+   ============================================================ */
+.notice-bar {
+  position: absolute; left: 0; right: 0; top: 100%;
+  background: rgba(16, 14, 11, 0.94); color: var(--cream);
+  border-block: 1px solid var(--rule-dark);
+  transition: opacity var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out), visibility 0s;
+}
+.notice-inner {
+  max-width: var(--container-wide); margin: 0 auto;
+  padding: 10px var(--gutter);
+  display: flex; align-items: center; gap: var(--space-4);
+}
+.notice-text { flex: 1; margin: 0; font-size: 0.94rem; line-height: 1.5; }
+.notice-label {
+  display: inline-block; margin-right: 14px;
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold);
+}
+.notice-text strong { font-weight: 600; }
+.notice-message { color: var(--cream-muted); }
+.notice-cta { color: var(--gold); font-weight: 600; text-underline-offset: 4px; white-space: nowrap; margin-left: 4px; }
+.notice-next, .notice-close {
+  flex: none; background: none; border: 0; cursor: pointer; color: var(--cream-muted);
+  min-height: 44px; min-width: 44px; font-size: 0.85rem; margin-block: -6px;
+}
+.notice-close { font-size: 1.5rem; line-height: 1; margin-right: -12px; }
+.notice-next:hover, .notice-close:hover { color: var(--cream); }
+/* It belongs to the top of the page: steps aside while reading or navigating */
+.site-header.is-scrolled .notice-bar, .site-header.menu-open .notice-bar {
+  opacity: 0; visibility: hidden; transform: translateY(-8px);
+  transition: opacity var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out), visibility 0s linear var(--dur-fast);
+}
+@media (max-width: 640px) {
+  .notice-inner { gap: var(--space-2); align-items: flex-start; }
+  .notice-label { display: block; margin: 0 0 2px; }
+  .notice-text { font-size: 0.88rem; }
+}
+
+.book-notice {
+  max-width: 760px; margin: 0 0 clamp(28px, 4vw, 44px);
+  padding: 4px 0 4px 24px; border-left: 2px solid var(--gold);
+}
+.book-notice[hidden] { display: none; }
+.book-notice-title { font-family: var(--font-display); font-size: var(--fs-lg); line-height: var(--lh-snug); color: var(--cream); margin-bottom: 8px; }
+.book-notice-body { color: #e1d5c1; margin: 0 0 8px; max-width: 60ch; }
+.book-notice .btn { margin-top: 12px; }
+/* No reservations right now: no calendar, and no copy about paying for a date */
+.book[data-booking-status="stopped"] .book-head .section-title,
+.book[data-booking-status="stopped"] .book-lede,
+.book[data-booking-status="stopped"] .booking,
+.book[data-booking-status="stopped"] .book-next,
+.book[data-booking-status="stopped"] .book-ask { display: none; }
+.book[data-booking-status="stopped"] .book-head { margin-bottom: var(--space-4); }
+.book[data-booking-status="stopped"] .book-grid { grid-template-columns: minmax(0, 760px); }
+.book[data-booking-status="stopped"] .book-side { position: static; }
+.book[data-booking-status="stopped"] .book-notice-title { font-size: var(--fs-h2); line-height: 1.1; }
+
+.hours[hidden], [data-hours-item][hidden] { display: none; }
+.hours-list { margin: 0; }
+.hours-list > div { display: flex; gap: 16px; }
+.hours-list dt { min-width: 7.5em; }
+.hours-list dd { margin: 0; }
+.footer .hours { margin-top: 20px; }
+.footer .hours-title { font: 600 0.78rem/1.4 var(--font-body); letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin-bottom: 10px; }
+.cp-details .hours-title { font: 400 1.35rem/1.25 var(--font-display); margin-bottom: 8px; }
+.menu-empty { max-width: 52ch; font-size: var(--fs-md); color: var(--color-text-muted); }

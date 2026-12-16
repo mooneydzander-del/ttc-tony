@@ -69,6 +69,58 @@ export type Database = {
         }
         Relationships: []
       }
+      announcements: {
+        Row: {
+          created_at: string
+          cta_label_en: string | null
+          cta_label_es: string | null
+          cta_url: string | null
+          ends_at: string | null
+          id: string
+          message_en: string | null
+          message_es: string | null
+          starts_at: string | null
+          status: string
+          title_en: string | null
+          title_es: string | null
+          type: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          cta_label_en?: string | null
+          cta_label_es?: string | null
+          cta_url?: string | null
+          ends_at?: string | null
+          id?: string
+          message_en?: string | null
+          message_es?: string | null
+          starts_at?: string | null
+          status?: string
+          title_en?: string | null
+          title_es?: string | null
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          cta_label_en?: string | null
+          cta_label_es?: string | null
+          cta_url?: string | null
+          ends_at?: string | null
+          id?: string
+          message_en?: string | null
+          message_es?: string | null
+          starts_at?: string | null
+          status?: string
+          title_en?: string | null
+          title_es?: string | null
+          type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       audit_records: {
         Row: {
           action: string
@@ -379,50 +431,71 @@ export type Database = {
       }
       business_settings: {
         Row: {
+          business_hours: Json | null
           business_name: string
           created_at: string
           currency: string
           default_language: string
           deposit_cents: number
+          facebook_url: string | null
           hold_duration_minutes: number | null
           id: boolean
+          instagram_url: string | null
           max_events_per_day: number
+          operating_status: string
           public_email: string | null
           public_phone: string | null
           service_area: string[]
+          status_message_en: string | null
+          status_message_es: string | null
+          status_resumes_on: string | null
           timezone: string
           truck_count: number
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          business_hours?: Json | null
           business_name?: string
           created_at?: string
           currency?: string
           default_language?: string
           deposit_cents?: number
+          facebook_url?: string | null
           hold_duration_minutes?: number | null
           id?: boolean
+          instagram_url?: string | null
           max_events_per_day?: number
+          operating_status?: string
           public_email?: string | null
           public_phone?: string | null
           service_area?: string[]
+          status_message_en?: string | null
+          status_message_es?: string | null
+          status_resumes_on?: string | null
           timezone?: string
           truck_count?: number
           updated_at?: string
         }
         Update: {
+          business_hours?: Json | null
           business_name?: string
           created_at?: string
           currency?: string
           default_language?: string
           deposit_cents?: number
+          facebook_url?: string | null
           hold_duration_minutes?: number | null
           id?: boolean
+          instagram_url?: string | null
           max_events_per_day?: number
+          operating_status?: string
           public_email?: string | null
           public_phone?: string | null
           service_area?: string[]
+          status_message_en?: string | null
+          status_message_es?: string | null
+          status_resumes_on?: string | null
           timezone?: string
           truck_count?: number
           updated_at?: string
@@ -610,6 +683,58 @@ export type Database = {
         }
         Relationships: []
       }
+      faq_items: {
+        Row: {
+          answer_en: string
+          answer_es: string
+          category: string
+          created_at: string
+          event_slug: string | null
+          home_order: number | null
+          id: string
+          is_published: boolean
+          question_en: string
+          question_es: string
+          show_chat: boolean
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer_en: string
+          answer_es: string
+          category: string
+          created_at?: string
+          event_slug?: string | null
+          home_order?: number | null
+          id?: string
+          is_published?: boolean
+          question_en: string
+          question_es: string
+          show_chat?: boolean
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          answer_en?: string
+          answer_es?: string
+          category?: string
+          created_at?: string
+          event_slug?: string | null
+          home_order?: number | null
+          id?: string
+          is_published?: boolean
+          question_en?: string
+          question_es?: string
+          show_chat?: boolean
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       integration_settings: {
         Row: {
           config: NonNullable<Json>
@@ -693,6 +818,8 @@ export type Database = {
           description_es: string | null
           dietary_labels: string[]
           id: string
+          image_alt_en: string | null
+          image_alt_es: string | null
           image_base: string | null
           ingredients_en: string | null
           ingredients_es: string | null
@@ -712,6 +839,8 @@ export type Database = {
           description_es?: string | null
           dietary_labels?: string[]
           id?: string
+          image_alt_en?: string | null
+          image_alt_es?: string | null
           image_base?: string | null
           ingredients_en?: string | null
           ingredients_es?: string | null
@@ -730,6 +859,8 @@ export type Database = {
           description_es?: string | null
           dietary_labels?: string[]
           id?: string
+          image_alt_en?: string | null
+          image_alt_es?: string | null
           image_base?: string | null
           ingredients_en?: string | null
           ingredients_es?: string | null
@@ -904,28 +1035,37 @@ export type Database = {
       }
       package_inclusions: {
         Row: {
+          body_en: string | null
+          body_es: string | null
           created_at: string
           id: string
           label_en: string
           label_es: string
           package_id: string
+          slug: string | null
           sort_order: number
         }
         ComputedFields: never
         Insert: {
+          body_en?: string | null
+          body_es?: string | null
           created_at?: string
           id?: string
           label_en: string
           label_es: string
           package_id: string
+          slug?: string | null
           sort_order?: number
         }
         Update: {
+          body_en?: string | null
+          body_es?: string | null
           created_at?: string
           id?: string
           label_en?: string
           label_es?: string
           package_id?: string
+          slug?: string | null
           sort_order?: number
         }
         Relationships: [

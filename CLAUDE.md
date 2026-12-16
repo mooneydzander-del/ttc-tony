@@ -50,7 +50,7 @@ rebuilt in a **30-section development project**. Progress lives in
 
 ## Current architecture
 
-- Static site, no build step, deployed by Vercel from `main`
+- Static site plus one API function, no build step on Vercel, deployed from `main`
   (production: https://ttc-tony.vercel.app). Other branches get protected
   Vercel preview URLs.
 - `index.html` (homepage), plus generated pages `menu.html`, `packages.html`,
@@ -70,6 +70,14 @@ rebuilt in a **30-section development project**. Progress lives in
   hands off; they are not in the page markup. Its system prompt describes the
   site's buttons — update it when visible labels it mentions change. Its CORS
   allow-list must include every site domain.
+- **Website content comes from the database (Section 09).** `content.js`
+  fetches `/api/content`; `data/menu.js`, `packages.js`, `faq.js` and
+  `business.js` are the verified starting content and the fallback. The records
+  described below are that fallback shape. Renderers re-render on
+  `tc:content`; `notices.js` shows announcements, booking status and hours.
+  Escape database text (`TCContent.rich` / `textContent`). Prices, deposit and
+  cities in copy use tokens (`{deposit}`) or `<data value="deposit">`, never
+  fixed text. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **Menu data lives only in `data/menu.js`** (`window.TC_MENU`, JSDoc-typed,
   shaped like future database records). `menu-render.js` renders the homepage
   reel + tabs and the /menu page from it; never hand-write dishes in HTML.
@@ -103,11 +111,11 @@ rebuilt in a **30-section development project**. Progress lives in
   `server/db/database.types.ts`. Server code in `server/` (TypeScript run
   directly by Node, `.ts` imports), endpoints in `api/`. Without
   `DATABASE_URL` the tools use local PGlite (`.local/pgdata`). The
-  connection string is a secret and is not set anywhere yet. `api/`,
-  `server/`, `supabase/`, `tests/` and `package*.json` are excluded from
-  deploys until an API section adds a build step (see ARCHITECTURE.md).
-  The site's `data/*.js` files stay the catalog source;
-  `npm run db:seed-catalog` syncs them into the database.
+  connection string is a secret and is not set anywhere yet. Only the
+  generated bundle `api/index.mjs` is deployed: after changing `server/` or
+  `api/*.ts`, run `npm run build:api` and commit it. Never edit it by hand.
+  `npm run dev` runs the site + API on the local demo database.
+  `npm run db:seed-catalog` is a first load and never overwrites.
 - **Auth + environments (Section 08)** — [docs/AUTH.md](docs/AUTH.md).
   Roles owner/admin/staff/customer; own scrypt passwords + hashed session
   tokens; per-request RLS as role `app_user` via `withPrincipal`. Two

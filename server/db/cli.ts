@@ -8,12 +8,12 @@
  *   npm run db:migrate                      apply pending migrations
  *   npm run db:status                       applied / pending / changed
  *   npm run db:init-env                     stamp the database with APP_ENV (once, permanent)
- *   npm run db:seed-catalog                 sync menu + packages from data/*.js
+ *   npm run db:seed-catalog                 first content load from data/*.js (never overwrites)
  *   npm run demo:provision                  DEMO ONLY: all demo data + accounts with new passwords
  *   npm run demo:reset                      DEMO ONLY: rebuild demo records, keep accounts
  *   npm run users:create -- --role owner --email you@example.com --name "Full Name"
  *                                           create an account; prints a temporary password once
- *   node server/db/cli.ts catalog-sql       print the catalog sync as SQL
+ *   node server/db/cli.ts catalog-sql       print the first content load as SQL
  *   node server/db/cli.ts demo-sql [--accounts [--first-load]]   print the demo data as SQL (hosted demo;
  *                                       --first-load = insert-only, for an empty database)
  *
@@ -104,7 +104,7 @@ try {
   } else if (command === 'seed-catalog') {
     await requireStamp();
     const n = await seedCatalog(db);
-    console.log(`Catalog synced: ${n.categories} categories, ${n.items} menu items, ${n.packages} packages, ${n.inclusions} inclusions.`);
+    console.log(`Content loaded (existing records kept): ${n.categories} categories, ${n.items} menu items, ${n.packages} packages, ${n.faqs} FAQs.`);
   } else if (command === 'demo:provision') {
     if (env !== 'demo') throw new Error('Refusing: demo:provision only runs with APP_ENV=demo.');
     await requireStamp();

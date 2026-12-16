@@ -26,8 +26,8 @@ export type Update<T extends TableName> = AppTables[T]['Update'];
 export type IdTable = { [K in TableName]: Row<K> extends { id: string } ? K : never }[TableName];
 
 export const TABLES: readonly TableName[] = [
-  'add_ons', 'audit_records', 'automation_events', 'availability_blocks', 'bookings', 'business_settings',
-  'contracts', 'customer_requests', 'customers', 'integration_settings', 'menu_categories', 'menu_items',
+  'add_ons', 'announcements', 'audit_records', 'automation_events', 'availability_blocks', 'bookings', 'business_settings',
+  'contracts', 'customer_requests', 'customers', 'faq_items', 'integration_settings', 'menu_categories', 'menu_items',
   'messages', 'notifications', 'package_inclusions', 'packages', 'payments', 'pricing_rules', 'quote_lines',
   'quotes', 'reservation_holds', 'resource_allocations', 'roles', 'schema_migrations', 'staff_members',
   'trucks', 'users',

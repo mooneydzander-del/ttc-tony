@@ -197,8 +197,10 @@
   }
 
   /* ── Menu tabs (WAI-ARIA tabs pattern) ────────────────── */
-  var tabs = Array.prototype.slice.call(document.querySelectorAll('.menu-tabs [role="tab"]'));
+  /* Delegated: the tabs are rebuilt when the published menu changes */
+  function allTabs() { return Array.prototype.slice.call(document.querySelectorAll('.menu-tabs [role="tab"]')); }
   function selectTab(tab, focus) {
+    var tabs = allTabs();
     tabs.forEach(function (t) {
       var on = t === tab;
       t.setAttribute('aria-selected', String(on));
@@ -209,10 +211,12 @@
     if (tab.scrollIntoView && !isDesktop.matches) tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     track('menu_category_view', { category: tab.id.replace('tab-', '') });
   }
-  tabs.forEach(function (tab, i) {
-    tab.addEventListener('click', function () { selectTab(tab, false); });
-    tab.addEventListener('keydown', function (e) {
-      var next = null;
+  document.querySelectorAll('[data-menu-tabs]').forEach(function (rootEl) {
+    function tabOf(e) { return e.target.closest('[role="tab"]'); }
+    rootEl.addEventListener('click', function (e) { if (tabOf(e)) selectTab(tabOf(e), false); });
+    rootEl.addEventListener('keydown', function (e) {
+      if (!tabOf(e)) return;
+      var tabs = allTabs(), i = tabs.indexOf(tabOf(e)), next = null;
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = tabs[(i + 1) % tabs.length];
       if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = tabs[(i - 1 + tabs.length) % tabs.length];
       if (e.key === 'Home') next = tabs[0];
@@ -280,14 +284,16 @@
   }
 
   /* ── Click tracking (calls, texts, emails) ────────────── */
-  document.querySelectorAll('[data-track]').forEach(function (el) {
-    el.addEventListener('click', function () {
-      track(el.dataset.track, { location: el.dataset.trackLocation || 'unknown' });
-    });
+  /* Delegated, so cards and questions rendered later are counted too */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('[data-track]');
+    if (el) track(el.dataset.track, { location: el.dataset.trackLocation || 'unknown' });
   });
-  document.querySelectorAll('.faq-list details').forEach(function (d, i) {
-    d.addEventListener('toggle', function () { if (d.open) track('faq_open', { question: i + 1 }); });
-  });
+  document.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (!d.open || !d.matches || !d.matches('.faq-list details')) return;
+    track('faq_open', { question: Array.prototype.indexOf.call(document.querySelectorAll('.faq-list details'), d) + 1 });
+  }, true);
 
   /* ── Verified reviews ─────────────────────────────────── */
   if (TC_REVIEWS.length) {

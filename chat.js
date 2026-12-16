@@ -35,6 +35,19 @@
     };
   })();
 
+  /* Public contact details set by TC Tacos in the database replace the
+     built-in ones. The gate above still applies to the page's links. */
+  function applyContact() {
+    var b = window.TC_BUSINESS || {};
+    if (b.phone) {
+      var n = b.phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+      CONTACT.display = n.length === 10 ? '(' + n.slice(0, 3) + ') ' + n.slice(3, 6) + '-' + n.slice(6) : b.phone;
+      CONTACT.tel = 'tel:+' + (n.length === 10 ? '1' : '') + n;
+      CONTACT.sms = 'sms:+' + (n.length === 10 ? '1' : '') + n;
+    }
+    if (b.email) CONTACT.email = b.email;
+  }
+
   var T = {
     en: {
       launcher: 'Chat with us',
@@ -304,5 +317,9 @@
   input.addEventListener('input', autosize);
 
   document.addEventListener('tc:lang', renderStatic);
+  document.addEventListener('tc:content', function (e) {
+    if (e.detail.changed.business) { applyContact(); if (state.unlocked) renderStatic(); }
+  });
+  applyContact();
   renderStatic();
 })();

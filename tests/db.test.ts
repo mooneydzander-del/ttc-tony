@@ -92,7 +92,7 @@ test('connectivity: database answers and uses the business timezone', async () =
 test('schema: every app table has row level security enabled', async () => {
   const rows = await db.query<{ relname: string; relrowsecurity: boolean }>(
     `select relname, relrowsecurity from pg_class where relnamespace = 'app'::regnamespace and relkind = 'r'`);
-  assert.equal(rows.length, 31);
+  assert.equal(rows.length, 33);
   assert.deepEqual(rows.filter((r) => !r.relrowsecurity), []);
 });
 

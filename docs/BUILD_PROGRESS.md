@@ -43,7 +43,8 @@ https://ttc-tony.vercel.app at the time). Already in place:
 | 06 | Visual quality + mobile experience audit | Complete — live 2026-12-11 | `section-06` → `main` (`ed564b9`) |
 | 07 | Central database + backend foundation | Complete — live 2026-12-11 | `section-07` → `main` (`0288745`) |
 | 08 | Authentication, authorization + environment isolation | Complete — live 2026-12-15 | `section-08` → `main` (`b9089e4`) |
-| 09 | — | Not started — awaiting the owner's prompt | — |
+| 09 | Dynamic website content + business catalog | Built and tested on demo — awaiting approval for live | `section-09` |
+| 10 | — | Not started — awaiting the owner's prompt | — |
 
 ## Section 01 — Visual foundation, navigation, hero
 
@@ -713,3 +714,58 @@ Details: [AUTH.md](AUTH.md).
   `DATABASE_URL` and `APP_ORIGINS` are not set in Vercel.
 - No sign-in screens yet; they arrive with the Manager app and the customer
   booking sections.
+
+## Section 09 — Dynamic website content and business catalog
+
+Branch `section-09` from `main` (`8d78dec`); recovery tag
+`checkpoint/pre-section-09`. How it works: ARCHITECTURE.md "Website content".
+
+### Done
+- Migration 0009 `public_content` (additive): see DATABASE.md. Reuses the
+  existing settings and catalog tables; new tables only for FAQs and
+  announcements.
+- `GET /api/content`, `/api/admin/content`, `/api/admin/settings` and the
+  services behind them (`server/content/`). No dashboard.
+- Website reads menu, photos, packages, prices, add-ons, contact, cities,
+  hours, FAQs, announcements and status from the database, in English and
+  Spanish, with a fallback. Design unchanged; new parts are the announcement
+  strip, the booking status notice and the hours block (hidden until hours
+  are confirmed).
+- The API deploys as one generated file, `api/index.mjs`.
+- `db:seed-catalog` became insert-only, because the database is now the
+  authority.
+
+### Tests (2026-12-15)
+- `npm test` 71/71 (18 new), `npm run typecheck` clean, `node --check` on
+  every script, page/link/translation checks pass. The project has no linter.
+- Browser, against the local demo database through the real admin API: 12
+  pages × EN/ES × 375/768/1366 px (72 views) with a changed price, changed
+  deposit, hidden dish, hours, announcement and paused bookings; then 48 views
+  with normal content. No overflow, stale price, unfilled token or console
+  error. An announcement left an open page when it expired.
+- No API at all: site renders from the fallback, prices labelled as recent.
+- Mobile Lighthouse (local) on / and /packages: 99 / 100 / 100 / 100, CLS 0.
+- `vercel build` (CLI 48): one function, no server source in static output.
+- Hosted demo: 0009 applied; content fingerprints equal a local build;
+  65 policies (55 + 10); security advisor unchanged. Visitor test with
+  temporary `zz-test-` records, rolled back: only the live announcement and
+  active package visible, 0 writable tables, nothing left behind.
+- Found and fixed while testing: long strip covering the mobile headline;
+  rewrite adding a space to the path; database city and package names not
+  escaped on event pages.
+
+### Open items
+- **Live needs approval:** migration 0009, then the content load, after a new
+  snapshot of the live rows.
+- **Vercel settings** `APP_ENV`, `DATABASE_URL`, `APP_ORIGINS` are not set
+  (the owner enters them). Set them and update live before merging; until then
+  the site would run on its fallback and label prices as recent.
+- The n8n chat prompt still has fixed prices and does not know the operating
+  status.
+- Existing issue, also on production: opening `/#book` from another page can
+  stay at the top of the homepage instead of scrolling to the booking section
+  (seen in the test browser). Not changed here.
+- The database connection is encrypted but does not verify the server
+  certificate (`rejectUnauthorized: false`, Section 07). Pin the Supabase CA
+  before customer data goes through it.
+- TC Tacos to confirm: business hours, public email and phone.

@@ -2,8 +2,9 @@
 
 One PostgreSQL database is shared by the public website and the future TC
 Tacos Manager app. Section 07 built its foundation: the schema, migrations,
-typed access helpers and tests. No booking, dashboard or automation feature
-reads from or writes to it yet.
+typed access helpers and tests. Since Section 09 the website reads its
+business content from it. No booking, dashboard or automation feature uses it
+yet.
 
 | | |
 |---|---|
@@ -23,9 +24,9 @@ npm install                 # once
 npm run db:migrate          # apply pending migrations
 npm run db:status           # applied / pending / changed per migration
 npm run db:init-env         # stamp the database as APP_ENV (demo|live), once
-npm run db:seed-catalog     # sync menu + packages from data/menu.js and data/packages.js
+npm run db:seed-catalog     # first content load from data/*.js (never overwrites)
 npm run demo:provision      # demo only: fictional data + demo accounts (see AUTH.md)
-npm test                    # 53 tests on fresh in-memory databases
+npm test                    # all tests on fresh in-memory databases
 npm run typecheck           # TypeScript (types only, no build output)
 ```
 
@@ -50,6 +51,7 @@ Versioned SQL files in `supabase/migrations/`, named
 | 20261211000600 | function_search_path | pins `search_path` on helper functions (Supabase security advisor) |
 | 20261211000700 | auth_rls | roles admin/customer (manager retired, not deleted), customer accounts, credentials, sessions, auth events, `app_user` role with explicit grants, claim helpers, RLS policies, `staff_assignments` view. Additive only |
 | 20261211000800 | environment | `app.environment` stamp, payment + integration environment guards. Additive only |
+| 20261215000900 | public_content | hours, social links and operating status on `business_settings`; photo alt text; inclusion slug + body; `faq_items`, `announcements`; audit on content tables; role `site_visitor` with column grants and published-only policies. Additive only |
 
 Rules:
 
@@ -74,12 +76,13 @@ Rules:
   only with the owner's approval, and is checked against the pre-0007 data
   snapshot in `.local/`. Supabase's free plan keeps no automatic backups:
   take a snapshot before every live migration.
-- Hosted state (2026-12-15): `tc-tacos-demo` has migrations 0001–0008,
-  stamp `demo`, catalog and demo data. `tc-tacos` (live) has 0001–0008
+- Hosted state (2026-12-15): `tc-tacos-demo` has migrations 0001–0009,
+  stamp `demo`, website content and demo data. `tc-tacos` (live) has 0001–0008
   (applied 2026-12-15 with the owner's approval), stamp `live`, catalog
-  only: no users, customers, bookings or payments.
+  only: no users, customers, bookings or payments. **0009 and the content
+  load are not on live yet; they need the owner's approval.**
 
-## Tables (31)
+## Tables (33)
 
 Columns `created_at` / `updated_at` exist wherever rows change. A trigger
 maintains `updated_at`.
@@ -102,13 +105,18 @@ maintains `updated_at`.
 - **business_settings**: exactly one row (`id = true`). Holds timezone (fixed),
   currency USD, service area, truck count 3, max events per day 3, and
   deposit 20000 cents. `hold_duration_minutes`, `public_email` and
-  `public_phone` stay **null** until TC Tacos confirms them.
+  `public_phone` stay **null** until TC Tacos confirms them, and so does
+  `business_hours` (`[{"day":0-6,"opens":"HH:MM","closes":"HH:MM"}]`, 0 =
+  Sunday; a missing day is closed). `operating_status` is general, never about
+  one date.
+- **announcements**: bilingual, draft/published, optional start and end.
+  Publishing needs all four texts. The schedule is enforced by RLS.
 - **integration_settings**: one row per external integration, all
   `disabled`. `mode` is `disabled` / `simulated` / `live`. `secret_env_var`
   stores only the *name* of an environment variable (format-checked so a
   key-looking value is rejected), never a secret.
 
-### Catalog (website source of truth stays `data/*.js`)
+### Catalog (source of the website's content)
 - **menu_categories**, **menu_items**: bilingual names, descriptions and
   verified ingredients. `dietary_labels` is empty (nothing verified).
 - **packages**: `starting_price_cents` 100000 / 200000 / 300000.
@@ -118,14 +126,16 @@ maintains `updated_at`.
 - **add_ons**: `pricing_unit` is flat / per_guest / per_hour / quoted, where
   quoted means no price. `is_approved` defaults to false, matching the site.
   Empty for now.
+- **faq_items**: bilingual questions and answers, category, optional event
+  page and homepage position.
 - **pricing_rules**: future quote rules (base, per guest, travel fee,
   minimum, discount, surcharge, deposit). Exactly one of `amount_cents` or
   `percent_bps`, optional guest and date ranges, and `is_active` defaults
   to false. Empty: no pricing rules are verified.
 
-`npm run db:seed-catalog` copies `data/menu.js` and `data/packages.js` into
-these tables (upsert by slug), so the site files remain the single place to
-edit until the Manager takes over catalog editing.
+`npm run db:seed-catalog` loads the verified starting content from
+`data/*.js` into a new database. It inserts what is missing and fills empty
+fields only, so running it again never undoes an edit.
 
 ### Customers and requests
 - **customers**: must have an email or a phone. Email is unique,
@@ -202,6 +212,8 @@ edit until the Manager takes over catalog editing.
 - Section 08 adds policies for the restricted role `app_user` only. The
   server switches into it per request with the signed-in user's claims; see
   [AUTH.md](AUTH.md) for the role matrix and the demo/live separation.
+- Section 09 adds the role `site_visitor` for anonymous website reads: SELECT
+  on named public columns of 8 tables, published rows only, no writes.
 - Only server code connects, using the database connection string from a
   server environment variable.
 - Helper functions have a pinned `search_path`. The audit trigger is

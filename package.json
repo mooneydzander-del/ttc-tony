@@ -5,6 +5,8 @@
   "description": "TC Tacos Catering website + shared backend",
   "scripts": {
     "build:pages": "node scripts/build-pages.js",
+    "build:api": "node scripts/build-api.mjs",
+    "dev": "node server/dev.ts",
     "db:migrate": "node server/db/cli.ts migrate",
     "db:status": "node server/db/cli.ts status",
     "db:seed-catalog": "node server/db/cli.ts seed-catalog",
@@ -22,6 +24,7 @@
     "@electric-sql/pglite": "^0.6.3",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
     "typescript": "^7.0.2"
   }
 }

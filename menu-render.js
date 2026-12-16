@@ -7,7 +7,9 @@
      [data-menu-page]   the full /menu page (filters + food cards)
    Text nodes carry data-menu="<kind>:<id>:<field>" so a language
    switch updates them in place (event listeners stay intact).
-   Must load after data/menu.js and before main.js.
+   When the database brings different content (`tc:content`), the
+   views are rebuilt from window.TC_MENU.
+   Must load after data/menu.js + content.js and before main.js.
    ============================================================ */
 (function () {
   'use strict';
@@ -15,14 +17,19 @@
   if (!MENU) return;
 
   var UI = {
-    en: { all: 'All', available: 'Available for catering', request: 'Request for your event', ingredients: 'Main ingredients:', filterLabel: 'Filter the menu by category', dishes: function (n) { return n + (n === 1 ? ' dish' : ' dishes'); } },
-    es: { all: 'Todo', available: 'Disponible para catering', request: 'Pídelo para tu evento', ingredients: 'Ingredientes principales:', filterLabel: 'Filtrar el menú por categoría', dishes: function (n) { return n + (n === 1 ? ' platillo' : ' platillos'); } }
+    en: { all: 'All', empty: 'The menu is being updated. Ask us in the chat what we can cook for your event.', available: 'Available for catering', request: 'Request for your event', ingredients: 'Main ingredients:', filterLabel: 'Filter the menu by category', dishes: function (n) { return n + (n === 1 ? ' dish' : ' dishes'); } },
+    es: { all: 'Todo', empty: 'Estamos actualizando el menú. Pregúntanos en el chat qué podemos cocinar para tu evento.', available: 'Disponible para catering', request: 'Pídelo para tu evento', ingredients: 'Ingredientes principales:', filterLabel: 'Filtrar el menú por categoría', dishes: function (n) { return n + (n === 1 ? ' platillo' : ' platillos'); } }
   };
   function lang() { return document.documentElement.lang === 'es' ? 'es' : 'en'; }
   function tx(obj) { return obj ? (obj[lang()] || obj.en) : ''; }
   function ui(key) { return UI[lang()][key]; }
-  var catById = {};
-  MENU.categories.forEach(function (c) { catById[c.id] = c; });
+  var catById = {}, cats = [];                                // categories that have something to show
+  function index() {
+    catById = {};
+    MENU.categories.forEach(function (c) { catById[c.id] = c; });
+    cats = MENU.categories.filter(function (c) { return itemsIn(c.id).length; });
+  }
+  index();
   function itemsIn(catId) { return MENU.items.filter(function (i) { return i.category === catId; }); }
 
   function el(tag, cls, text) {
@@ -33,6 +40,7 @@
   }
   function bind(node, kind, id, field) { node.setAttribute('data-menu', kind + ':' + id + ':' + field); return node; }
   function picture(item, sizes, eager) {
+    if (!item.image) return document.createDocumentFragment();   // no photo yet
     var img = document.createElement('img');
     img.src = item.image.base + '-360.webp';
     img.srcset = item.image.base + '-360.webp 360w, ' + item.image.base + '.webp 720w';
@@ -56,9 +64,11 @@
     card.id = 'dish-' + item.id;
     card.setAttribute('data-category', item.category);
 
-    var fig = el('figure', 'food-card-media');
-    fig.appendChild(picture(item, '(min-width: 1100px) 340px, (min-width: 640px) 45vw, 92vw'));
-    card.appendChild(fig);
+    if (item.image) {
+      var fig = el('figure', 'food-card-media');
+      fig.appendChild(picture(item, '(min-width: 1100px) 340px, (min-width: 640px) 45vw, 92vw'));
+      card.appendChild(fig);
+    }
 
     var body = el('div', 'food-card-body');
     body.appendChild(bind(el('p', 'food-card-cat', tx(catById[item.category].name)), 'cat', item.category, 'name'));
@@ -102,9 +112,11 @@
 
   /* ── Homepage: dish reel ────────────────────────────── */
   var reel = document.querySelector('[data-menu-reel]');
-  if (reel) {
+  function renderReel() {
+    if (!reel) return;
+    reel.innerHTML = '';
     [false, true].forEach(function (copy) {                   // doubled for a seamless loop
-      MENU.items.forEach(function (item) {
+      MENU.items.filter(function (i) { return i.image; }).forEach(function (item) {
         var li = el('li', 'reel-item');
         if (copy) li.setAttribute('aria-hidden', 'true');
         var fig = el('figure');
@@ -123,12 +135,15 @@
 
   /* ── Homepage: tabbed preview (markup matches main.js tabs) ── */
   var tabsRoot = document.querySelector('[data-menu-tabs]');
-  if (tabsRoot) {
+  function renderTabs() {
+    if (!tabsRoot) return;
+    tabsRoot.innerHTML = '';
+    if (!cats.length) { tabsRoot.appendChild(bind(el('p', 'menu-empty', ui('empty')), 'ui', '-', 'empty')); return; }
     var tablist = el('div', 'menu-tabs');
     tablist.setAttribute('role', 'tablist');
     bind(tablist, 'ui', '-', 'filterLabel').setAttribute('aria-label', ui('filterLabel'));
     var panels = el('div', 'menu-panels');
-    MENU.categories.forEach(function (c, i) {
+    cats.forEach(function (c, i) {
       var tab = bind(el('button', null, tx(c.name)), 'cat', c.id, 'name');
       tab.type = 'button';
       tab.setAttribute('role', 'tab');
@@ -161,12 +176,16 @@
 
   /* ── /menu page: filters + grouped food cards ───────── */
   var page = document.querySelector('[data-menu-page]');
-  if (page) {
+  var current = 'all', lastShown = MENU.items.length, bar, groupsWrap, status;
+  function renderPage() {
+    if (!page) return;
+    page.innerHTML = '';
+    if (!cats.length) { bar = null; page.appendChild(bind(el('p', 'menu-empty', ui('empty')), 'ui', '-', 'empty')); return; }
     var bookHref = page.getAttribute('data-book-href') || '/#book';
-    var bar = el('div', 'menu-filter');
+    bar = el('div', 'menu-filter');
     bar.setAttribute('role', 'group');
     bind(bar, 'ui', '-', 'filterLabel').setAttribute('aria-label', ui('filterLabel'));
-    var filters = [{ id: 'all', name: null }].concat(MENU.categories);
+    var filters = [{ id: 'all', name: null }].concat(cats);
     filters.forEach(function (f) {
       var b = el('button', 'menu-chip');
       b.type = 'button';
@@ -181,11 +200,11 @@
     });
     page.appendChild(bar);
 
-    var groupsWrap = el('div', 'menu-groups');
-    var status = el('p', 'sr-only');
+    groupsWrap = el('div', 'menu-groups');
+    status = el('p', 'sr-only');
     status.setAttribute('role', 'status');
     page.appendChild(status);
-    MENU.categories.forEach(function (c) {
+    cats.forEach(function (c) {
       var g = el('section', 'menu-group');
       g.id = c.id;
       g.setAttribute('aria-labelledby', 'group-title-' + c.id);
@@ -201,10 +220,12 @@
       groupsWrap.appendChild(g);
     });
     page.appendChild(groupsWrap);
-
-    var current = 'all', lastShown = MENU.items.length;
-    function applyFilter(id, fromHash) {
-      if (id !== 'all' && !catById[id]) id = 'all';
+    bar.addEventListener('click', onChip);
+  }
+  if (page) {
+    var applyFilter = function (id, fromHash) {
+      if (!bar) return;
+      if (id !== 'all' && !cats.some(function (c) { return c.id === id; })) id = 'all';
       current = id;
       bar.querySelectorAll('.menu-chip').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-filter') === id)); });
       var shown = 0;
@@ -223,19 +244,30 @@
         try { history.replaceState(null, '', url); } catch (e) {}
         if (window.track) window.track('menu_filter', { category: id });
       }
-    }
-    bar.addEventListener('click', function (e) {
+    };
+    var onChip = function (e) {
       var b = e.target.closest('.menu-chip');
       if (!b) return;
       applyFilter(b.getAttribute('data-filter'));
       var top = page.getBoundingClientRect().top + window.scrollY - (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--nav-h'), 10) || 76) - 8;
       if (window.scrollY > top) window.scrollTo({ top: top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    });
+    };
+    renderPage();
     window.addEventListener('hashchange', function () { applyFilter(location.hash.slice(1) || 'all', true); });
     applyFilter(location.hash.slice(1) || 'all', true);
     window.TCMenu.filter = applyFilter;
-    document.addEventListener('tc:lang', function () { status.textContent = ui('dishes')(lastShown); });
+    document.addEventListener('tc:lang', function () { if (bar) status.textContent = ui('dishes')(lastShown); });
   }
+  renderReel();
+  renderTabs();
+
+  /* ── Published content changed: rebuild from the new data ── */
+  document.addEventListener('tc:content', function (e) {
+    if (!e.detail.changed.menu) return;
+    index();
+    renderReel(); renderTabs(); renderPage();
+    if (page) applyFilter(current, true);
+  });
 
   /* ── Language switch: update text in place ───────────── */
   document.addEventListener('tc:lang', function () {
@@ -245,7 +277,7 @@
       if (kind === 'item') {
         var it = MENU.items.filter(function (i) { return i.id === id; })[0];
         if (!it) return;
-        val = field === 'alt' ? tx(it.image.alt) : tx(it[field]);
+        val = field === 'alt' ? tx(it.image && it.image.alt) : tx(it[field]);
       } else if (kind === 'cat') {
         val = tx(catById[id] && catById[id][field]);
       } else if (kind === 'ui') {

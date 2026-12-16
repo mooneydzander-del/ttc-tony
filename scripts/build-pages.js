@@ -30,7 +30,7 @@ const SITE = 'https://ttc-tony.vercel.app';
 const sandbox = { window: {} };
 sandbox.window.window = sandbox.window;
 vm.createContext(sandbox.window);
-['data/packages.js', 'data/faq.js', 'data/events.js', 'landing-render.js']
+['data/business.js', 'data/packages.js', 'data/faq.js', 'data/events.js', 'content.js', 'landing-render.js']
   .forEach(f => vm.runInContext(read(f), sandbox.window, { filename: f }));
 const W = sandbox.window, L = W.TCLanding;
 if (!L || !W.TC_EVENTS || !W.TC_FAQ) throw new Error('landing data failed to load');
