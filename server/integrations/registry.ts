@@ -38,6 +38,15 @@ export async function integration(tx: Queryable, provider: string): Promise<Inte
   return row ? describe(row) : { provider, displayName: provider, mode: 'disabled', effective: 'disabled', config: {}, missing: ['not set up'], configFields: [], notes: null };
 }
 
+/** Public tag IDs for ad measurement: live only, switched on by the owner, and only well-formed IDs. */
+export async function adTags(tx: Queryable): Promise<{ google?: string; meta?: string } | null> {
+  const i = await integration(tx, 'ads');
+  if (i.effective !== 'live') return null;
+  const google = String(i.config.googleTagId ?? ''), meta = String(i.config.metaPixelId ?? '');
+  const out = { ...(/^(AW|G|GT)-[A-Z0-9]{4,20}$/.test(google) ? { google } : {}), ...(/^\d{8,20}$/.test(meta) ? { meta } : {}) };
+  return Object.keys(out).length ? out : null;
+}
+
 /** Replaceable in tests so no test ever calls a real provider. */
 let http: typeof fetch = (...a) => fetch(...a);
 export const setHttp = (f: typeof fetch | null): void => { http = f ?? ((...a) => fetch(...a)); };

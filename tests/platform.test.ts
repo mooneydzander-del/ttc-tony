@@ -609,6 +609,19 @@ test('stripe: signed webhooks only; deposit confirms, takes the $50 fee once, re
   assert.equal(verifyStripeSignature('{}', 'nonsense', 'x'), false);
 });
 
+test('ad tags: never in the demo; on the live site only when switched on, and only real-looking IDs', async () => {
+  const u = `/api/availability?from=${freeDate(40)}&to=${freeDate(40)}`;
+  await demo.query(`update app.integration_settings set mode = 'simulated', config = '{"googleTagId":"AW-123456789"}' where provider = 'ads'`);
+  assert.equal((await ok(u)).ads, null);
+  await inLive(async () => {
+    await live.query(`update app.integration_settings set config = '{"googleTagId":"AW-123456789","metaPixelId":"<script>"}' where provider = 'ads'`);
+    assert.equal((await ok(u)).ads, null);
+    await live.query(`update app.integration_settings set mode = 'live' where provider = 'ads'`);
+    assert.deepEqual((await ok(u)).ads, { google: 'AW-123456789' });
+    await live.query(`update app.integration_settings set mode = 'disabled', config = '{}' where provider = 'ads'`);
+  });
+});
+
 test('paypal: forged webhooks refused; an approved order is captured once; commission is owed once and reversed on refund', async () => {
   const b = await liveBooking();
   await live.query(`update app.commission_terms set is_active = true, agreed_at = now(), agreed_by = (select id from app.users limit 1) where id`);

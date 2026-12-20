@@ -210,7 +210,7 @@
       value: a.date,
       onPick: function (d) { a.date = d; clear('date'); save(); drawTicket(); estimate(); },
       onReady: function (d) {
-        rules = d.rules;
+        rules = d.rules; if (window.TCAds) window.TCAds(d.ads);
         // A date chosen earlier (or in the link) that is no longer open is not kept
         var s = (d.days.filter(function (x) { return x.date === a.date; })[0] || {}).state;
         if (a.date && s && !window.TCCalendar.free(s)) { a.date = null; save(); drawTicket(); draw(); }

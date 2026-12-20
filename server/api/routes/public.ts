@@ -1,4 +1,5 @@
 /** Anonymous website endpoints: calendar, estimate, request, assistant, private links. */
+import { adTags } from '../../integrations/registry.ts';
 import { apiHandler } from '../handler.ts';
 import { ApiError } from '../errors.ts';
 import { parse, v } from '../validate.ts';
@@ -23,7 +24,7 @@ export const getAvailability = apiHandler(['GET'], async (ctx) => {
     body: {
       today: today(), days: days.map((d) => ({ date: d.date, state: d.state })),
       rules: { requestsEnabled: p.requests_enabled, minGuests: p.min_guests, maxGuests: p.max_guests, minNoticeDays: p.min_notice_days, maxAdvanceDays: p.max_advance_days },
-      environment: ctx.environment,
+      ads: await adTags(db), environment: ctx.environment,
     },
     headers: { 'Cache-Control': 'public, max-age=0, s-maxage=10' },
   };

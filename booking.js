@@ -23,10 +23,34 @@ function track(name, props) {
     window.dataLayer.push(Object.assign({ event: name }, props));
     if (typeof window.va === 'function') window.va('event', { name: name, data: props });
     if (typeof window.plausible === 'function') window.plausible(name, { props: props });
-    if (typeof window.fbq === 'function' && name === 'booking_request_sent') window.fbq('track', 'Lead');
+    if (name === 'booking_request_sent') {
+      if (typeof window.fbq === 'function') window.fbq('track', 'Lead');
+      if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead');
+    }
   } catch (e) { /* analytics must never break the page */ }
 }
 window.track = track;
+
+/* Ad measurement (booking page only). IDs come from the Manager and exist
+   only on the live site once the owner turns it on. Visitors whose browser
+   asks not to be tracked are left alone, and form contents are never read. */
+window.TCAds = function (ids) {
+  if (!ids || window.TCAds.done || navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
+  window.TCAds.done = true;
+  function load(src) { var s = document.createElement('script'); s.async = true; s.src = src; document.head.appendChild(s); }
+  if (ids.google) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date()); window.gtag('config', ids.google, { allow_ad_personalization_signals: false });
+    load('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(ids.google));
+  }
+  if (ids.meta) {
+    var f = window.fbq = function () { if (f.callMethod) f.callMethod.apply(f, arguments); else f.queue.push(arguments); };
+    f.push = f; f.loaded = true; f.version = '2.0'; f.queue = []; window._fbq = window._fbq || f;
+    f('set', 'autoConfig', false, ids.meta); f('init', ids.meta); f('track', 'PageView');
+    load('https://connect.facebook.net/en_US/fbevents.js');
+  }
+};
 
 /* ============================================================
    UTM attribution — read once on landing, kept for the visit
