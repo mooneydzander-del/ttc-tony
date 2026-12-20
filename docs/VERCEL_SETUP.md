@@ -40,7 +40,8 @@ Vercel; they are never written in this repository, a chat or an email.
 1. Vercel → project **ttc-tony** → **Settings** → **Environment Variables**.
 2. Add each name twice, once per environment with its own value. For the Preview
    values tick **Preview only**; for the Production values **Production only**.
-   Never tick both for the same value.
+   Never tick both for the same value. For Preview leave the branch choice on
+   all preview branches: picking branches creates a separate entry for each.
 3. Mark `DATABASE_URL` as **Sensitive / Secret**, so it cannot be read back.
 4. Do not add a `NEXT_PUBLIC_` or similar prefix to any name.
 

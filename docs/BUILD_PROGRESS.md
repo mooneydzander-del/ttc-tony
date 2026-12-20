@@ -776,10 +776,13 @@ Branch `section-09` from `main` (`8d78dec`); recovery tag
 ### Open items
 - **Live needs approval:** migration 0009, then the content load, after a new
   snapshot of the live rows.
-- **Vercel settings** `APP_ENV`, `DATABASE_URL`, `APP_ORIGINS` are not set
-  (the owner enters them, see VERCEL_SETUP.md). Set them and update live before
-  merging; until then the site would run on its fallback and label prices as
-  recent.
+- **Vercel settings.** Preview has `APP_ENV`, `APP_ORIGINS` and
+  `DATABASE_URL`, but the password in `DATABASE_URL` is rejected (see below).
+  Production has a `DATABASE_URL` (saved 2026-12-20, value not checked) but no
+  `APP_ENV` or `APP_ORIGINS`, so its API stays off. Before merging, confirm
+  that the Production value is the **tc-tacos** string, add the other two and
+  update live; until then the site would run on its fallback and label prices
+  as recent.
 - The chat assistant still uses fixed prices and menu and does not know the
   operating status (ARCHITECTURE.md). Deferred to Section 27 by the owner.
 - **Free Supabase projects go to sleep.** On 2026-12-20 tc-tacos-demo was
@@ -788,6 +791,17 @@ Branch `section-09` from `main` (`8d78dec`); recovery tag
   on the same plan. The website then shows its fallback, but native booking
   (Section 10 on) cannot depend on a database that sleeps: decide on the plan
   before going live.
-- Hosted preview still to be verified against tc-tacos-demo once the Vercel
-  settings exist.
+- **Hosted preview: database sign-in fails.** On 2026-12-20 the preview ran with
+  `X-App-Environment: demo`, but every database request answered 500, code
+  `28P01` (wrong password). To fix: re-enter `DATABASE_URL` for Preview
+  (VERCEL_SETUP.md, steps 1 and 2), redeploy, then check `/api/health`.
+  - Verified on that preview: 48 page views (12 pages, phone and desktop, EN and
+    ES) show the fallback cleanly when the database fails; source files are not
+    served.
+  - Verified in tc-tacos-demo directly: all 9 migrations with matching
+    checksums, 33 tables, 65 policies, row level security on every table.
+  - Not verified on the preview: live content, announcements, refusal of
+    unauthorised changes with a working database, use of tc-tacos-demo only.
+    These pass locally. Not a blocker: development continues on the local
+    database (`npm run dev`).
 - TC Tacos to confirm: business hours, public email and phone.
