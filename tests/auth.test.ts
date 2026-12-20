@@ -293,8 +293,8 @@ test('RLS administrators: all operational data; owner-only integrations; owner r
   const admin = await principal(demo, E.admin);
   const owner = await principal(demo, E.owner);
   await as(demo, admin, async (tx) => {
-    assert.equal((await tx.query(`select 1 from app.bookings`)).length, 3);
-    assert.equal((await tx.query(`select 1 from app.payments`)).length, 3);
+    assert.equal((await tx.query(`select 1 from app.bookings`)).length, 4);
+    assert.equal((await tx.query(`select 1 from app.payments`)).length, 5);
     assert.equal((await tx.query(`select 1 from app.staff_assignments`)).length, 2);
     assert.ok((await tx.query(`select 1 from app.audit_records`)).length > 0);
     assert.equal((await tx.query(`select 1 from app.users where role_code = 'owner'`)).length, 0);
@@ -406,7 +406,7 @@ test('demo data: labelled, simulated, and reset restores it while keeping accoun
   await demo.query(`update app.bookings set guest_count = 999`);
   await demo.query(`delete from app.messages`);
   const counts = await resetDemo(demo, { requestId: 'test-reset' });
-  assert.equal(counts.bookings, 3);
+  assert.equal(counts.bookings, 4);
   assert.equal(counts.messages, 4);
   assert.equal((await demo.query(`select 1 from app.bookings where guest_count = 999`)).length, 0);
   // Audit records are never erased, not even by a demo reset.
@@ -514,7 +514,7 @@ test('http: sign in, session, role gates, origin check and sign out (demo)', asy
     }
     const reset = await call('/api/demo/reset', { method: 'POST', cookie: admin, body: '{}' });
     assert.equal(reset.status, 200);
-    assert.equal(((await reset.json()) as { counts: { bookings: number } }).counts.bookings, 3);
+    assert.equal(((await reset.json()) as { counts: { bookings: number } }).counts.bookings, 4);
 
     const out = await call('/api/auth/logout', { method: 'POST', cookie: admin, body: '{}' });
     assert.equal(out.status, 200);

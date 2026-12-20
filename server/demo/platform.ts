@@ -75,5 +75,37 @@ insert into app.customer_requests (customer_id, source, status, event_type, even
   select c.id, 'website', 'received', 'graduation', (now() at time zone 'America/Los_Angeles')::date + 60, '16:00', 180, 120, (select id from app.packages order by sort_order offset 1 limit 1), 'Richland', '400 Demo Lane',
          'Demo request: graduation party in the park. Can you bring extra salsa?', '{}'::jsonb
     from app.customers c where c.email = 'carla.gomez@demo.tctacos.invalid';
+-- a quote Tony sent that the customer has not answered yet
+insert into app.customers (full_name, email, phone, preferred_language, notes)
+  select 'Diego Morales (Demo Customer)', 'diego.morales@demo.tctacos.invalid', '509-555-0104', 'en', 'Fictional demo record.'
+  where not exists (select 1 from app.customers where email = 'diego.morales@demo.tctacos.invalid');
+with c as (select id from app.customers where email = 'diego.morales@demo.tctacos.invalid'),
+     pk as (select id from app.packages order by sort_order offset 1 limit 1),
+     r as (insert into app.customer_requests (customer_id, source, status, event_type, event_date, start_time, duration_minutes, guest_count, package_id, venue_city, venue_address, message, selections)
+           select c.id, 'website', 'quoted', 'private', (now() at time zone 'America/Los_Angeles')::date + 52, '18:00', 180, 70, pk.id, 'Pasco', '500 Demo Court',
+                  'Demo request: anniversary dinner for family and friends.', '{}'::jsonb from c, pk returning id, customer_id, package_id, event_date, guest_count),
+     q as (insert into app.quotes (customer_id, request_id, package_id, status, event_date, guest_count, subtotal_cents, total_cents, deposit_cents, sent_at, valid_until, notes)
+           select r.customer_id, r.id, r.package_id, 'sent', r.event_date, r.guest_count, 200000, 200000, 20000, now() - interval '1 day', now() + interval '13 days', 'Demo quote waiting for an answer.' from r returning id, package_id)
+insert into app.quote_lines (quote_id, kind, package_id, description, quantity, unit_price_cents, line_total_cents, sort_order)
+  select q.id, 'package', q.package_id, 'Demo package line', 1, 200000, 200000, 1 from q;
+-- an event that already happened: deposit and balance paid (simulated), commission recorded
+insert into app.customers (full_name, email, phone, preferred_language, notes)
+  select 'Elena Ruiz (Demo Customer)', 'elena.ruiz@demo.tctacos.invalid', '509-555-0105', 'es', 'Fictional demo record.'
+  where not exists (select 1 from app.customers where email = 'elena.ruiz@demo.tctacos.invalid');
+with c as (select id from app.customers where email = 'elena.ruiz@demo.tctacos.invalid'),
+     pk as (select id from app.packages order by sort_order limit 1),
+     d as (select (now() at time zone 'America/Los_Angeles')::date - 14 as day),
+     r as (insert into app.customer_requests (customer_id, source, status, event_type, event_date, guest_count, package_id, venue_city, message, language)
+           select c.id, 'phone', 'booked', 'birthday', d.day, 45, pk.id, 'Kennewick', 'Solicitud demo: cumpleaños familiar.', 'es' from c, pk, d returning id, customer_id, package_id, event_date),
+     q as (insert into app.quotes (customer_id, request_id, package_id, status, event_date, guest_count, subtotal_cents, total_cents, deposit_cents, sent_at, accepted_at, notes)
+           select r.customer_id, r.id, r.package_id, 'accepted', r.event_date, 45, 100000, 100000, 20000, now() - interval '30 days', now() - interval '29 days', 'Demo quote.' from r returning id, request_id, customer_id, package_id, event_date),
+     b as (insert into app.bookings (customer_id, request_id, quote_id, package_id, status, event_type, event_date, event_starts_at, event_ends_at, guest_count, venue_name, venue_address, venue_city, total_cents, deposit_cents, confirmed_at, notes)
+           select q.customer_id, q.request_id, q.id, q.package_id, 'completed', 'birthday', q.event_date, (q.event_date + time '15:00') at time zone 'America/Los_Angeles', (q.event_date + time '18:00') at time zone 'America/Los_Angeles',
+                  45, 'Demo Venue — Family Home', '600 Sample Way', 'Kennewick', 100000, 20000, now() - interval '29 days', 'Demo event, already served.' from q returning id, quote_id),
+     pay as (insert into app.payments (booking_id, quote_id, kind, status, amount_cents, provider, provider_payment_id, paid_at)
+             select b.id, b.quote_id, k.kind, 'succeeded', k.amount, 'simulated', 'sim_demo_' || gen_random_uuid(), now() - k.ago
+               from b, (values ('deposit', 20000, interval '29 days'), ('balance', 80000, interval '21 days')) as k(kind, amount, ago) returning id, booking_id, kind, paid_at)
+insert into app.commission_entries (booking_id, payment_id, kind, amount_cents, status, reason, created_at)
+  select p.booking_id, p.id, 'earned', 5000, 'simulated', 'Paid booking (demo, completed event)', p.paid_at from pay p where p.kind = 'deposit';
 end $platform$;`;
 }

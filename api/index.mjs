@@ -13,12 +13,24 @@ var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require
   if (typeof require !== "undefined") return require.apply(this, arguments);
   throw Error('Dynamic require of "' + x + '" is not supported');
 });
+var __esm = (fn, res, err) => function __init() {
+  if (err) throw err[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e) {
+    throw err = [e], e;
+  }
+};
 var __commonJS = (cb, mod) => function __require2() {
   try {
     return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
   } catch (e) {
     throw mod = 0, e;
   }
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -5348,6 +5360,141 @@ var require_lib2 = __commonJS({
   }
 });
 
+// server/integrations/registry.ts
+function describe(row) {
+  const need = REQUIREMENTS[row.provider] ?? { env: [], config: [] };
+  const config = row.config ?? {};
+  const missing = [...need.env.filter((k) => !process.env[k]), ...(REQUIRED_CONFIG[row.provider] ?? []).filter((k) => !config[k]).map((k) => `setting: ${k}`)];
+  const mode = row.mode;
+  return { provider: row.provider, displayName: row.display_name, mode, effective: mode === "live" && missing.length ? "disabled" : mode, config, missing, configFields: need.config, notes: row.notes };
+}
+async function integration(tx, provider) {
+  const [row] = await tx.query("select * from app.integration_settings where provider = $1", [provider]);
+  return row ? describe(row) : { provider, displayName: provider, mode: "disabled", effective: "disabled", config: {}, missing: ["not set up"], configFields: [], notes: null };
+}
+async function adTags(tx) {
+  const i = await integration(tx, "ads");
+  if (i.effective !== "live") return null;
+  const google = String(i.config.googleTagId ?? ""), meta = String(i.config.metaPixelId ?? "");
+  const out = { .../^(AW|G|GT)-[A-Z0-9]{4,20}$/.test(google) ? { google } : {}, .../^\d{8,20}$/.test(meta) ? { meta } : {} };
+  return Object.keys(out).length ? out : null;
+}
+async function call(url, init) {
+  const { timeoutMs = 1e4, ...rest } = init;
+  const res = await http(url, { ...rest, signal: AbortSignal.timeout(timeoutMs) });
+  const text4 = await res.text();
+  let body = {};
+  try {
+    body = text4 ? JSON.parse(text4) : {};
+  } catch {
+    body = {};
+  }
+  return { status: res.status, body };
+}
+var REQUIREMENTS, REQUIRED_CONFIG, http, ProviderError, env;
+var init_registry = __esm({
+  "server/integrations/registry.ts"() {
+    "use strict";
+    REQUIREMENTS = {
+      payments: { env: [], config: ["provider"] },
+      stripe: { env: ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"], config: ["accountId"] },
+      paypal: { env: ["PAYPAL_CLIENT_ID", "PAYPAL_CLIENT_SECRET", "PAYPAL_WEBHOOK_ID"], config: ["environment"] },
+      email: { env: ["EMAIL_API_KEY", "EMAIL_FROM"], config: ["replyTo"] },
+      sms: { env: ["SMS_ACCOUNT_ID", "SMS_API_KEY", "SMS_FROM"], config: [] },
+      web_push: { env: ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"], config: [] },
+      google_calendar: { env: ["GOOGLE_SERVICE_ACCOUNT_JSON"], config: ["calendarId"] },
+      n8n: { env: ["N8N_WEBHOOK_URL", "N8N_WEBHOOK_SECRET"], config: [] },
+      assistant: { env: ["OPENAI_API_KEY"], config: ["model"] },
+      ads: { env: [], config: ["googleTagId", "metaPixelId"] },
+      calendly: { env: [], config: [] }
+    };
+    REQUIRED_CONFIG = { payments: ["provider"], stripe: ["accountId"], google_calendar: ["calendarId"], assistant: ["model"] };
+    http = (...a) => fetch(...a);
+    ProviderError = class extends Error {
+      retryable;
+      constructor(provider, status, code) {
+        super(`${provider} answered ${status}${typeof code === "string" ? ` (${code.slice(0, 80)})` : ""}`);
+        this.retryable = status === 429 || status >= 500;
+      }
+    };
+    env = (name) => {
+      const v2 = process.env[name];
+      if (!v2) throw new Error(`${name} is not set`);
+      return v2;
+    };
+  }
+});
+
+// server/integrations/outbound.ts
+var outbound_exports = {};
+__export(outbound_exports, {
+  calendarEventId: () => calendarEventId,
+  deliverToN8n: () => deliverToN8n,
+  googleToken: () => googleToken,
+  sendEmail: () => sendEmail,
+  sendSms: () => sendSms,
+  signEvent: () => signEvent,
+  syncCalendarEvent: () => syncCalendarEvent
+});
+import { createHash as createHash4, createHmac, sign } from "node:crypto";
+async function sendEmail(i, m) {
+  const r = await call("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env("EMAIL_API_KEY")}`, "Content-Type": "application/json", "Idempotency-Key": m.key },
+    body: JSON.stringify({ from: env("EMAIL_FROM"), to: [m.to], subject: m.subject, text: m.body, ...i.config.replyTo ? { reply_to: i.config.replyTo } : {} })
+  });
+  if (r.status >= 300) throw new ProviderError("Email", r.status, r.body?.name);
+  return String(r.body.id ?? "");
+}
+async function sendSms(m) {
+  const account = env("SMS_ACCOUNT_ID"), digits = m.to.replace(/\D/g, "");
+  const r = await call(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(account)}/Messages.json`, {
+    method: "POST",
+    headers: { Authorization: `Basic ${Buffer.from(`${account}:${env("SMS_API_KEY")}`).toString("base64")}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ From: env("SMS_FROM"), To: digits.length === 10 ? `+1${digits}` : `+${digits}`, Body: m.body }).toString()
+  });
+  if (r.status >= 300) throw new ProviderError("SMS", r.status, String(r.body?.code ?? ""));
+  return String(r.body.sid ?? "");
+}
+async function deliverToN8n(event) {
+  const body = JSON.stringify(event), ts = String(Math.floor(Date.now() / 1e3));
+  const r = await call(env("N8N_WEBHOOK_URL"), { method: "POST", body, timeoutMs: 6e3, headers: { "Content-Type": "application/json", "X-TCT-Timestamp": ts, "X-TCT-Signature": signEvent(body, ts) } });
+  if (r.status >= 300) throw new ProviderError("n8n", r.status);
+}
+async function googleToken() {
+  const sa = JSON.parse(env("GOOGLE_SERVICE_ACCOUNT_JSON"));
+  const now = Math.floor(Date.now() / 1e3);
+  const head = `${b64(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${b64(JSON.stringify({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/calendar.events", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 }))}`;
+  const jwt = `${head}.${sign("RSA-SHA256", Buffer.from(head), sa.private_key).toString("base64url")}`;
+  const r = await call("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: jwt }).toString() });
+  if (r.status >= 300) throw new ProviderError("Google", r.status, r.body?.error);
+  return String(r.body.access_token);
+}
+async function syncCalendarEvent(i, e) {
+  const id2 = calendarEventId(e.bookingId), headers = { Authorization: `Bearer ${await googleToken()}`, "Content-Type": "application/json" };
+  const base = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(String(i.config.calendarId))}/events`;
+  if ("remove" in e) {
+    const r2 = await call(`${base}/${id2}`, { method: "DELETE", headers });
+    if (r2.status >= 300 && r2.status !== 404 && r2.status !== 410) throw new ProviderError("Google Calendar", r2.status);
+    return id2;
+  }
+  const body = JSON.stringify({ id: id2, status: "confirmed", summary: e.title, description: e.description, location: e.location, start: { dateTime: e.startsAt, timeZone: "America/Los_Angeles" }, end: { dateTime: e.endsAt, timeZone: "America/Los_Angeles" } });
+  let r = await call(`${base}/${id2}`, { method: "PUT", headers, body });
+  if (r.status === 404) r = await call(base, { method: "POST", headers, body });
+  if (r.status >= 300) throw new ProviderError("Google Calendar", r.status, r.body?.error?.status);
+  return id2;
+}
+var signEvent, b64, calendarEventId;
+var init_outbound = __esm({
+  "server/integrations/outbound.ts"() {
+    "use strict";
+    init_registry();
+    signEvent = (body, timestamp) => createHmac("sha256", env("N8N_WEBHOOK_SECRET")).update(`${timestamp}.${body}`).digest("hex");
+    b64 = (s) => Buffer.from(s).toString("base64url");
+    calendarEventId = (bookingId) => `tct${createHash4("sha256").update(bookingId).digest("hex").slice(0, 40)}`;
+  }
+});
+
 // server/api/handler.ts
 import { randomUUID } from "node:crypto";
 
@@ -5847,9 +5994,9 @@ async function login(db, input, meta = {}) {
     await record(db, "login_locked", u.id, ip, meta.requestId);
     throw AUTH_ERRORS.locked();
   }
-  const ok = await verifyPassword(input.password, u.password_hash);
-  if (!ok || !u.is_active) {
-    if (!ok) {
+  const ok2 = await verifyPassword(input.password, u.password_hash);
+  if (!ok2 || !u.is_active) {
+    if (!ok2) {
       const failures = (u.failed_attempts ?? 0) + 1;
       const lock = failures >= LOCKOUT.maxFailures;
       await db.query(
@@ -6862,6 +7009,38 @@ insert into app.customer_requests (customer_id, source, status, event_type, even
   select c.id, 'website', 'received', 'graduation', (now() at time zone 'America/Los_Angeles')::date + 60, '16:00', 180, 120, (select id from app.packages order by sort_order offset 1 limit 1), 'Richland', '400 Demo Lane',
          'Demo request: graduation party in the park. Can you bring extra salsa?', '{}'::jsonb
     from app.customers c where c.email = 'carla.gomez@demo.tctacos.invalid';
+-- a quote Tony sent that the customer has not answered yet
+insert into app.customers (full_name, email, phone, preferred_language, notes)
+  select 'Diego Morales (Demo Customer)', 'diego.morales@demo.tctacos.invalid', '509-555-0104', 'en', 'Fictional demo record.'
+  where not exists (select 1 from app.customers where email = 'diego.morales@demo.tctacos.invalid');
+with c as (select id from app.customers where email = 'diego.morales@demo.tctacos.invalid'),
+     pk as (select id from app.packages order by sort_order offset 1 limit 1),
+     r as (insert into app.customer_requests (customer_id, source, status, event_type, event_date, start_time, duration_minutes, guest_count, package_id, venue_city, venue_address, message, selections)
+           select c.id, 'website', 'quoted', 'private', (now() at time zone 'America/Los_Angeles')::date + 52, '18:00', 180, 70, pk.id, 'Pasco', '500 Demo Court',
+                  'Demo request: anniversary dinner for family and friends.', '{}'::jsonb from c, pk returning id, customer_id, package_id, event_date, guest_count),
+     q as (insert into app.quotes (customer_id, request_id, package_id, status, event_date, guest_count, subtotal_cents, total_cents, deposit_cents, sent_at, valid_until, notes)
+           select r.customer_id, r.id, r.package_id, 'sent', r.event_date, r.guest_count, 200000, 200000, 20000, now() - interval '1 day', now() + interval '13 days', 'Demo quote waiting for an answer.' from r returning id, package_id)
+insert into app.quote_lines (quote_id, kind, package_id, description, quantity, unit_price_cents, line_total_cents, sort_order)
+  select q.id, 'package', q.package_id, 'Demo package line', 1, 200000, 200000, 1 from q;
+-- an event that already happened: deposit and balance paid (simulated), commission recorded
+insert into app.customers (full_name, email, phone, preferred_language, notes)
+  select 'Elena Ruiz (Demo Customer)', 'elena.ruiz@demo.tctacos.invalid', '509-555-0105', 'es', 'Fictional demo record.'
+  where not exists (select 1 from app.customers where email = 'elena.ruiz@demo.tctacos.invalid');
+with c as (select id from app.customers where email = 'elena.ruiz@demo.tctacos.invalid'),
+     pk as (select id from app.packages order by sort_order limit 1),
+     d as (select (now() at time zone 'America/Los_Angeles')::date - 14 as day),
+     r as (insert into app.customer_requests (customer_id, source, status, event_type, event_date, guest_count, package_id, venue_city, message, language)
+           select c.id, 'phone', 'booked', 'birthday', d.day, 45, pk.id, 'Kennewick', 'Solicitud demo: cumpleaños familiar.', 'es' from c, pk, d returning id, customer_id, package_id, event_date),
+     q as (insert into app.quotes (customer_id, request_id, package_id, status, event_date, guest_count, subtotal_cents, total_cents, deposit_cents, sent_at, accepted_at, notes)
+           select r.customer_id, r.id, r.package_id, 'accepted', r.event_date, 45, 100000, 100000, 20000, now() - interval '30 days', now() - interval '29 days', 'Demo quote.' from r returning id, request_id, customer_id, package_id, event_date),
+     b as (insert into app.bookings (customer_id, request_id, quote_id, package_id, status, event_type, event_date, event_starts_at, event_ends_at, guest_count, venue_name, venue_address, venue_city, total_cents, deposit_cents, confirmed_at, notes)
+           select q.customer_id, q.request_id, q.id, q.package_id, 'completed', 'birthday', q.event_date, (q.event_date + time '15:00') at time zone 'America/Los_Angeles', (q.event_date + time '18:00') at time zone 'America/Los_Angeles',
+                  45, 'Demo Venue — Family Home', '600 Sample Way', 'Kennewick', 100000, 20000, now() - interval '29 days', 'Demo event, already served.' from q returning id, quote_id),
+     pay as (insert into app.payments (booking_id, quote_id, kind, status, amount_cents, provider, provider_payment_id, paid_at)
+             select b.id, b.quote_id, k.kind, 'succeeded', k.amount, 'simulated', 'sim_demo_' || gen_random_uuid(), now() - k.ago
+               from b, (values ('deposit', 20000, interval '29 days'), ('balance', 80000, interval '21 days')) as k(kind, amount, ago) returning id, booking_id, kind, paid_at)
+insert into app.commission_entries (booking_id, payment_id, kind, amount_cents, status, reason, created_at)
+  select p.booking_id, p.id, 'earned', 5000, 'simulated', 'Paid booking (demo, completed event)', p.paid_at from pay p where p.kind = 'deposit';
 end $platform$;`;
 }
 
@@ -7086,64 +7265,8 @@ var reset_default = apiHandler(["POST"], async (ctx) => {
   return { body: { ok: true, environment: "demo", counts: counts2 } };
 }, { permission: "demo.reset" });
 
-// server/integrations/registry.ts
-var REQUIREMENTS = {
-  payments: { env: [], config: ["provider"] },
-  stripe: { env: ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"], config: ["accountId"] },
-  paypal: { env: ["PAYPAL_CLIENT_ID", "PAYPAL_CLIENT_SECRET", "PAYPAL_WEBHOOK_ID"], config: ["environment"] },
-  email: { env: ["EMAIL_API_KEY", "EMAIL_FROM"], config: ["replyTo"] },
-  sms: { env: ["SMS_ACCOUNT_ID", "SMS_API_KEY", "SMS_FROM"], config: [] },
-  web_push: { env: ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"], config: [] },
-  google_calendar: { env: ["GOOGLE_SERVICE_ACCOUNT_JSON"], config: ["calendarId"] },
-  n8n: { env: ["N8N_WEBHOOK_URL", "N8N_WEBHOOK_SECRET"], config: [] },
-  assistant: { env: ["OPENAI_API_KEY"], config: ["model"] },
-  ads: { env: [], config: ["googleTagId", "metaPixelId"] },
-  calendly: { env: [], config: [] }
-};
-var REQUIRED_CONFIG = { payments: ["provider"], stripe: ["accountId"], google_calendar: ["calendarId"], assistant: ["model"] };
-function describe(row) {
-  const need = REQUIREMENTS[row.provider] ?? { env: [], config: [] };
-  const config = row.config ?? {};
-  const missing = [...need.env.filter((k) => !process.env[k]), ...(REQUIRED_CONFIG[row.provider] ?? []).filter((k) => !config[k]).map((k) => `setting: ${k}`)];
-  const mode = row.mode;
-  return { provider: row.provider, displayName: row.display_name, mode, effective: mode === "live" && missing.length ? "disabled" : mode, config, missing, configFields: need.config, notes: row.notes };
-}
-async function integration(tx, provider) {
-  const [row] = await tx.query("select * from app.integration_settings where provider = $1", [provider]);
-  return row ? describe(row) : { provider, displayName: provider, mode: "disabled", effective: "disabled", config: {}, missing: ["not set up"], configFields: [], notes: null };
-}
-async function adTags(tx) {
-  const i = await integration(tx, "ads");
-  if (i.effective !== "live") return null;
-  const google = String(i.config.googleTagId ?? ""), meta = String(i.config.metaPixelId ?? "");
-  const out = { .../^(AW|G|GT)-[A-Z0-9]{4,20}$/.test(google) ? { google } : {}, .../^\d{8,20}$/.test(meta) ? { meta } : {} };
-  return Object.keys(out).length ? out : null;
-}
-var http = (...a) => fetch(...a);
-async function call(url, init) {
-  const { timeoutMs = 1e4, ...rest } = init;
-  const res = await http(url, { ...rest, signal: AbortSignal.timeout(timeoutMs) });
-  const text4 = await res.text();
-  let body = {};
-  try {
-    body = text4 ? JSON.parse(text4) : {};
-  } catch {
-    body = {};
-  }
-  return { status: res.status, body };
-}
-var ProviderError = class extends Error {
-  retryable;
-  constructor(provider, status, code) {
-    super(`${provider} answered ${status}${typeof code === "string" ? ` (${code.slice(0, 80)})` : ""}`);
-    this.retryable = status === 429 || status >= 500;
-  }
-};
-var env = (name) => {
-  const v2 = process.env[name];
-  if (!v2) throw new Error(`${name} is not set`);
-  return v2;
-};
+// server/api/routes/public.ts
+init_registry();
 
 // server/domain/time.ts
 var PARTS = new Intl.DateTimeFormat("en-US", {
@@ -7291,6 +7414,7 @@ function eventWindow(date2, time, minutes) {
 }
 
 // server/domain/assistant.ts
+init_registry();
 var plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 var STOP = new Set("the and you your for are can what how much does with have that this will una uno los las que por para con como cual cuanto cuantos tienen puedo pueden esta este del".split(" "));
 var words = (s) => new Set(plain(s).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w)));
@@ -7916,60 +8040,12 @@ async function requestPortalLink(db, email2, meta) {
 var firstName = (full) => full.trim().split(/\s+/)[0];
 var customerPerson = (c2) => ({ customerId: c2.id, email: c2.email, phone: c2.phone, language: c2.preferred_language === "es" ? "es" : "en" });
 
-// server/integrations/outbound.ts
-import { createHash as createHash4, createHmac, sign } from "node:crypto";
-async function sendEmail(i, m) {
-  const r = await call("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env("EMAIL_API_KEY")}`, "Content-Type": "application/json", "Idempotency-Key": m.key },
-    body: JSON.stringify({ from: env("EMAIL_FROM"), to: [m.to], subject: m.subject, text: m.body, ...i.config.replyTo ? { reply_to: i.config.replyTo } : {} })
-  });
-  if (r.status >= 300) throw new ProviderError("Email", r.status, r.body?.name);
-  return String(r.body.id ?? "");
-}
-async function sendSms(m) {
-  const account = env("SMS_ACCOUNT_ID"), digits = m.to.replace(/\D/g, "");
-  const r = await call(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(account)}/Messages.json`, {
-    method: "POST",
-    headers: { Authorization: `Basic ${Buffer.from(`${account}:${env("SMS_API_KEY")}`).toString("base64")}`, "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ From: env("SMS_FROM"), To: digits.length === 10 ? `+1${digits}` : `+${digits}`, Body: m.body }).toString()
-  });
-  if (r.status >= 300) throw new ProviderError("SMS", r.status, String(r.body?.code ?? ""));
-  return String(r.body.sid ?? "");
-}
-var signEvent = (body, timestamp) => createHmac("sha256", env("N8N_WEBHOOK_SECRET")).update(`${timestamp}.${body}`).digest("hex");
-async function deliverToN8n(event) {
-  const body = JSON.stringify(event), ts = String(Math.floor(Date.now() / 1e3));
-  const r = await call(env("N8N_WEBHOOK_URL"), { method: "POST", body, timeoutMs: 6e3, headers: { "Content-Type": "application/json", "X-TCT-Timestamp": ts, "X-TCT-Signature": signEvent(body, ts) } });
-  if (r.status >= 300) throw new ProviderError("n8n", r.status);
-}
-var b64 = (s) => Buffer.from(s).toString("base64url");
-async function googleToken() {
-  const sa = JSON.parse(env("GOOGLE_SERVICE_ACCOUNT_JSON"));
-  const now = Math.floor(Date.now() / 1e3);
-  const head = `${b64(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${b64(JSON.stringify({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/calendar.events", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 }))}`;
-  const jwt = `${head}.${sign("RSA-SHA256", Buffer.from(head), sa.private_key).toString("base64url")}`;
-  const r = await call("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: jwt }).toString() });
-  if (r.status >= 300) throw new ProviderError("Google", r.status, r.body?.error);
-  return String(r.body.access_token);
-}
-var calendarEventId = (bookingId) => `tct${createHash4("sha256").update(bookingId).digest("hex").slice(0, 40)}`;
-async function syncCalendarEvent(i, e) {
-  const id2 = calendarEventId(e.bookingId), headers = { Authorization: `Bearer ${await googleToken()}`, "Content-Type": "application/json" };
-  const base = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(String(i.config.calendarId))}/events`;
-  if ("remove" in e) {
-    const r2 = await call(`${base}/${id2}`, { method: "DELETE", headers });
-    if (r2.status >= 300 && r2.status !== 404 && r2.status !== 410) throw new ProviderError("Google Calendar", r2.status);
-    return id2;
-  }
-  const body = JSON.stringify({ id: id2, status: "confirmed", summary: e.title, description: e.description, location: e.location, start: { dateTime: e.startsAt, timeZone: "America/Los_Angeles" }, end: { dateTime: e.endsAt, timeZone: "America/Los_Angeles" } });
-  let r = await call(`${base}/${id2}`, { method: "PUT", headers, body });
-  if (r.status === 404) r = await call(base, { method: "POST", headers, body });
-  if (r.status >= 300) throw new ProviderError("Google Calendar", r.status, r.body?.error?.status);
-  return id2;
-}
+// server/messaging/jobs.ts
+init_registry();
+init_outbound();
 
 // server/integrations/push.ts
+init_registry();
 import { createCipheriv, createECDH, createPrivateKey, hkdfSync, randomBytes as randomBytes3, sign as sign2 } from "node:crypto";
 var b642 = (b) => Buffer.from(b).toString("base64url");
 function encryptPayload(payload, sub, opts = {}) {
@@ -8012,6 +8088,7 @@ import { createHash as createHash5 } from "node:crypto";
 
 // server/integrations/payments.ts
 import { createHmac as createHmac2, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
+init_registry();
 var dollars = (cents2) => (cents2 / 100).toFixed(2);
 var toCents = (v2) => typeof v2 === "string" && /^\d+(\.\d{1,2})?$/.test(v2) ? Math.round(Number(v2) * 100) : null;
 var UUID = /^[0-9a-f-]{36}$/;
@@ -8984,8 +9061,8 @@ async function startCheckout(db, p, input, requestId) {
     const paid = await paidCents(tx, b.id);
     let amount;
     if (input.kind === "deposit") {
-      const why = await depositBlocker(tx, b);
-      if (why) throw conflict(BLOCKERS[why], why);
+      const why2 = await depositBlocker(tx, b);
+      if (why2) throw conflict(BLOCKERS[why2], why2);
       amount = b.deposit_cents - paid;
     } else {
       if (b.status !== "confirmed" && b.status !== "completed") throw conflict("The deposit comes first.", "deposit_first");
@@ -9650,6 +9727,133 @@ function removeBlock(db, p, id2, requestId) {
 }
 
 // server/api/routes/manager.ts
+init_registry();
+
+// server/integrations/check.ts
+init_registry();
+import { createHmac as createHmac3, createPublicKey } from "node:crypto";
+var TESTABLE = ["stripe", "paypal", "email", "sms", "google_calendar", "web_push", "assistant", "n8n"];
+function lastTest(i) {
+  const t2 = i.config.lastTest;
+  return t2 && typeof t2 === "object" && typeof t2.ok === "boolean" ? t2 : null;
+}
+function statusOf(i) {
+  if (i.mode === "simulated") return "demo";
+  if (i.missing.length) return "not_configured";
+  if (!TESTABLE.includes(i.provider)) {
+    if (i.effective === "live") return "live";
+    return Object.entries(i.config).some(([k, x]) => k !== "lastTest" && x) ? "configured_unverified" : "not_configured";
+  }
+  const t2 = lastTest(i);
+  if (t2 && !t2.ok) return "failed";
+  if (!t2) return "configured_unverified";
+  return i.effective === "live" ? "live" : "connected";
+}
+var ok = (message, sandbox) => ({ ok: true, at: (/* @__PURE__ */ new Date()).toISOString(), message, ...sandbox === void 0 ? {} : { sandbox } });
+var bad2 = (message) => ({ ok: false, at: (/* @__PURE__ */ new Date()).toISOString(), message });
+function why(name, status) {
+  if (status === 401) return bad2(`${name} refused the key (401). Check that it was copied completely and is not revoked.`);
+  if (status === 403) return bad2(`${name} accepted the key but it lacks permission (403). Give it the access listed in the setup guide.`);
+  if (status === 404) return bad2(`${name} could not find the account, calendar or model (404). Check the ID in this screen.`);
+  if (status === 429) return bad2(`${name} is limiting requests (429). Try again in a minute.`);
+  if (status >= 500) return bad2(`${name} is having trouble (${status}). Try again later.`);
+  return bad2(`${name} answered ${status}.`);
+}
+async function run(provider, i) {
+  switch (provider) {
+    case "stripe": {
+      const key = env("STRIPE_SECRET_KEY"), sandbox = key.startsWith("sk_test_") || key.startsWith("rk_test_");
+      const r = await call(`https://api.stripe.com/v1/accounts/${encodeURIComponent(String(i.config.accountId))}`, { method: "GET", headers: { Authorization: `Bearer ${key}` } });
+      if (r.status >= 300) return why("Stripe", r.status);
+      if (r.body.charges_enabled !== true) return bad2("Stripe found the account, but it cannot take card payments yet. Tony must finish the Stripe onboarding.");
+      return ok(sandbox ? "Stripe test mode: the account is reachable and can take test payments." : "Stripe: the account is reachable and can take payments.", sandbox);
+    }
+    case "paypal": {
+      const sandbox = i.config.environment !== "live";
+      const r = await call(`${sandbox ? "https://api-m.sandbox.paypal.com" : "https://api-m.paypal.com"}/v1/oauth2/token`, {
+        method: "POST",
+        body: "grant_type=client_credentials",
+        headers: { Authorization: `Basic ${Buffer.from(`${env("PAYPAL_CLIENT_ID")}:${env("PAYPAL_CLIENT_SECRET")}`).toString("base64")}`, "Content-Type": "application/x-www-form-urlencoded" }
+      });
+      if (r.status >= 300) return why("PayPal", r.status);
+      return ok(sandbox ? "PayPal sandbox: the app keys work." : "PayPal: the app keys work.", sandbox);
+    }
+    case "email": {
+      const from = env("EMAIL_FROM"), domain = from.replace(/^.*<|>.*$/g, "").split("@")[1]?.toLowerCase();
+      const r = await call("https://api.resend.com/domains", { method: "GET", headers: { Authorization: `Bearer ${env("EMAIL_API_KEY")}` } });
+      if (r.status === 401 && /restricted/i.test(String(r.body?.name ?? ""))) return ok("Resend accepted the key (sending-only). Send a test message from the Manager to confirm the sender address.");
+      if (r.status >= 300) return why("Resend", r.status);
+      const d = (r.body.data ?? []).find((x) => x.name?.toLowerCase() === domain);
+      if (!d) return bad2(`Resend does not list ${domain ?? "the sender"} as a domain. Add and verify it in Resend.`);
+      if (d.status !== "verified") return bad2(`Resend lists ${domain} but it is "${d.status}". Finish the DNS records in Resend.`);
+      return ok(`Resend: ${domain} is verified.`);
+    }
+    case "sms": {
+      const account = env("SMS_ACCOUNT_ID");
+      const r = await call(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(account)}.json`, { method: "GET", headers: { Authorization: `Basic ${Buffer.from(`${account}:${env("SMS_API_KEY")}`).toString("base64")}` } });
+      if (r.status >= 300) return why("Twilio", r.status);
+      if (r.body.status !== "active") return bad2(`Twilio account is "${String(r.body.status)}", not active.`);
+      return ok(r.body.type === "Trial" ? "Twilio trial account: texts only reach verified numbers." : "Twilio: the account is active.", r.body.type === "Trial");
+    }
+    case "google_calendar": {
+      const { googleToken: googleToken2 } = await Promise.resolve().then(() => (init_outbound(), outbound_exports));
+      let token;
+      try {
+        token = await googleToken2();
+      } catch (e) {
+        return bad2(`Google refused the service account: ${e.message.slice(0, 120)}.`);
+      }
+      const r = await call(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(String(i.config.calendarId))}/events?maxResults=1&fields=kind`, { method: "GET", headers: { Authorization: `Bearer ${token}` } });
+      if (r.status === 404 || r.status === 403) return bad2('Google: the service account cannot see that calendar. Share the calendar with the service account email ("Make changes to events").');
+      if (r.status >= 300) return why("Google Calendar", r.status);
+      return ok("Google Calendar: the calendar is shared and reachable.");
+    }
+    case "web_push": {
+      const pub = Buffer.from(env("VAPID_PUBLIC_KEY"), "base64url"), priv = Buffer.from(env("VAPID_PRIVATE_KEY"), "base64url"), subject = env("VAPID_SUBJECT");
+      if (pub.length !== 65 || pub[0] !== 4 || priv.length !== 32) return bad2("The phone-alert keys have the wrong shape. Generate a new pair (setup guide).");
+      if (!/^(mailto:|https:\/\/)/.test(subject)) return bad2("VAPID_SUBJECT must start with mailto: or https://.");
+      try {
+        createPublicKey({ key: { kty: "EC", crv: "P-256", x: pub.subarray(1, 33).toString("base64url"), y: pub.subarray(33).toString("base64url") }, format: "jwk" });
+      } catch {
+        return bad2("The public phone-alert key is not a valid P-256 key.");
+      }
+      return ok("Phone-alert keys are valid (checked on the server; no alert sent).");
+    }
+    case "assistant": {
+      const r = await call(`https://api.openai.com/v1/models/${encodeURIComponent(String(i.config.model))}`, { method: "GET", headers: { Authorization: `Bearer ${env("OPENAI_API_KEY")}` } });
+      if (r.status >= 300) return why("OpenAI", r.status);
+      return ok(`OpenAI: the key works and model ${String(i.config.model)} is available.`);
+    }
+    case "n8n": {
+      const body = JSON.stringify({ id: `test-${Date.now()}`, type: "connection.test" }), ts = String(Math.floor(Date.now() / 1e3));
+      const sig = createHmac3("sha256", env("N8N_WEBHOOK_SECRET")).update(`${ts}.${body}`).digest("hex");
+      const r = await call(env("N8N_WEBHOOK_URL"), { method: "POST", body, timeoutMs: 6e3, headers: { "Content-Type": "application/json", "X-TCT-Timestamp": ts, "X-TCT-Signature": sig } });
+      if (r.status === 401) return bad2("n8n refused the signature. The secret in n8n must match N8N_WEBHOOK_SECRET.");
+      if (r.status === 404) return bad2('n8n has no workflow at that address. Publish "TC Tacos: event receiver" and use its Production URL.');
+      if (r.status >= 300) return why("n8n", r.status);
+      return ok("n8n accepted a signed test event.");
+    }
+    default:
+      return bad2("This service has no connection test.");
+  }
+}
+async function testConnection(i) {
+  if (!TESTABLE.includes(i.provider)) return bad2("This service has no connection test.");
+  if (i.missing.length) return bad2(`Not configured. Still missing: ${i.missing.join(", ")}.`);
+  try {
+    return await run(i.provider, i);
+  } catch (e) {
+    const err = e;
+    if (err.name === "TimeoutError" || err.name === "AbortError") return bad2("The service did not answer in time. Try again.");
+    return bad2("Could not reach the service. Check the address and try again.");
+  }
+}
+function walletStatus(stripe2, paypal2) {
+  const best = ["live", "connected", "configured_unverified", "failed", "demo", "not_configured"].find((s) => s === stripe2 || s === paypal2) ?? "not_configured";
+  return { status: best, message: "Apple Pay and Google Pay appear on the Stripe payment page when Stripe is on and wallets are enabled in the Stripe Dashboard; PayPal (and Venmo, in the US) appear when PayPal is on. Nothing to set here." };
+}
+
+// server/api/routes/manager.ts
 function endpoint(verbs, permission = "operations.manage", bodyLimit) {
   return apiHandler(Object.keys(verbs), async (ctx) => {
     const db = await ctx.db(), p = ctx.principal, method = ctx.req.method;
@@ -9866,8 +10070,35 @@ var integrationsRoute = endpoint({
     canEdit: p.role === "owner",
     automation: await automationStatus(tx),
     automationSecret: (process.env.AUTOMATION_SECRET ?? "").length >= 32,
-    integrations: (await tx.query(`select * from app.integration_settings where provider in (${Object.keys(REQUIREMENTS).map((k) => `'${k}'`).join(", ")}) order by display_name`)).map((r) => ({ ...describe(r), env: REQUIREMENTS[r.provider].env }))
+    ...await (async () => {
+      const list2 = (await tx.query(`select * from app.integration_settings where provider in (${Object.keys(REQUIREMENTS).map((k) => `'${k}'`).join(", ")}) order by display_name`)).map((r) => {
+        const d = describe(r), { lastTest: _t, ...config } = d.config;
+        return { ...d, config, env: REQUIREMENTS[r.provider].env, status: statusOf(d), lastTest: lastTest(d), testable: TESTABLE.includes(r.provider) };
+      });
+      const st = (k) => list2.find((x) => x.provider === k)?.status ?? "not_configured";
+      return { integrations: list2, wallets: walletStatus(st("stripe"), st("paypal")) };
+    })()
   })),
+  POST: async ({ read, p, ctx }) => {
+    const body = await ctx.json();
+    if (p.role !== "owner") throw conflict("Only the owner can test connections.", "owner_only");
+    if (body?.action === "retry_stuck") {
+      return read(async (tx) => {
+        const events = await tx.query(`update app.automation_events set status = 'pending', attempts = 0, available_at = now(), lease_until = null where status = 'failed' and attempts >= 6 returning id`);
+        const messages2 = await tx.query(`update app.notifications set status = 'pending', attempts = 0, scheduled_for = now(), error = null where status = 'failed' and created_at > now() - interval '7 days' returning id`);
+        return { retried: { events: events.length, messages: messages2.length } };
+      });
+    }
+    const i = parse(v.object({ provider: v.oneOf([...TESTABLE]), action: v.oneOf(["test"]) }), body);
+    const [row] = await read((tx) => tx.query("select * from app.integration_settings where provider = $1", [i.provider]));
+    if (!row) throw conflict("That service is not set up here.", "unknown_setting");
+    const result = await testConnection(describe(row));
+    return read(async (tx) => {
+      await tx.query(`update app.integration_settings set config = jsonb_set(coalesce(config, '{}'::jsonb), '{lastTest}', $2::jsonb) where provider = $1`, [i.provider, JSON.stringify(result)]);
+      const [after] = await tx.query("select * from app.integration_settings where provider = $1", [i.provider]);
+      return { result, status: statusOf(describe(after)) };
+    });
+  },
   PATCH: async ({ read, p, ctx }) => {
     const i = parse(v.object({ provider: v.oneOf(Object.keys(REQUIREMENTS)), mode: v.optional(v.oneOf(["disabled", "simulated", "live"])), config: v.optional({ run: (x) => typeof x === "object" && x !== null && !Array.isArray(x) ? x : void 0 }) }), await ctx.json());
     if (p.role !== "owner") throw conflict("Only the owner can change connections.", "owner_only");
@@ -9884,6 +10115,8 @@ var integrationsRoute = endpoint({
       if (mode === "live" && i.mode && next.missing.length) throw conflict(`Still missing: ${next.missing.join(", ")}.`, "not_ready");
       if (ctx.environment === "demo" && mode === "live") throw conflict("The demo cannot use real services.", "demo_only_simulated");
       if (ctx.environment === "live" && mode === "simulated") throw conflict("The live system cannot use simulated services.", "live_never_simulated");
+      const strip = (c2) => JSON.stringify(Object.entries(c2).filter(([k]) => k !== "lastTest").sort());
+      if (strip(config) !== strip(row.config)) delete config.lastTest;
       await tx.query("update app.integration_settings set mode = $2, config = $3::jsonb where provider = $1", [i.provider, mode, JSON.stringify(config)]);
       return { integration: next };
     });

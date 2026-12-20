@@ -824,3 +824,10 @@ replaced the stop-after-each-section rule for this work. Task list:
   Portal "Working…" notice added. Details in [QA_REPORT.md](QA_REPORT.md).
 - Four n8n workflows created, unpublished ([AUTOMATION_REGISTRY.md](AUTOMATION_REGISTRY.md)).
 - No external service is connected; production is unchanged.
+
+## Handover pass — 2026-12-20 (late)
+Connection center (statuses, Test connection, setup steps), provider tests with
+simulated answers, stuck-work recovery, simulated-commission labels, fuller demo
+scenario (local + hosted demo), owner training set (docs/START_HERE.md and eight
+guides, screenshots in docs/screenshots). Report: docs/FINAL_ACCEPTANCE_REPORT.md.
+Production and the live database unchanged.

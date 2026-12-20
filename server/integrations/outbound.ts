@@ -33,7 +33,7 @@ export async function deliverToN8n(event: object): Promise<void> {
 export interface CalendarEvent { bookingId: string; title: string; description: string; location: string; startsAt: string; endsAt: string }
 const b64 = (s: string) => Buffer.from(s).toString('base64url');
 
-async function googleToken(): Promise<string> {
+export async function googleToken(): Promise<string> {
   const sa = JSON.parse(env('GOOGLE_SERVICE_ACCOUNT_JSON')) as { client_email: string; private_key: string };
   const now = Math.floor(Date.now() / 1000);
   const head = `${b64(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${b64(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/calendar.events', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }))}`;

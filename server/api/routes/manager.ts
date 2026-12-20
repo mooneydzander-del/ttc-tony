@@ -14,6 +14,7 @@ import { automationStatus, businessReport } from '../../domain/reports.ts';
 import { createPortalLink, enterRequest } from '../../domain/requests.ts';
 import { addDays, today } from '../../domain/time.ts';
 import { describe, REQUIREMENTS } from '../../integrations/registry.ts';
+import { lastTest, statusOf, testConnection, TESTABLE, walletStatus } from '../../integrations/check.ts';
 import { isPushEndpoint } from '../../integrations/push.ts';
 import { processNow } from '../../messaging/jobs.ts';
 import { preferences, wants, type Channel } from '../../messaging/queue.ts';
@@ -232,8 +233,36 @@ export const push = endpoint({
 export const integrationsRoute = endpoint({
   GET: ({ read, p, ctx }) => read(async (tx) => ({
     environment: ctx.environment, canEdit: p.role === 'owner', automation: await automationStatus(tx), automationSecret: (process.env.AUTOMATION_SECRET ?? '').length >= 32,
-    integrations: (await tx.query<Row<'integration_settings'>>(`select * from app.integration_settings where provider in (${Object.keys(REQUIREMENTS).map((k) => `'${k}'`).join(', ')}) order by display_name`)).map((r) => ({ ...describe(r), env: REQUIREMENTS[r.provider].env })),
+    ...(await (async () => {
+      const list = (await tx.query<Row<'integration_settings'>>(`select * from app.integration_settings where provider in (${Object.keys(REQUIREMENTS).map((k) => `'${k}'`).join(', ')}) order by display_name`)).map((r) => {
+        const d = describe(r), { lastTest: _t, ...config } = d.config;
+        return { ...d, config, env: REQUIREMENTS[r.provider].env, status: statusOf(d), lastTest: lastTest(d), testable: (TESTABLE as readonly string[]).includes(r.provider) };
+      });
+      const st = (k: string) => list.find((x) => x.provider === k)?.status ?? 'not_configured';
+      return { integrations: list, wallets: walletStatus(st('stripe'), st('paypal')) };
+    })()),
   })),
+  POST: async ({ read, p, ctx }) => {
+    const body = await ctx.json();
+    if (p.role !== 'owner') throw conflict('Only the owner can test connections.', 'owner_only');
+    if ((body as { action?: unknown })?.action === 'retry_stuck') {
+      // Work that gave up after every retry goes back in the queue once, on the owner's word.
+      return read(async (tx) => {
+        const events = await tx.query(`update app.automation_events set status = 'pending', attempts = 0, available_at = now(), lease_until = null where status = 'failed' and attempts >= 6 returning id`);
+        const messages = await tx.query(`update app.notifications set status = 'pending', attempts = 0, scheduled_for = now(), error = null where status = 'failed' and created_at > now() - interval '7 days' returning id`);
+        return { retried: { events: events.length, messages: messages.length } };
+      });
+    }
+    const i = parse(v.object({ provider: v.oneOf([...TESTABLE]), action: v.oneOf(['test']) }), body);
+    const [row] = await read((tx) => tx.query<Row<'integration_settings'>>('select * from app.integration_settings where provider = $1', [i.provider]));
+    if (!row) throw conflict('That service is not set up here.', 'unknown_setting');
+    const result = await testConnection(describe(row));
+    return read(async (tx) => {
+      await tx.query(`update app.integration_settings set config = jsonb_set(coalesce(config, '{}'::jsonb), '{lastTest}', $2::jsonb) where provider = $1`, [i.provider, JSON.stringify(result)]);
+      const [after] = await tx.query<Row<'integration_settings'>>('select * from app.integration_settings where provider = $1', [i.provider]);
+      return { result, status: statusOf(describe(after)) };
+    });
+  },
   PATCH: async ({ read, p, ctx }) => {
     const i = parse(v.object({ provider: v.oneOf(Object.keys(REQUIREMENTS)), mode: v.optional(v.oneOf(['disabled', 'simulated', 'live'])), config: v.optional({ run: (x: unknown) => (typeof x === 'object' && x !== null && !Array.isArray(x) ? x as Record<string, unknown> : undefined) }) }), await ctx.json());
     if (p.role !== 'owner') throw conflict('Only the owner can change connections.', 'owner_only');
@@ -249,6 +278,8 @@ export const integrationsRoute = endpoint({
       if (mode === 'live' && i.mode && next.missing.length) throw conflict(`Still missing: ${next.missing.join(', ')}.`, 'not_ready');
       if (ctx.environment === 'demo' && mode === 'live') throw conflict('The demo cannot use real services.', 'demo_only_simulated');
       if (ctx.environment === 'live' && mode === 'simulated') throw conflict('The live system cannot use simulated services.', 'live_never_simulated');
+      const strip = (c: Record<string, unknown>) => JSON.stringify(Object.entries(c).filter(([k]) => k !== 'lastTest').sort());
+      if (strip(config) !== strip(row.config as Record<string, unknown>)) delete config.lastTest;
       await tx.query('update app.integration_settings set mode = $2, config = $3::jsonb where provider = $1', [i.provider, mode, JSON.stringify(config)]);
       return { integration: next };
     });

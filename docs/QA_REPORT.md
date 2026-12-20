@@ -112,7 +112,17 @@ Portal and Manager are hidden from search on purpose. Their 96 is the normal
 
 ## Not verified
 - Anything on a hosted database or preview (password, action A1).
-- The code that calls Twilio, Google Calendar and OpenAI: no test with simulated answers either.
+- Real answers from Twilio, Google Calendar and OpenAI (simulated answers are now tested, see below).
 - Any real provider: payments, email, texts, push, Google Calendar, n8n calls.
 - Installing on a physical iPhone or Android phone.
 - The agreement text and policies, legally.
+
+## Handover pass (2026-12-20, late)
+- Connection center: six statuses, owner-only Test connection, How to connect steps, wallets row. Tests: `tests/providers.test.ts` (14, simulated provider answers only) and the integrations test in `tests/platform.test.ts`.
+- Provider adapters with simulated answers: success, 401, 403, 404, 429, 5xx, timeout, network failure, recovery, for Stripe, PayPal, Resend, Twilio, Google Calendar, web push, OpenAI, n8n.
+- Recovery: owner can put stuck automation work and failed messages back in the queue (tested; the retried event was delivered at once).
+- Commission statement labels demo entries "Simulated, no money moved"; Stripe entries "Collected by Stripe automatically"; PayPal "Owed, not paid yet".
+- n8n event receiver with pinned input: genuine accepted (exec 46), forged refused (47), 13-minute-old refused (48).
+- Demo data: pending quote (Diego Morales) and completed event with balance paid (Elena Ruiz) added locally and on the hosted demo (insert only, demo-guarded).
+- Found and fixed: ad tracking showed "Configured, not tested" with nothing entered.
+- Results: `npm test` 119/119, typecheck clean, `node --check` all JS, role-test 36/36.

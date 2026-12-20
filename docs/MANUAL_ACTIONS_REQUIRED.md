@@ -89,3 +89,9 @@ run one small real test before announcing it (D3/D4: use test mode first).
 The live chat workflow `YwuMiZDr3Q6JVrZU` still has fixed prices and mentions
 the old booking calendar. Update its prompt when C5 is published, and add any
 new domain to its allowed addresses.
+
+## A7. Automation secrets into Vercel and n8n (2026-12-20)
+Values are in the git-ignored `.local/automation-secrets.demo.json` (never printed).
+The Vercel CLI here is not signed in and the n8n connector cannot create credentials,
+so these steps are yours: docs/INTEGRATION_SETUP_GUIDE.md → n8n, Steps A–D
+(Vercel Preview env, n8n Crypto + Bearer credentials, protection-bypass decision, test then publish).

@@ -479,6 +479,27 @@ test('integrations: the demo can only simulate; nothing looks connected without 
   const x = await accepted(freeDate(175));
   assert.match((await one(demo, 'select attention from app.bookings where id = $1', [x.bookingId])).attention, /Online payment is off/);
   await ok('/api/manager/integrations', { method: 'PATCH', as: 'owner', body: { provider: 'payments', mode: 'simulated' } });
+  // Connection center: honest statuses; a test is owner-only, never hits a provider without settings, and is stored.
+  const d = await ok('/api/manager/integrations', { as: 'owner' });
+  const by = Object.fromEntries((d.integrations as Json[]).map((i) => [i.provider, i]));
+  assert.equal(by.email.status, 'demo', 'simulated shows as demo, never connected');
+  assert.ok((d.integrations as Json[]).every((i) => !['connected', 'live'].includes(i.status as string)));
+  assert.ok(d.wallets && typeof (d.wallets as Json).status === 'string');
+  await refused('/api/manager/integrations', 409, 'owner_only', { method: 'POST', as: 'admin', body: { provider: 'sms', action: 'test' } });
+  const keep = process.env.SMS_API_KEY; delete process.env.SMS_API_KEY;
+  const t = await ok('/api/manager/integrations', { method: 'POST', as: 'owner', body: { provider: 'sms', action: 'test' } });
+  if (keep !== undefined) process.env.SMS_API_KEY = keep;
+  assert.equal((t.result as Json).ok, false); assert.match((t.result as Json).message as string, /Not configured/);
+  const after = ((await ok('/api/manager/integrations', { as: 'owner' })).integrations as Json[]).find((i) => i.provider === 'sms')!;
+  assert.equal((after.lastTest as Json).ok, false);
+  assert.equal((after.config as Json).lastTest, undefined, 'the stored test is not shown as an editable setting');
+  // Recovery: work that gave up goes back in the queue only on the owner's word.
+  const [ev] = await demo.query<{ id: string }>(`insert into app.automation_events (event_type, aggregate_type, aggregate_id, payload, idempotency_key, status, attempts, last_error) values ('test.stuck', 'test', gen_random_uuid(), '{}'::jsonb, 'test-stuck-' || gen_random_uuid(), 'failed', 6, 'n8n answered 502') returning id`);
+  await refused('/api/manager/integrations', 409, 'owner_only', { method: 'POST', as: 'admin', body: { action: 'retry_stuck' } });
+  const rr = await ok('/api/manager/integrations', { method: 'POST', as: 'owner', body: { action: 'retry_stuck' } });
+  assert.ok((rr.retried as Json).events as number >= 1);
+  assert.ok(['pending', 'processing', 'delivered'].includes((await one(demo, 'select status from app.automation_events where id = $1', [ev.id])).status), 'back in the queue (or already delivered)');
+  await demo.query('delete from app.automation_events where id = $1', [ev.id]);
 });
 
 test('automation endpoint: secret required, jobs repeatable, answers carry no customer data', async () => {
@@ -727,8 +748,8 @@ test('time: business days across daylight saving changes', () => {
 
 test('demo reset clears platform records too and keeps the accounts', async () => {
   const c = await resetDemo(demo);
-  assert.equal(c.bookings, 3);
-  assert.equal((await demo.query('select 1 from app.commission_entries')).length, 2);
+  assert.equal(c.bookings, 4);
+  assert.equal((await demo.query('select 1 from app.commission_entries')).length, 3);
   assert.equal((await demo.query('select 1 from app.payment_events')).length, 0);
   assert.equal((await api('/api/agency/earnings', { as: 'agency' })).status, 200);
 });
