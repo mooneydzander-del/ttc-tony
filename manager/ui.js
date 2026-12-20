@@ -122,7 +122,7 @@
     switch (f.type) {
       case 'area': input = h('textarea.input', { ...base, rows: f.rows || 3, value: value ?? '' }); read = () => input.value.trim() || null; break;
       case 'select':
-        input = h('select.input', base, f.options.map(([v, l]) => h('option', { value: v ?? '' }, l))); input.value = value ?? '';
+        input = h('select.input', base, f.options.map(([v, l]) => h('option', { value: v ?? '' }, l))); input.value = value ?? (f.options.some(([v]) => v === null || v === '') ? '' : f.options[0]?.[0] ?? '');
         read = () => { const o = f.options.find(([v]) => String(v ?? '') === input.value); return o ? o[0] : null; }; break;
       case 'check':
         input = h('input', { id, name: f.key, type: 'checkbox', checked: !!value }); read = () => input.checked;

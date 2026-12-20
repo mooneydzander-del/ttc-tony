@@ -129,6 +129,10 @@ export function changePolicy(db: Db, p: Principal, input: unknown, requestId: st
   const all = { ...POLICY, ...CAPACITY };
   const values = parse(v.object(Object.fromEntries(Object.entries(all).map(([k, [, c]]) => [k, v.optional(c)]))), input) as Cols;
   return withPrincipal(db, p, async (tx) => {
+    const now = await readPolicy(tx), next = { ...now.policy, ...now.capacity, ...values };
+    for (const [low, high] of [['minGuests', 'maxGuests'], ['minNoticeDays', 'maxAdvanceDays']]) {
+      if (next[low] != null && next[high] != null && Number(next[low]) > Number(next[high])) throw bad({ field: high, issue: 'must be higher than the minimum' });
+    }
     for (const [fields, table] of [[POLICY, 'booking_policy'], [CAPACITY, 'business_settings']] as const) {
       const keys = Object.keys(values).filter((k) => k in fields);
       if (keys.length) await tx.query(`update app.${table} set ${keys.map((k, i) => `${fields[k][0]} = $${i + 1}`).join(', ')} where id`, keys.map((k) => (values[k] === '' ? null : values[k])));

@@ -6,7 +6,7 @@
 window.TCMSettings = function (app) {
   'use strict';
   const { t, h, api, act, dialog, form, toast, says, money, day, stamp, today, addDays, cap, fmt, noon, DAYS, lang } = window.TCM;
-  const { draw, go, tag, options, facts, clean, name, item, list, card, title, back, KIND, STATUS } = app;
+  const { draw, go, tag, options, facts, clean, name, item, list, card, title, back, KIND, STATUS, SOURCE } = app;
   const toMore = () => back('#/more', t('More'));
   const snake = (k) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
   const siteSaved = () => t('Saved. The website updates in about a minute.');
@@ -59,7 +59,7 @@ window.TCMSettings = function (app) {
 
   async function announcements() {
     const d = await api('admin/content'), types = { notice: t('Notice'), closure: t('Closed'), vacation: t('Vacation'), holiday_hours: t('Holiday hours'), promotion: t('Promotion') };
-    const F = [{ key: 'type', label: t('Kind'), type: 'select', options: options(types), wide: true }, ...two('title', t('Title')), ...two('message', t('Message'), 'area'), { key: 'startsAt', label: t('Show from'), type: 'datetime' }, { key: 'endsAt', label: t('Show until'), type: 'datetime' }, ...two('ctaLabel', t('Button text')), { key: 'ctaUrl', label: t('Button link'), wide: true, hint: t('A page like /book. Leave the button empty if you do not need one.') }];
+    const F = [{ key: 'type', label: t('Kind'), type: 'select', options: options(types), wide: true }, ...two('title', t('Title'), 'text', must), ...two('message', t('Message'), 'area'), { key: 'startsAt', label: t('Show from'), type: 'datetime' }, { key: 'endsAt', label: t('Show until'), type: 'datetime' }, ...two('ctaLabel', t('Button text')), { key: 'ctaUrl', label: t('Button link'), wide: true, hint: t('A page like /book. Leave the button empty if you do not need one.') }];
     const open = (r) => editContent('announcement', r ? t('Edit announcement') : t('New announcement'), F, r, { onColumn: 'status', remove: true });
     const when = (a) => [types[a.type], a.starts_at && `${t('from')} ${stamp(a.starts_at)}`, a.ends_at && `${t('until')} ${stamp(a.ends_at)}`].filter(Boolean).join(' · ');
     return [toMore(), title(t('Announcements'), addButton(t('New announcement'), () => open())), h('section.card', list(d.announcements.map((a) => editRow(name(a, 'title') || t('Untitled'), when(a), a.status === 'published', () => open(a))), t('No announcements. Add one for a vacation, holiday hours or a promotion.')))];
@@ -169,7 +169,7 @@ window.TCMSettings = function (app) {
       h('div.tiles', tiles.map(([a, b]) => h('div', h('span.big.num', a), h('span', b)))),
       h('div.cols.more-grid', card(t('Money received by month'), bars('receivedCents', money, t('Money received by month'))), card(t('Events by month'), bars('events', String, t('Events by month')))),
       h('details.card', h('summary', t('Monthly numbers as a table')), h('table', h('thead', h('tr', h('th', t('Month')), h('th.r', t('Received')), h('th.r', t('Events')))), h('tbody', r.months.map((m) => h('tr', h('td', month(m.month, true)), h('td.r', money(m.receivedCents)), h('td.r', m.events)))))),
-      h('div.cols.more-grid', card(t('Events by kind'), small(r.byType.map((x) => [KIND()[x.type] || x.type, x.events]), none)), card(t('Events by package'), small(r.byPackage.map((x) => [x[lang()], x.events]), none)), card(t('Where requests came from'), small(r.sources.map((x) => [x.source, x.requests]), t('No requests in these dates.'))))];
+      h('div.cols.more-grid', card(t('Events by kind'), small(r.byType.map((x) => [KIND()[x.type] || x.type, x.events]), none)), card(t('Events by package'), small(r.byPackage.map((x) => [x[lang()], x.events]), none)), card(t('Where requests came from'), small(r.sources.map((x) => [SOURCE()[x.source] || x.source, x.requests]), t('No requests in these dates.'))))];
   }
 
   // ---------------------------------------------------------- commission

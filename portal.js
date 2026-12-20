@@ -294,13 +294,15 @@
   function pay(bookingId, kind) {
     track('payment_start', { kind: kind });
     act(function () { return api('/api/portal/checkout', { bookingId: bookingId, kind: kind, language: lang() }); }, function (r) {
-      if (r.url.charAt(0) === '/') { location.hash = r.url.split('#')[1]; return load(true); }
+      if (r.url.charAt(0) === '/') { show(r.url.split('#')[1]); return load(true); }
       location.href = r.url;
     });
   }
 
   /* ── Paying ────────────────────────────────────────── */
   function payment(id) { return data.payments.filter(function (p) { return p.id === id; })[0]; }
+  /* Change the address without a hashchange: the page draws once, after the new data arrives. */
+  function show(path) { history.pushState(null, '', '#' + path); }
   function leave(p) { location.hash = p ? '#/booking/' + p.bookingId : '#/'; load(true); }
   function demoPay(id) {
     var p = payment(id);
@@ -308,7 +310,7 @@
     if (p.status !== 'pending') { location.hash = '#/paid/' + id; draw(); return; }
     var c = el('div', 'pt-card pt-pay');
     var t = el('h1', 'fl-title', u().dpTitle); t.tabIndex = -1;
-    function finish(o) { act(function () { return api('/api/demo/checkout', { paymentId: id, outcome: o }); }, function () { location.hash = '#/paid/' + id; return load(true); }); }
+    function finish(o) { act(function () { return api('/api/demo/checkout', { paymentId: id, outcome: o }); }, function () { show('/paid/' + id); return load(true); }); }
     add(c, el('span', 'pt-badge', u().demoTag), t, el('p', null, u().dpBody), add(el('p', 'tk-total'), el('span', null, u().kind[p.kind]), el('strong', null, money(p.amountCents))),
       add(el('p', 'cal-actions'), button(u().dpOk, 'btn-primary btn-lg', function () { finish('succeeded'); }), button(u().dpBad, 'btn-ghost-dark', function () { finish('failed'); })),
       add(el('p'), button(u().dpBack, 'pt-link', function () { leave(p); })));

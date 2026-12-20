@@ -22,6 +22,7 @@
   const METHOD = () => ({ cash: t('Cash'), check: t('Check'), transfer: t('Bank transfer'), card: t('Card'), paypal: 'PayPal', other: t('Other') });
   const STATUS = () => ({ accepting: t('Open for bookings'), approval_required: t('Open, every date needs approval'), limited: t('Open, few dates left'), paused: t('Paused'), closed: t('Closed') });
   const BLOCK = () => ({ closed: t('Closed'), blackout: t('Not taking events'), maintenance: t('Truck maintenance'), time_off: t('Day off'), other: t('Not available') });
+  const SOURCE = () => ({ website: t('Website'), phone: t('Phone or text'), email: t('Email'), chat: t('Chat'), manager: t('In person') });
   const tag = (pair) => pair && h('span.tag', { class: pair[1] }, pair[0]);
   const options = (o) => Object.entries(o);
   const person = (e) => [e.guests && t('{n} guests', { n: e.guests }), e.city].filter(Boolean).join(' · ');
@@ -129,7 +130,7 @@
 
   // ---------------------------------------------------------- quote editor
   const LINE = () => ({ package: t('Package'), add_on: t('Extra'), guests: t('Guests'), surcharge: t('Surcharge'), travel: t('Travel'), fee: t('Fee'), discount: t('Discount'), tax: t('Tax'), adjustment: t('Adjustment') });
-  const OPEN = () => ({ package: t('No package chosen'), guests: t('Guest pricing is not set'), travel: t('Travel price is not set'), add_ons: t('An extra has no price'), date: t('Date pricing is not set') });
+  const OPEN = () => ({ guests: t('no price rule for guests yet'), add_ons: t('an extra has no price'), promo: t('the promo code does not apply') });
   function quoteSheet(d) {
     const r = d.request, s = d.suggestion, draft = d.quotes.find((q) => q.status === 'draft'), e = draft || {};
     const lines = (draft ? draft.lines : s.lines).map((l) => ({ ...l, unitPriceCents: Math.abs(l.unitPriceCents) }));
@@ -184,7 +185,7 @@
     more.querySelector('.form').append(...['type', 'venueName', 'address', 'city', 'notes'].map((k) => f.items[k].node));
     deposit = f.items.depositCents; deposit.input.addEventListener('input', add);
     redraw();
-    const sheet = dialog(t('Quote for {name}', { name: r.customer }), !draft && s.open && s.open.length > 0 && h('p.hint', `${t('Check the price yourself')}: ${s.open.map((o) => OPEN()[o] || o).join(', ')}.`), f);
+    const sheet = dialog(t('Quote for {name}', { name: r.customer }), !draft && s.open.some((o) => OPEN()[o]) && h('p.hint', `${t('Check the price yourself')}: ${s.open.map((o) => OPEN()[o]).filter(Boolean).join(', ')}.`), f);
   }
 
   const contactRows = (c) => [[t('Phone'), c.phone && h('a', { href: `tel:${c.phone}` }, c.phone)], [t('Email'), c.email && h('a', { href: `mailto:${c.email}` }, c.email)], [t('Language'), c.language === 'es' ? 'Español' : 'English']];
@@ -211,7 +212,7 @@
         h('div.row', d.booking ? h('a.btn', { href: `#/bookings/${d.booking.id}` }, t('Open booking')) : r.status !== 'closed' && h('button.btn', { type: 'button', onclick: () => quoteSheet(d) }, draft ? t('Continue the quote') : sent ? t('Change the quote') : t('Prepare quote')),
           h('a.btn.quiet', { href: `#/messages/${r.customerId}` }, t('Message')),
           !d.booking && (r.status === 'closed' ? act(t('Reopen'), async () => { await api('manager/requests', 'PATCH', { id, action: 'reopen' }); draw(true); }, { kind: 'quiet' }) : h('button.btn.quiet.danger', { type: 'button', onclick: closeSheet }, t('Close request'))))),
-      h('div.cols.two', card(t('The event'), facts([[t('Date'), day(r.eventDate, true)], [t('Time'), [clock(r.startTime), r.durationMinutes && t('{n} hours', { n: r.durationMinutes / 60 })].filter(Boolean).join(' · ')], [t('Event'), KIND()[r.eventType]], [t('Guests'), r.guests], [t('Place'), [r.venueName, r.address, r.city].filter(Boolean).join(', ')], [t('Package'), r.package], [t('Menu'), names((r.selections || {}).menuItems)], [t('Extras'), names((r.selections || {}).addOns)], [t('Allergies'), r.dietary], [t('Promo code'), r.promoCode], [t('Their message'), r.message], [t('Website estimate'), r.estimate && r.estimate.totalCents ? money(r.estimate.totalCents) : null], [t('Received'), stamp(r.createdAt)], [t('Came from'), [r.source, a.utmSource || a.utm_source].filter(Boolean).join(' · ')]])),
+      h('div.cols.two', card(t('The event'), facts([[t('Date'), day(r.eventDate, true)], [t('Time'), [clock(r.startTime), r.durationMinutes && t('{n} hours', { n: r.durationMinutes / 60 })].filter(Boolean).join(' · ')], [t('Event'), KIND()[r.eventType]], [t('Guests'), r.guests], [t('Place'), [r.venueName, r.address, r.city].filter(Boolean).join(', ')], [t('Package'), r.package], [t('Menu'), names((r.selections || {}).menuItems)], [t('Extras'), names((r.selections || {}).addOns)], [t('Allergies'), r.dietary], [t('Promo code'), r.promoCode], [t('Their message'), r.message], [t('Website estimate'), r.estimate && r.estimate.totalCents ? money(r.estimate.totalCents) : null], [t('Received'), stamp(r.createdAt)], [t('Came from'), [SOURCE()[r.source] || r.source, a.utmSource].filter(Boolean).join(' · ')]])),
         h('div.cols', card(t('Customer'), facts(contactRows(d.customer)), h('div.row', shareLink(r.customerId))),
           card(t('Private note'), form([{ key: 'notes', label: t('Only your team sees this'), type: 'area' }], { values: { notes: r.managerNotes }, done: t('Saved.'), save: (v) => api('manager/requests', 'PATCH', { id, action: 'note', notes: v.notes }) })))),
       d.quotes.length > 0 && card(t('Quotes'), d.quotes.map(quoteView))];
@@ -354,7 +355,7 @@
     '': home, calendar, messages, payments, more, crew, 'days-off': daysOff, password,
     requests: (id, x) => (id === 'new' ? newRequest(id, x) : !id || id === 'list' ? requests(id, x) : request(id)), bookings: (id, x) => (!id || id === 'list' ? bookings(id, x) : booking(id)),
   };
-  Object.assign(ROUTES, window.TCMSettings({ draw: (k) => draw(k), go, me: () => me, env: () => env, counts, frame: () => frame(), setCount: (k, n) => { counts[k] = n; frame(); }, tag, options, facts, clean, name, item, list, card, title, back, KIND, STATUS }));
+  Object.assign(ROUTES, window.TCMSettings({ draw: (k) => draw(k), go, me: () => me, env: () => env, counts, frame: () => frame(), setCount: (k, n) => { counts[k] = n; frame(); }, tag, options, facts, clean, name, item, list, card, title, back, KIND, STATUS, SOURCE }));
   const ICON = { home: 'M3 11l9-7 9 7v9h-6v-6H9v6H3z', calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5', requests: 'M4 5h16v14H4zM4 14h5l1.5 2.5h3L15 14h5', bookings: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', more: 'M4 7h16M4 12h16M4 17h16', bell: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4' };
   function icon(n) {
     const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
