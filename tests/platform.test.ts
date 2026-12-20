@@ -609,6 +609,50 @@ test('stripe: signed webhooks only; deposit confirms, takes the $50 fee once, re
   assert.equal(verifyStripeSignature('{}', 'nonsense', 'x'), false);
 });
 
+test('paypal: forged webhooks refused; an approved order is captured once; commission is owed once and reversed on refund', async () => {
+  const b = await liveBooking();
+  await live.query(`update app.commission_terms set is_active = true, agreed_at = now(), agreed_by = (select id from app.users limit 1) where id`);
+  await live.query(`update app.integration_settings set mode = 'live', config = '{"environment":"sandbox"}' where provider = 'paypal'`);
+  const p = await one<{ id: string }>(live, `insert into app.payments (booking_id, kind, status, amount_cents, provider, provider_payment_id, commission_cents) values ($1, 'deposit', 'pending', 20000, 'paypal', 'ORDER1', 5000) returning id`, [b.id]);
+  const calls: string[] = [];
+  let genuine = false;
+  setHttp(async (url, init) => {
+    const u = String(url), headers = init!.headers as Record<string, string>;
+    assert.ok(u.startsWith('https://api-m.sandbox.paypal.com/'), 'sandbox unless told otherwise');
+    calls.push(u.slice(32));
+    const answer = u.endsWith('/oauth2/token') ? { access_token: 't' }
+      : u.endsWith('/verify-webhook-signature') ? { verification_status: genuine ? 'SUCCESS' : 'FAILURE' }
+        : u.endsWith('/ORDER1/capture') ? { purchase_units: [{ payments: { captures: [{ id: 'CAP1', status: 'COMPLETED', custom_id: p.id, amount: { value: '200.00' } }] } }] } : null;
+    if (u.endsWith('/capture')) assert.equal(headers['PayPal-Request-Id'], 'capture-ORDER1', 'a retry cannot charge twice');
+    assert.ok(answer, `unexpected call ${u}`);
+    return new Response(JSON.stringify(answer), { status: 200 });
+  });
+  const send = (event: Json) => api('/api/webhooks/paypal', { raw: JSON.stringify(event), origin: null });
+  const approved = { id: 'WH-1', event_type: 'CHECKOUT.ORDER.APPROVED', resource: { id: 'ORDER1', purchase_units: [{ custom_id: p.id }] } };
+  const captured = { id: 'WH-2', event_type: 'PAYMENT.CAPTURE.COMPLETED', resource: { id: 'CAP1', status: 'COMPLETED', custom_id: p.id, amount: { value: '200.00' } } };
+  const refunded = { id: 'WH-3', event_type: 'PAYMENT.CAPTURE.REFUNDED', resource: { id: 'REF1', custom_id: p.id, links: [{ rel: 'up', href: 'https://x.invalid/v2/payments/captures/CAP1' }], seller_payable_breakdown: { total_refunded_amount: { value: '200.00' } } } };
+  const ledger = () => live.query<{ kind: string; amount_cents: number; status: string }>('select kind, amount_cents, status from app.commission_entries where booking_id = $1 order by created_at, kind', [b.id]);
+  try {
+    await inLive(async () => {
+      assert.equal((await send(approved)).status, 401);
+      assert.equal((await one(live, 'select status from app.payments where id = $1', [p.id])).status, 'pending');
+      genuine = true;
+      assert.equal((await send(approved)).body.result, 'applied');
+      assert.equal((await send(approved)).body.result, 'ignored');
+      assert.equal((await send(captured)).body.result, 'ignored', 'PayPal also reports the capture itself');
+      assert.equal(calls.filter((c) => c.endsWith('/capture')).length, 1);
+      assert.equal((await one(live, 'select status from app.bookings where id = $1', [b.id])).status, 'confirmed');
+      const earned = await ledger();
+      assert.equal(earned.length, 1);
+      assert.equal(earned[0].amount_cents, 5000);
+      assert.notEqual(earned[0].status, 'collected', 'PayPal pays TC Tacos in full, so the commission is still owed');
+      assert.equal((await send(refunded)).body.result, 'applied');
+      assert.equal((await send(refunded)).body.result, 'duplicate');
+    });
+    assert.deepEqual((await ledger()).map((e) => e.kind), ['earned', 'reversal']);
+  } finally { setHttp(async (url) => { throw new Error(`A test tried to call ${String(url)}`); }); }
+});
+
 test('live messages: blocked while disconnected; real sending uses the idempotency key, retries, and fills the private link late', async () => {
   const c = await one<{ id: string }>(live, `insert into app.customers (full_name, email) values ('Mail Test', 'mail@example.invalid') returning id`);
   const add = (k: string) => one<{ id: string }>(live, `insert into app.notifications (recipient_type, customer_id, channel, template, topic, to_address, subject, body, dedupe_key) values ('customer', $1, 'email', 'customer.test', 'account', 'mail@example.invalid', 'S', 'Open {portal_link}', $2) returning id`, [c.id, k]);

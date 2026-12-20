@@ -83,7 +83,7 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 
 .sheet { border: 0; border-radius: var(--r); padding: 0 20px 22px; width: min(620px, calc(100vw - 24px)); max-height: 92dvh; overflow: auto; background: var(--paper); color: inherit; } .sheet::backdrop { background: rgba(23, 21, 17, .6); } .sheet-head { position: sticky; top: 0; background: var(--paper); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0 10px; z-index: 1; } .sheet > * + * { margin-top: 14px; }
 .toasts { position: fixed; z-index: 20; left: 16px; right: 16px; bottom: calc(var(--tabs) + 16px + env(safe-area-inset-bottom)); display: grid; justify-items: center; pointer-events: none; } .toast { background: var(--char); color: #fff; padding: 12px 18px; border-radius: var(--r); max-width: 520px; font-weight: 600; } .toast.is-bad { background: #8a2212; }
-.gate { max-width: 430px; padding-top: 12vh; } .gate .brand { font-size: 1.8rem; } .gate .card { gap: 18px; padding: 24px; }
+.gate { max-width: 430px; padding-top: 12vh; } .gate .brand { font-size: 1.8rem; } .gate .brand b { color: #8a5a12; } .gate .card { gap: 18px; padding: 24px; }
 .wide-page main { max-width: 900px; padding-bottom: 60px; }
 .loading { color: var(--soft); padding: 40px 0; }
 
