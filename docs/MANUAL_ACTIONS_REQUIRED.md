@@ -11,7 +11,9 @@ Never write a secret in this file.
 - **Needs:** your Supabase and Vercel sign-in. No payment.
 - **Unlocks:** the whole demo online. **Check:** `/api/health` on the preview answers 200.
 
-### A2. Bring the demo database up to date
+### A2. Bring the demo database up to date (done 2026-12-20)
+- **Done through the Supabase connector:** migration 0010 applied to tc-tacos-demo only; its schema was compared with the local rehearsal (columns, constraints, policies, triggers, indexes, grants, functions: identical) and the ledger holds 10 migrations with matching checksums. Demo data added with inserts only (no reset): agency account, demo booking rules, simulated connections, demo agreement, price rules, code DEMO10, one $50 entry per paid booking, one new request. Existing accounts and passwords kept.
+- The steps below are only needed to redo it from this computer.
 - **Where:** PowerShell in the project folder, with the same string in a git-ignored `.env.local` as `DATABASE_URL`.
 - **Action:** `$env:APP_ENV = "demo"`, then `npm run db:migrate`, then `npm run demo:provision`. This rebuilds fictional demo data and writes new demo passwords to `.local/`.
 - **Why:** the hosted demo has migrations 1–9; the booking platform is migration 10.

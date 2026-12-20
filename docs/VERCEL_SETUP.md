@@ -9,6 +9,18 @@
 > yet, so it is unused, but its content is unknown. Fix: "Correct the Preview
 > settings" below.
 
+> **Update 2026-12-20, 21:20 Pacific:** the settings were re-entered and the
+> preview rebuilt. The API now reaches the tc-tacos-demo pooler (Supabase logs
+> show the attempts) but the password is refused: `28P01 password
+> authentication failed for user "postgres"`. Two Preview `DATABASE_URL`
+> entries apply to this branch (one for all preview branches, one for
+> `platform` only; the branch one wins), so both must hold the same, correct
+> string. Usual causes: `[YOUR-PASSWORD]` still in the string, the brackets
+> kept around the password, a password with `@ # ? / &` not percent-encoded,
+> or a password reset after the string was copied. Simplest fix: reset the demo
+> database password in Supabase to letters and digits only, paste it into the
+> copied string, update **both** entries, redeploy.
+
 ## Correct the Preview settings (about 10 minutes)
 
 1. Supabase → **tc-tacos-demo** → Connect → Transaction pooler. Copy the string

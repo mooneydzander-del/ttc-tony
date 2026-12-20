@@ -42,5 +42,5 @@ database yet: steps A1–A3 in
   email, chat or a shared document.
 - They work only on the demo database. To revoke them all, run
   `npm run demo:provision` against the demo: new passwords, old ones stop working.
-- The online demo gets an agency account once migration 0010 and
-  `demo:provision` have run there (step A2).
+- The online demo has an agency account since 2026-12-20; its password was added
+  to `.local/demo-credentials.hosted.json`. The other six kept their passwords.

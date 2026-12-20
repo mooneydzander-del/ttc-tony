@@ -77,7 +77,8 @@ Rules:
   only with the owner's approval, and is checked against the pre-0007 data
   snapshot in `.local/`. Supabase's free plan keeps no automatic backups:
   take a snapshot before every live migration.
-- Hosted state (2026-12-15): `tc-tacos-demo` has migrations 0001–0009,
+- Hosted state (2026-12-20): `tc-tacos-demo` has 0001–0010 (0010 applied through the connector with its ledger row and checksum, schema verified against a local rehearsal) and demo data including the platform settings. `tc-tacos` (live) is unchanged at 0001–0008.
+- Earlier hosted state (2026-12-15): `tc-tacos-demo` has migrations 0001–0009,
   stamp `demo`, website content and demo data. `tc-tacos` (live) has 0001–0008
   (applied 2026-12-15 with the owner's approval), stamp `live`, catalog
   only: no users, customers, bookings or payments. **0009 and the content
