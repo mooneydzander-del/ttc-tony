@@ -2,7 +2,15 @@
 
 Names only. Values go into Vercel (Settings → Environment Variables) or n8n,
 never into this repository, a chat or an email. Use Preview for demo values and
-Production for live values. Nothing below is connected today.
+Production for live values. Nothing below is connected today, except the demo
+database on the `platform` preview (`DATABASE_URL`, `APP_ENV`, `APP_ORIGINS`,
+working since 2026-12-20).
+
+**n8n credential missing:** the "TC Tacos event receiver" workflow needs an
+HMAC (Crypto) credential holding the same value as `N8N_WEBHOOK_SECRET`; until
+both exist it refuses every event. **Preview access for n8n:** n8n cannot pass
+the preview's Vercel login; testing n8n → site needs either a production
+address or a Vercel protection-bypass secret, which is the owner's decision.
 
 | Service | Server settings | Set in Manager → Connections | Without it |
 |---|---|---|---|

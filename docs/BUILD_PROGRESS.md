@@ -816,7 +816,11 @@ replaced the stop-after-each-section rule for this work. Task list:
 
 - Native booking (`/book`), customer portal (`/portal`), installable Manager
   (`/manager`), agency earnings (`/agency`), all on the shared API and database.
-- Migration 0010 applied to the local databases only. Hosted demo is at 0009,
-  live at 0008.
+- Migration 0010 applied to the local databases and to the hosted demo
+  (2026-12-20); live stays at 0008.
+- Hosted demo verified on the `platform` preview (2026-12-20): request, quote,
+  agreement, simulated deposit, one $50 commission, refund with one reversal.
+  Multi-role browser run `scripts/role-test.cjs` (local demo): 36 of 36.
+  Portal "Working…" notice added. Details in [QA_REPORT.md](QA_REPORT.md).
 - Four n8n workflows created, unpublished ([AUTOMATION_REGISTRY.md](AUTOMATION_REGISTRY.md)).
 - No external service is connected; production is unchanged.

@@ -8,7 +8,8 @@ Demo online
 - [x] Correct the demo `DATABASE_URL` in Vercel (Preview only)
 - [x] Update the demo database to migration 10
 - [x] Push `platform`, add its address to `APP_ORIGINS`
-- [ ] Sign in once as the demo owner on the preview `/manager` (browser pane) so the online quote, deposit and refund can be finished
+- [x] Online quote, deposit, $50 commission and refund finished on the preview
+- [ ] Optional: sign in as the demo agency on the preview `/agency` to see the earnings page online
 - [ ] Optional: delete the 17 old per-branch `DATABASE_URL` entries
 - [ ] Delete the Production `DATABASE_URL` for now
 
@@ -27,6 +28,7 @@ Go live
 - [ ] Approve the merge to `main`
 
 Connect
+- [ ] n8n: add the HMAC credential for the event receiver, set `AUTOMATION_SECRET`, then publish
 - [ ] n8n schedule, then email
 - [ ] Stripe **or** PayPal, tested in test mode first
 - [ ] Optional: phone notifications, Google Calendar, texts, assistant, ads

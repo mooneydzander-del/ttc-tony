@@ -31,7 +31,7 @@
         expired: 'This quote is past its date. Send Tony a message and he can update it.', declined: 'You declined this quote. Send Tony a message if you would like a new one.', preparing: 'Your quote is accepted. Tony is preparing the agreement and will let you know when it is ready to sign.', offline: 'Online payment is not available right now. Tony will contact you about the deposit.'
       },
       quote: function (n) { return 'Quote no. ' + n; }, req: function (n) { return 'Request no. ' + n; }, book: function (n) { return 'Booking no. ' + n; }, until: 'Valid until', total: 'Total', deposit: 'Deposit', due: 'Balance due', subtotal: 'Subtotal',
-      accept: 'Accept this quote', decline: 'Decline', declineAsk: 'Tell Tony why (optional)', declineGo: 'Decline the quote', keep: 'Keep the quote',
+      working: 'Working…', accept: 'Accept this quote', decline: 'Decline', declineAsk: 'Tell Tony why (optional)', declineGo: 'Decline the quote', keep: 'Keep the quote',
       guests: 'guests', from: 'from', to: 'to', at: 'at',
       agree: 'Agreement', readAll: 'Read the agreement', signName: 'Type your full name to sign', signOk: 'I have read this agreement and I agree to it.', sign: 'Sign the agreement', signed: function (n, d) { return 'Signed by ' + n + ' on ' + d; }, print: 'Print or save',
       pay: function (m) { return 'Pay the ' + m + ' deposit'; }, payBal: function (m) { return 'Pay the balance of ' + m; }, paid: 'Paid', left: 'Remaining', balOn: function (d) { return 'due ' + d; }, payments: 'Payments',
@@ -57,7 +57,7 @@
         expired: 'Esta cotización ya pasó su fecha. Escríbele a Tony y la puede actualizar.', declined: 'Rechazaste esta cotización. Escríbele a Tony si quieres una nueva.', preparing: 'Tu cotización está aceptada. Tony prepara el acuerdo y te avisará cuando esté listo para firmar.', offline: 'El pago en línea no está disponible en este momento. Tony te contactará sobre el depósito.'
       },
       quote: function (n) { return 'Cotización n.º ' + n; }, req: function (n) { return 'Solicitud n.º ' + n; }, book: function (n) { return 'Reserva n.º ' + n; }, until: 'Válida hasta', total: 'Total', deposit: 'Depósito', due: 'Saldo a pagar', subtotal: 'Subtotal',
-      accept: 'Aceptar esta cotización', decline: 'Rechazar', declineAsk: 'Dile a Tony por qué (opcional)', declineGo: 'Rechazar la cotización', keep: 'Conservar la cotización',
+      working: 'Un momento…', accept: 'Aceptar esta cotización', decline: 'Rechazar', declineAsk: 'Dile a Tony por qué (opcional)', declineGo: 'Rechazar la cotización', keep: 'Conservar la cotización',
       guests: 'invitados', from: 'de', to: 'a', at: 'a las',
       agree: 'Acuerdo', readAll: 'Leer el acuerdo', signName: 'Escribe tu nombre completo para firmar', signOk: 'Leí este acuerdo y estoy de acuerdo.', sign: 'Firmar el acuerdo', signed: function (n, d) { return 'Firmado por ' + n + ' el ' + d; }, print: 'Imprimir o guardar',
       pay: function (m) { return 'Pagar el depósito de ' + m; }, payBal: function (m) { return 'Pagar el saldo de ' + m; }, paid: 'Pagado', left: 'Falta', balOn: function (d) { return 'vence el ' + d; }, payments: 'Pagos',
@@ -106,6 +106,7 @@
   /** Run an action once, then show the fresh state. */
   function act(promise, after) {
     if (busy) return; busy = true; notice = null; root.setAttribute('aria-busy', 'true');
+    var w = el('p', 'pt-working', u().working); w.setAttribute('role', 'status'); root.appendChild(w);
     promise().then(function (r) { busy = false; root.removeAttribute('aria-busy'); return after ? after(r) : load(true); }).catch(function (e) {
       busy = false; root.removeAttribute('aria-busy');
       if (e.status === 401) { view = 'signin'; draw(); return; }
