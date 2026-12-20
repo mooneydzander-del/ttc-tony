@@ -778,7 +778,8 @@ Branch `section-09` from `main` (`8d78dec`); recovery tag
   snapshot of the live rows.
 - **Vercel settings.** Preview has `APP_ENV`, `APP_ORIGINS` and
   `DATABASE_URL`, but the password in `DATABASE_URL` is rejected (see below).
-  Production has a `DATABASE_URL` (saved 2026-12-20, value not checked) but no
+  Production has a `DATABASE_URL` (saved 2026-12-20 together with the Preview
+  ones, so possibly the demo string; value not checked) but no
   `APP_ENV` or `APP_ORIGINS`, so its API stays off. Before merging, confirm
   that the Production value is the **tc-tacos** string, add the other two and
   update live; until then the site would run on its fallback and label prices
@@ -800,8 +801,9 @@ Branch `section-09` from `main` (`8d78dec`); recovery tag
     served.
   - Verified in tc-tacos-demo directly: all 9 migrations with matching
     checksums, 33 tables, 65 policies, row level security on every table.
+  - The refused sign-ins appear in the pooler log of tc-tacos-demo, so the
+    preview's string points at the demo project.
   - Not verified on the preview: live content, announcements, refusal of
-    unauthorised changes with a working database, use of tc-tacos-demo only.
-    These pass locally. Not a blocker: development continues on the local
+    unauthorised changes with a working database. These pass locally. Not a blocker: development continues on the local
     database (`npm run dev`).
 - TC Tacos to confirm: business hours, public email and phone.
