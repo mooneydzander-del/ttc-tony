@@ -92,7 +92,7 @@ test('connectivity: database answers and uses the business timezone', async () =
 test('schema: every app table has row level security enabled', async () => {
   const rows = await db.query<{ relname: string; relrowsecurity: boolean }>(
     `select relname, relrowsecurity from pg_class where relnamespace = 'app'::regnamespace and relkind = 'r'`);
-  assert.equal(rows.length, 33);
+  assert.equal(rows.length, 46);
   assert.deepEqual(rows.filter((r) => !r.relrowsecurity), []);
 });
 
@@ -100,7 +100,7 @@ test('schema: every monetary column is an integer *_cents column', async () => {
   const money = await db.query<{ column_name: string; data_type: string }>(
     `select column_name, data_type from information_schema.columns
       where table_schema = 'app' and (column_name like '%price%' or column_name like '%amount%' or column_name like '%total%'
-            or column_name like '%deposit%' or column_name like '%cents%')`);
+            or column_name like '%deposit%' or column_name like '%cents%') and column_name not like '%\\_days'`);
   assert.ok(money.length > 10);
   for (const c of money) {
     assert.match(c.column_name, /_cents$/, `${c.column_name} should be stored in cents`);
@@ -142,7 +142,7 @@ test('reference data: verified facts only', async () => {
   assert.equal(s.hold_duration_minutes, null);
   assert.equal(s.public_phone, null);
   assert.equal((await listRows(db, 'trucks')).length, 3);
-  assert.deepEqual((await listRows(db, 'roles', { orderBy: 'code' })).map((r) => r.code), ['admin', 'customer', 'manager', 'owner', 'staff']);
+  assert.deepEqual((await listRows(db, 'roles', { orderBy: 'code' })).map((r) => r.code), ['admin', 'agency', 'customer', 'manager', 'owner', 'staff']);
   const integrations = await listRows(db, 'integration_settings');
   assert.ok(integrations.length >= 5);
   assert.ok(integrations.every((i) => i.mode === 'disabled'));

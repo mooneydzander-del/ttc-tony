@@ -1,0 +1,36 @@
+/** Server-to-server endpoints: payment webhooks and the n8n automation jobs. */
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { apiHandler } from '../handler.ts';
+import { ApiError } from '../errors.ts';
+import { parse, v } from '../validate.ts';
+import { handleWebhook } from '../../domain/payments.ts';
+import { JOBS, processNow } from '../../messaging/jobs.ts';
+import { automationStatus, businessReport } from '../../domain/reports.ts';
+import { addDays, today } from '../../domain/time.ts';
+
+const webhook = (name: 'stripe' | 'paypal') => apiHandler(['POST'], async (ctx) => {
+  const db = await ctx.db();
+  // Anything but 200 makes the provider try again later, which is what we want on an error.
+  const result = await handleWebhook(db, name, await ctx.text(), ctx.req.headers, ctx.requestId);
+  await processNow(db);
+  return { body: { received: true, result } };
+}, { machine: true, bodyLimit: 256 * 1024 });
+export const stripeWebhook = webhook('stripe');
+export const paypalWebhook = webhook('paypal');
+
+const digest = (s: string) => createHash('sha256').update(s).digest();
+function checkSecret(header: string | undefined): void {
+  const secret = process.env.AUTOMATION_SECRET ?? '';
+  if (secret.length < 32) throw new ApiError('SERVICE_UNAVAILABLE', 'Automation is not set up.', undefined, 'automation_not_configured');
+  if (!timingSafeEqual(digest(header ?? ''), digest(`Bearer ${secret}`))) throw new ApiError('UNAUTHORIZED', 'Not allowed.', undefined, 'bad_secret');
+}
+
+/** POST /api/automation/run { job } — called by n8n on a schedule. Responses hold counts, never customer data. */
+export const runAutomation = apiHandler(['POST'], async (ctx) => {
+  checkSecret(ctx.req.headers.authorization);
+  const { job } = parse(v.object({ job: v.oneOf(['events', 'upkeep', 'reconcile', 'report', 'status']) }), await ctx.json());
+  const db = await ctx.db();
+  if (job === 'status') return { body: { job, result: await automationStatus(db) } };
+  if (job === 'report') return { body: { job, result: await businessReport(db, addDays(today(), -7), today()) } };
+  return { body: { job, result: await JOBS[job](db, ctx.requestId) } };
+}, { machine: true });

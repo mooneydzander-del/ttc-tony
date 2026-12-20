@@ -34,8 +34,10 @@ export interface ApiContext {
   sessionExpiresAt: string | null;
   /** Verified database for this environment (lazy). */
   db: () => Promise<Db>;
-  /** Parsed JSON body (POST/PUT/PATCH/DELETE), max 16 KB. */
+  /** Parsed JSON body (POST/PUT/PATCH/DELETE), max 16 KB unless the handler allows more. */
   json: () => Promise<unknown>;
+  /** Exact body text, for signed webhooks. */
+  text: () => Promise<string>;
 }
 
 export interface ApiResult {
@@ -52,6 +54,9 @@ export interface HandlerOptions {
   permission?: Permission;
   /** Allow users who still have to replace a temporary password. */
   allowPendingPasswordChange?: boolean;
+  /** Server-to-server endpoints: no browser origin. They must verify a signature or secret themselves. */
+  machine?: boolean;
+  bodyLimit?: number;
 }
 
 const BODY_LIMIT = 16 * 1024;
@@ -69,7 +74,19 @@ export function sendJson(res: ServerResponse, status: number, body: unknown, req
   res.end(JSON.stringify(body));
 }
 
-async function readBody(req: ApiRequest): Promise<unknown> {
+const tooLarge = () => new ApiError('BAD_REQUEST', 'The request is too large.', undefined, 'body_too_large');
+async function readRaw(req: ApiRequest, limit: number): Promise<string> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length;
+    if (size > limit) throw tooLarge();
+    chunks.push(chunk as Buffer);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+async function readBody(req: ApiRequest, limit: number): Promise<unknown> {
   const type = String(req.headers['content-type'] ?? '');
   if (!type.toLowerCase().startsWith('application/json')) {
     throw new ApiError('BAD_REQUEST', 'Send the request as JSON.', undefined, 'unsupported_media_type');
@@ -79,18 +96,12 @@ async function readBody(req: ApiRequest): Promise<unknown> {
     throw new ApiError('BAD_REQUEST', 'The request body is not valid JSON.', undefined, 'invalid_json');
   }
   if (parsed !== undefined) {
-    if (Number(req.headers['content-length'] ?? 0) > BODY_LIMIT) throw new ApiError('BAD_REQUEST', 'The request is too large.', undefined, 'body_too_large');
+    if (Number(req.headers['content-length'] ?? 0) > limit) throw tooLarge();
     return parsed;
   }
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += (chunk as Buffer).length;
-    if (size > BODY_LIMIT) throw new ApiError('BAD_REQUEST', 'The request is too large.', undefined, 'body_too_large');
-    chunks.push(chunk as Buffer);
-  }
+  const raw = await readRaw(req, limit);
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8') || 'null');
+    return JSON.parse(raw || 'null');
   } catch {
     throw new ApiError('BAD_REQUEST', 'The request body is not valid JSON.', undefined, 'invalid_json');
   }
@@ -119,7 +130,8 @@ export function apiHandler(methods: Method[], handler: Handler, options: Handler
         res.setHeader('Allow', methods.join(', '));
         throw new ApiError('METHOD_NOT_ALLOWED', 'This method is not supported here.');
       }
-      checkOrigin(req);
+      if (!options.machine) checkOrigin(req);
+      const limit = options.bodyLimit ?? BODY_LIMIT;
       let body: Promise<unknown> | null = null;
       const ctx: ApiContext = {
         requestId, req,
@@ -129,7 +141,8 @@ export function apiHandler(methods: Method[], handler: Handler, options: Handler
         principal: null,
         sessionExpiresAt: null,
         db: getAppDb,
-        json: () => (body ??= readBody(req)),
+        json: () => (body ??= readBody(req, limit)),
+        text: () => readRaw(req, limit),
       };
       if (options.permission) {
         const db = await getAppDb();

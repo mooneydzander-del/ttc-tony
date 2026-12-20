@@ -11,8 +11,8 @@
 import type { Db, Queryable } from '../db/client.ts';
 import { ApiError } from '../api/errors.ts';
 
-export type Role = 'owner' | 'admin' | 'staff' | 'customer';
-export const ROLES: readonly Role[] = ['owner', 'admin', 'staff', 'customer'];
+export type Role = 'owner' | 'admin' | 'staff' | 'customer' | 'agency';
+export const ROLES: readonly Role[] = ['owner', 'admin', 'staff', 'customer', 'agency'];
 export const TEAM_ROLES: readonly Role[] = ['owner', 'admin', 'staff'];
 
 export interface Principal {
@@ -41,7 +41,12 @@ export const PERMISSIONS = {
   'operations.manage': ['owner', 'admin'],
   'schedule.read': ['owner', 'admin', 'staff'],
   'demo.reset': ['owner', 'admin'],
-  'account.self': ['owner', 'admin', 'staff', 'customer'],
+  'account.self': ['owner', 'admin', 'staff', 'customer', 'agency'],
+  /** A customer's own quotes, bookings, payments and messages. */
+  'portal.self': ['customer'],
+  /** What TC Tacos owes the agency: both sides see the same statement. */
+  'commissions.read': ['owner', 'admin'],
+  'agency.read': ['agency'],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

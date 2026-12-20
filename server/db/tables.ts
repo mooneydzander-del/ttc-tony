@@ -26,10 +26,11 @@ export type Update<T extends TableName> = AppTables[T]['Update'];
 export type IdTable = { [K in TableName]: Row<K> extends { id: string } ? K : never }[TableName];
 
 export const TABLES: readonly TableName[] = [
-  'add_ons', 'announcements', 'audit_records', 'automation_events', 'availability_blocks', 'bookings', 'business_settings',
-  'contracts', 'customer_requests', 'customers', 'faq_items', 'integration_settings', 'menu_categories', 'menu_items',
-  'messages', 'notifications', 'package_inclusions', 'packages', 'payments', 'pricing_rules', 'quote_lines',
-  'quotes', 'reservation_holds', 'resource_allocations', 'roles', 'schema_migrations', 'staff_members',
+  'add_ons', 'announcements', 'audit_records', 'automation_events', 'availability_blocks', 'booking_policy', 'bookings', 'business_settings',
+  'calendar_syncs', 'commission_entries', 'commission_terms', 'contract_templates', 'contracts', 'customer_requests', 'customers', 'faq_items',
+  'integration_checks', 'integration_settings', 'menu_categories', 'menu_items', 'message_templates', 'messages', 'notification_preferences',
+  'notifications', 'package_inclusions', 'packages', 'payment_events', 'payments', 'portal_links', 'pricing_rules', 'promotions',
+  'push_subscriptions', 'quote_lines', 'quotes', 'reservation_holds', 'resource_allocations', 'roles', 'schema_migrations', 'staff_members',
   'trucks', 'users',
 ] as const;
 

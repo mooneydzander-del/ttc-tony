@@ -26,6 +26,7 @@ import { createPostgresDb, createPgliteDb, type Db } from './client.ts';
 import { migrate, migrationStatus } from './migrate.ts';
 import { catalogSql, seedCatalog } from './catalog.ts';
 import { databaseEnvironment, initDatabaseEnvironment, isAppEnv, loadEnvFile, type AppEnv } from '../env.ts';
+import { demoPlatformSql } from '../demo/platform.ts';
 import { demoSeedSql, newDemoCredentials, provisionDemo, resetDemo, type DemoCredential } from '../demo/seed.ts';
 import { provisionAccount } from '../auth/service.ts';
 import { ROLES, type Role } from '../auth/authz.ts';
@@ -65,9 +66,9 @@ if (command === 'demo-sql') {
     const { credentials, hashes } = await newDemoCredentials();
     const file = saveCredentials('hosted', credentials, values.out);
     console.error(`Demo passwords saved to ${file} (git-ignored).`);
-    console.log(demoSeedSql(hashes, { firstLoad: values['first-load'] }));
+    console.log(demoSeedSql(hashes, { firstLoad: values['first-load'] }) + '\n' + demoPlatformSql());
   } else {
-    console.log(demoSeedSql());
+    console.log(demoSeedSql() + '\n' + demoPlatformSql());
   }
   process.exit(0);
 }

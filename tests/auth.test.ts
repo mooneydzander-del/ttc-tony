@@ -76,7 +76,7 @@ test('passwords: scrypt hashes verify, never store plain text, enforce policy', 
   assert.throws(() => checkPasswordPolicy('xx-jordan-2027-yy', 'jordan@example.com'));
   assert.equal(generatePassword(20).length, 20);
   const stored = await demo.query<{ password_hash: string }>(`select password_hash from app.user_credentials`);
-  assert.equal(stored.length, 6);
+  assert.equal(stored.length, 7);
   for (const c of creds) assert.ok(stored.every((s) => !s.password_hash.includes(c.password)));
 });
 
@@ -172,7 +172,7 @@ test('password change: needs the current password, ends other sessions, clears t
 
 test('migrations are additive: retired manager role kept but unusable; app_user grants are explicit', async () => {
   const roles = (await live.query<{ code: string }>(`select code from app.roles order by code`)).map((r) => r.code);
-  assert.deepEqual(roles, ['admin', 'customer', 'manager', 'owner', 'staff']);
+  assert.deepEqual(roles, ['admin', 'agency', 'customer', 'manager', 'owner', 'staff']);
   await rejectsPg(live.query(`insert into app.users (email, full_name, role_code) values ('m@example.com', 'M', 'manager')`), '23514');
   const privs = await live.query<{ table_name: string }>(
     `select distinct table_name from information_schema.role_table_grants where grantee = 'app_user' and table_schema = 'app'`);
@@ -299,7 +299,7 @@ test('RLS administrators: all operational data; owner-only integrations; owner r
     assert.ok((await tx.query(`select 1 from app.audit_records`)).length > 0);
     assert.equal((await tx.query(`select 1 from app.users where role_code = 'owner'`)).length, 0);
     assert.equal((await tx.query(`update app.integration_settings set notes = 'x' returning provider`)).length, 0, 'admin cannot change integrations');
-    assert.equal((await tx.query(`select 1 from app.integration_settings`)).length, 5, 'admin can see integration status');
+    assert.equal((await tx.query(`select 1 from app.integration_settings`)).length, 11, 'admin can see integration status');
   });
   await rejectsPg(as(demo, admin, (tx) => tx.query(`insert into app.users (email, full_name, role_code) values ('evil@demo.tctacos.invalid', 'Evil', 'owner')`)), '42501');
   await as(demo, owner, async (tx) => {
@@ -380,7 +380,7 @@ test('environment: demo seed and reset are impossible in live', async () => {
 
 test('demo data: insert-only first load has no DELETE/UPDATE and never overwrites', async () => {
   const hash = 'scrypt$32768$8$1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
-  const hashes = Object.fromEntries(['owner', 'admin', 'marco', 'lucia', 'ana', 'ben'].map((k) => [k, hash]));
+  const hashes = Object.fromEntries(['owner', 'admin', 'marco', 'lucia', 'ana', 'ben', 'agency'].map((k) => [k, hash]));
   const sql = demoSeedSql(hashes, { firstLoad: true });
   assert.doesNotMatch(sql, /\b(delete|update|drop|truncate|alter|revoke)\b/i);
   assert.throws(() => demoSeedSql(undefined, { firstLoad: true }), /needs account hashes/);
