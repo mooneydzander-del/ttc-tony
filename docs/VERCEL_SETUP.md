@@ -60,4 +60,8 @@ Settings only apply to new deployments: Deployments → latest `section-09` →
 | 503 without a reason | `DATABASE_URL` missing |
 | 500 | `DATABASE_URL` is wrong or the database is unreachable; code `28P01` in the logs means wrong password |
 
+If everything is entered correctly and it still answers 500, the free Supabase
+project may be asleep: open it in the Supabase dashboard and wait until the
+Table Editor loads.
+
 Vercel → Logs shows the technical code, never the connection string.

@@ -782,6 +782,12 @@ Branch `section-09` from `main` (`8d78dec`); recovery tag
   recent.
 - The chat assistant still uses fixed prices and menu and does not know the
   operating status (ARCHITECTURE.md). Deferred to Section 27 by the owner.
+- **Free Supabase projects go to sleep.** On 2026-12-20 tc-tacos-demo was
+  hibernated after 5 idle days although its status said healthy. Connection
+  attempts through the pooler did not wake it within 2.5 minutes. tc-tacos is
+  on the same plan. The website then shows its fallback, but native booking
+  (Section 10 on) cannot depend on a database that sleeps: decide on the plan
+  before going live.
 - Hosted preview still to be verified against tc-tacos-demo once the Vercel
   settings exist.
 - TC Tacos to confirm: business hours, public email and phone.
