@@ -28,5 +28,19 @@ file is missing, stop the demo and run `npm run demo:setup`.
 Manager → More → Connections → Reset the demo. Works only in the demo.
 
 ## The online demo
-Not working yet. It needs steps A1–A3 in
+Address (Vercel login required):
+https://ttc-tony-git-platform-mooneydzander-dels-projects.vercel.app — pages
+`/book`, `/portal`, `/manager`, `/agency`. It shows the pages but has no
+database yet: steps A1–A3 in
 [MANUAL_ACTIONS_REQUIRED.md](MANUAL_ACTIONS_REQUIRED.md).
+
+### Demo sign-ins, safely
+- The sign-ins live only in `.local/demo-credentials.hosted.json` (online demo)
+  and `.local/demo-credentials.local-demo.json` (this computer). Both are
+  git-ignored and never leave this machine.
+- Give a password to someone through a password manager or in person, never by
+  email, chat or a shared document.
+- They work only on the demo database. To revoke them all, run
+  `npm run demo:provision` against the demo: new passwords, old ones stop working.
+- The online demo gets an agency account once migration 0010 and
+  `demo:provision` have run there (step A2).

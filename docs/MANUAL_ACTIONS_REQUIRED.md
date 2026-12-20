@@ -7,7 +7,7 @@ Never write a secret in this file.
 
 ### A1. Correct the demo database password
 - **Where:** supabase.com → `tc-tacos-demo` → Connect → Transaction pooler; then vercel.com → `ttc-tony` → Settings → Environment Variables. Steps: [VERCEL_SETUP.md](VERCEL_SETUP.md).
-- **Setting:** `DATABASE_URL`, **Preview only**. **Why:** the saved one is refused (wrong password, code 28P01).
+- **Setting:** `DATABASE_URL`, **Preview only**, for all preview branches. **Why:** the saved one was refused (wrong password, code 28P01) and was saved once per old branch, so the `platform` preview has none. Exact steps: "Correct the Preview settings" in [VERCEL_SETUP.md](VERCEL_SETUP.md).
 - **Needs:** your Supabase and Vercel sign-in. No payment.
 - **Unlocks:** the whole demo online. **Check:** `/api/health` on the preview answers 200.
 
@@ -15,10 +15,12 @@ Never write a secret in this file.
 - **Where:** PowerShell in the project folder, with the same string in a git-ignored `.env.local` as `DATABASE_URL`.
 - **Action:** `$env:APP_ENV = "demo"`, then `npm run db:migrate`, then `npm run demo:provision`. This rebuilds fictional demo data and writes new demo passwords to `.local/`.
 - **Why:** the hosted demo has migrations 1–9; the booking platform is migration 10.
+- **Checked 2026-12-20:** the hosted ledger matches the files (9 of 9 checksums). 0010 only widens four check constraints (supersets of the current ones) and adds tables, columns and policies; the hosted data has nothing it would reject. Rehearsed on a copy of the pre-platform local demo: applied in 0.4 s, all users, bookings and payments kept.
 - **Check:** `npm run db:status` shows 10 applied. Remove `DATABASE_URL` from `.env.local` afterwards to return to the local demo.
 
-### A3. Push the branch and allow its address
-- **Action:** push `platform` (ask Claude, or `git push -u origin platform`). Copy the preview address from Vercel and add it to `APP_ORIGINS` (Preview), then redeploy.
+### A3. Allow the platform preview address
+- **Done 2026-12-20:** `platform` is pushed; its preview is https://ttc-tony-git-platform-mooneydzander-dels-projects.vercel.app (Vercel login).
+- **Action:** add that address to `APP_ORIGINS` (Preview), then redeploy.
 - **Check:** sign in at `/manager` on the preview with the demo owner account.
 
 ### A4. Check the Production `DATABASE_URL`

@@ -1,6 +1,6 @@
 # Execution queue
 
-Branch `platform` (cut from `section-09`). Not pushed, not merged; the live
+Branch `platform` (cut from `section-09`). Pushed 2026-12-20 (protected preview), not merged; the live
 database and website are untouched. Read this first when resuming.
 
 | # | Task | State |
