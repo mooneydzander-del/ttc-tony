@@ -115,7 +115,7 @@ textarea.fl-input { resize: vertical; line-height: 1.5; }
 .pt-say { margin: 0 0 16px; font-size: 1.08rem; }
 .pt-quote { border: 1px dashed rgba(42, 37, 29, .4); padding: 20px; margin: 0 0 16px; }
 .pt-quote-msg { font-family: var(--font-display); font-style: italic; font-size: 1.12rem; white-space: pre-line; }
-.pt-quote .cal-actions { margin-top: 18px; }
+.pt-quote .cal-actions, .pt-pay .cal-actions, .pt-card > .cal-actions { margin-top: 18px; }
 .pt-sums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 6px 0 18px; padding: 16px 0; border-block: 1px solid var(--rule-light); }
 .pt-sums dt { color: var(--ink-muted); font-size: .9rem; }
 .pt-sums dd { margin: 0; } .pt-sums strong { display: block; font: 400 1.5rem/1.3 var(--font-display); } .pt-sums dd span { font-size: .88rem; color: var(--ink-muted); }

@@ -12,7 +12,7 @@
     "db:seed-catalog": "node server/db/cli.ts seed-catalog",
     "db:types": "node server/db/gen-types.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "node --test tests/*.test.ts",
+    "test": "node scripts/check-app-text.mjs && node --test tests/*.test.ts",
     "db:init-env": "node server/db/cli.ts init-env",
     "demo:setup": "node server/db/cli.ts demo:setup",
     "demo:provision": "node server/db/cli.ts demo:provision",

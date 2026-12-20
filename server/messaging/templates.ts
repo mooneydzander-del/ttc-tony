@@ -75,6 +75,8 @@ export const TEMPLATES = {
   'team.payment_failed': t('payments', { en: 'Payment failed: {amount}', es: 'Pago fallido: {amount}' }, { en: '{name} · {date}', es: '{name} · {date}' }, '/manager#/bookings/{booking}'),
   'team.payment_received': t('payments', { en: 'Payment received: {amount}', es: 'Pago recibido: {amount}' }, { en: '{name} · {date} · remaining {balance}', es: '{name} · {date} · restante {balance}' }, '/manager#/bookings/{booking}'),
   'team.message_received': t('messages', { en: 'Message from {name}', es: 'Mensaje de {name}' }, { en: '{message}', es: '{message}' }, '/manager#/messages/{customer}'),
+  'team.weekly_report': t('reminders', { en: 'Your week: {received} received', es: 'Tu semana: {received} recibidos' }, { en: 'Requests {requests}, quotes sent {quotes}, dates booked {booked}, cancelled {cancelled}. Still to collect: {outstanding}.', es: 'Solicitudes {requests}, cotizaciones enviadas {quotes}, fechas reservadas {booked}, canceladas {cancelled}. Por cobrar: {outstanding}.' }, '/manager#/reports'),
+  'team.automation_alert': t('account', { en: 'Automatic messages need a look', es: 'Los mensajes automáticos necesitan revisión' }, { en: '{message}', es: '{message}' }, '/manager#/sent'),
 } as const satisfies Record<string, Template>;
 export type TemplateKey = keyof typeof TEMPLATES;
 

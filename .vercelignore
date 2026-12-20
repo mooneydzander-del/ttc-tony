@@ -22,3 +22,4 @@ tsconfig.json
 .env.example
 .local
 node_modules
+n8n

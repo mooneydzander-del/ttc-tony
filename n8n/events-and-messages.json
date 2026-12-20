@@ -1,0 +1,183 @@
+{
+  "name": "TC Tacos: events and messages",
+  "nodes": [
+    {
+      "id": "5bb11682-7266-45d7-81d5-dc9476c3b641",
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "43d19b48-5ab1-4a99-b5ff-07ed092c4cc9",
+      "name": "Process events and send messages",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-SITE-ADDRESS/api/automation/run",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"job\":\"events\"}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "0aa52e67-491f-4d88-9361-96efbe38cf52",
+      "name": "Check what is stuck",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-SITE-ADDRESS/api/automation/run",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"job\":\"status\"}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "6a9099fa-6e7a-4963-9e2a-41ac5d93e084",
+      "name": "Anything stuck?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "or",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.result.stuck }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "leftValue": "={{ $json.result.oldestWaitingMinutes }}",
+              "rightValue": 30,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0b4b6d58-0627-4d20-b4f2-7a102aa0cf7e",
+      "name": "Raise an alert",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "={{ \"Stuck events: \" + $json.result.stuck + \", oldest waiting (minutes): \" + $json.result.oldestWaitingMinutes }}"
+      }
+    }
+  ],
+  "connections": {
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Process events and send messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process events and send messages": {
+      "main": [
+        [
+          {
+            "node": "Check what is stuck",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check what is stuck": {
+      "main": [
+        [
+          {
+            "node": "Anything stuck?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything stuck?": {
+      "main": [
+        [
+          {
+            "node": "Raise an alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/Los_Angeles",
+    "executionTimeout": 280,
+    "saveDataSuccessExecution": "none",
+    "executionOrder": "v1"
+  },
+  "active": false
+}

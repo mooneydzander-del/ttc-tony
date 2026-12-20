@@ -493,6 +493,13 @@ test('automation endpoint: secret required, jobs repeatable, answers carry no cu
     assert.doesNotMatch(JSON.stringify(r.body), /@|509-|Demo Customer/);
   }
   assert.equal((await run('drop')).status, 422);
+  const told = async (t: string) => (await one<{ c: number }>(demo, `select count(*)::int as c from app.notifications where template = '${t}' and channel = 'in_app'`)).c;
+  const weekly = await told('team.weekly_report');
+  assert.ok(weekly > 0, 'the team gets the weekly summary');
+  await run('report');
+  assert.equal(await told('team.weekly_report'), weekly, 'one summary per day');
+  for (let i = 0; i < 2; i++) assert.equal((await run('alert')).status, 200);
+  assert.equal(await told('team.automation_alert'), weekly, 'one alert per workflow and day');
 });
 
 test('events: a crash is retried without duplicate messages; two workers never share an event', async () => {

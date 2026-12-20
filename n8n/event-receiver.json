@@ -1,0 +1,245 @@
+{
+  "name": "TC Tacos: event receiver",
+  "nodes": [
+    {
+      "id": "6a4acf5a-ef50-4787-8251-b83243d52659",
+      "name": "Event from the website",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        96
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "tc-tacos-events",
+        "responseMode": "responseNode"
+      }
+    },
+    {
+      "id": "8fd3bf17-b499-40e0-a03c-4bca088e4562",
+      "name": "Work out the signature",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.headers[\"x-tct-timestamp\"] + \".\" + JSON.stringify($json.body) }}",
+        "dataPropertyName": "expected",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "05f41a58-15fd-4199-aaa4-4fd476d02ce2",
+      "name": "Genuine and recent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.expected }}",
+              "rightValue": "={{ $json.headers[\"x-tct-signature\"] ?? \"missing\" }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "leftValue": "={{ Math.abs($now.toSeconds() - Number($json.headers[\"x-tct-timestamp\"] ?? 0)) }}",
+              "rightValue": 300,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b6c20f49-9af6-4412-95d6-f77259b56a6e",
+      "name": "Accept",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":true}",
+        "options": {
+          "responseCode": 202
+        }
+      }
+    },
+    {
+      "id": "df09f097-a3d7-4ebe-8211-39945e3716dd",
+      "name": "Does it change commission?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "or",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $(\"Event from the website\").item.json.body.type }}",
+              "rightValue": "payment.",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            },
+            {
+              "leftValue": "={{ $(\"Event from the website\").item.json.body.type }}",
+              "rightValue": "booking.",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e623cfda-e30e-4131-af74-2cbc5286b488",
+      "name": "Check the commission ledger now",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-SITE-ADDRESS/api/automation/run",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"job\":\"reconcile\"}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "9232018c-d0bc-4903-b1f2-6719a7d683e6",
+      "name": "Refuse",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"error\":\"bad signature\"}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Event from the website": {
+      "main": [
+        [
+          {
+            "node": "Work out the signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Work out the signature": {
+      "main": [
+        [
+          {
+            "node": "Genuine and recent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Genuine and recent?": {
+      "main": [
+        [
+          {
+            "node": "Accept",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Refuse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accept": {
+      "main": [
+        [
+          {
+            "node": "Does it change commission?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Does it change commission?": {
+      "main": [
+        [
+          {
+            "node": "Check the commission ledger now",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/Los_Angeles",
+    "executionTimeout": 120,
+    "executionOrder": "v1"
+  },
+  "active": false
+}

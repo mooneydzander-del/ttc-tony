@@ -7531,7 +7531,9 @@ var TEMPLATES = {
   "team.booking_attention": t("bookings", { en: "Needs you: booking {no}", es: "Te necesita: reserva {no}" }, { en: "{message}", es: "{message}" }, "/manager#/bookings/{booking}"),
   "team.payment_failed": t("payments", { en: "Payment failed: {amount}", es: "Pago fallido: {amount}" }, { en: "{name} · {date}", es: "{name} · {date}" }, "/manager#/bookings/{booking}"),
   "team.payment_received": t("payments", { en: "Payment received: {amount}", es: "Pago recibido: {amount}" }, { en: "{name} · {date} · remaining {balance}", es: "{name} · {date} · restante {balance}" }, "/manager#/bookings/{booking}"),
-  "team.message_received": t("messages", { en: "Message from {name}", es: "Mensaje de {name}" }, { en: "{message}", es: "{message}" }, "/manager#/messages/{customer}")
+  "team.message_received": t("messages", { en: "Message from {name}", es: "Mensaje de {name}" }, { en: "{message}", es: "{message}" }, "/manager#/messages/{customer}"),
+  "team.weekly_report": t("reminders", { en: "Your week: {received} received", es: "Tu semana: {received} recibidos" }, { en: "Requests {requests}, quotes sent {quotes}, dates booked {booked}, cancelled {cancelled}. Still to collect: {outstanding}.", es: "Solicitudes {requests}, cotizaciones enviadas {quotes}, fechas reservadas {booked}, canceladas {cancelled}. Por cobrar: {outstanding}." }, "/manager#/reports"),
+  "team.automation_alert": t("account", { en: "Automatic messages need a look", es: "Los mensajes automáticos necesitan revisión" }, { en: "{message}", es: "{message}" }, "/manager#/sent")
 };
 var render = (text4, data) => text4.replace(/\{([a-z_]+)\}/g, (all, k) => k === "portal_link" ? all : data[k] ?? "").replace(/\n{3,}/g, "\n\n").trim();
 
@@ -8553,6 +8555,48 @@ async function changeBooking(db, p, id2, action, raw, requestId) {
   }, requestId);
 }
 
+// server/domain/reports.ts
+async function businessReport(tx, from, to) {
+  const span = [dayBounds(from)[0], dayBounds(to)[1]];
+  const [a] = await tx.query(
+    `select (select count(*)::int from app.customer_requests where created_at >= $1 and created_at < $2) as requests,
+            (select count(*)::int from app.quotes where sent_at >= $1 and sent_at < $2) as "quotesSent",
+            (select count(*)::int from app.quotes where accepted_at >= $1 and accepted_at < $2) as "quotesAccepted",
+            (select count(*)::int from app.bookings where confirmed_at >= $1 and confirmed_at < $2) as "bookingsConfirmed",
+            (select count(*)::int from app.bookings where cancelled_at >= $1 and cancelled_at < $2) as cancelled,
+            (select coalesce(sum(amount_cents), 0)::int from app.payments where kind <> 'refund' and status in ('succeeded','refunded') and paid_at >= $1 and paid_at < $2) as "receivedCents",
+            (select coalesce(sum(amount_cents), 0)::int from app.payments where kind = 'refund' and status = 'succeeded' and paid_at >= $1 and paid_at < $2) as "refundedCents",
+            (select coalesce(sum(total_cents), 0)::int from app.bookings where status in ('confirmed','completed') and confirmed_at >= $1 and confirmed_at < $2) as "bookedCents",
+            (select coalesce(sum(greatest(0, b.total_cents - coalesce((select sum(case when p.kind = 'refund' then -p.amount_cents else p.amount_cents end) from app.payments p
+                 where p.booking_id = b.id and (p.status = 'succeeded' or (p.status = 'refunded' and p.kind <> 'refund'))), 0))), 0)::int
+               from app.bookings b where b.status in ('confirmed','completed')) as "outstandingCents"`,
+    span
+  );
+  const months = await tx.query(
+    `select to_char(m, 'YYYY-MM') as month,
+            coalesce((select sum(case when kind = 'refund' then -amount_cents else amount_cents end) from app.payments where (status = 'succeeded' or (status = 'refunded' and kind <> 'refund'))
+                       and to_char(app.business_date(paid_at), 'YYYY-MM') = to_char(m, 'YYYY-MM')), 0)::int as "receivedCents",
+            (select count(*)::int from app.bookings where status in ('confirmed','completed') and to_char(event_date, 'YYYY-MM') = to_char(m, 'YYYY-MM')) as events
+       from generate_series(date_trunc('month', $1::date) - interval '5 months', date_trunc('month', $1::date) + interval '3 months', interval '1 month') m order by m`,
+    [to]
+  );
+  const byType = await tx.query(`select coalesce(event_type, 'other') as type, count(*)::int as events from app.bookings where status in ('confirmed','completed') and event_date between $1 and $2 group by 1 order by 2 desc`, [from, to]);
+  const byPackage = await tx.query(`select p.name_en as en, p.name_es as es, count(*)::int as events from app.bookings b join app.packages p on p.id = b.package_id where b.status in ('confirmed','completed') and b.event_date between $1 and $2 group by 1, 2 order by 3 desc`, [from, to]);
+  const sources = await tx.query(`select source, count(*)::int as requests from app.customer_requests where created_at >= $1 and created_at < $2 group by 1 order by 2 desc`, span);
+  return { from, to, ...a, months, byType, byPackage, sources };
+}
+async function automationStatus(tx) {
+  const [r] = await tx.query(
+    `select (count(*) filter (where status in ('pending','processing')))::int as waiting, (count(*) filter (where status = 'failed' and attempts < 6))::int as failed, (count(*) filter (where status = 'failed' and attempts >= 6))::int as stuck,
+            coalesce(extract(epoch from now() - min(created_at) filter (where status = 'pending' and available_at <= now())) / 60, 0)::int as "oldestWaitingMinutes",
+            (select count(*)::int from app.notifications where status = 'pending' and scheduled_for <= now()) as "messagesWaiting",
+            (select count(*)::int from app.notifications where status = 'failed' and created_at > now() - interval '7 days') as "messagesFailed",
+            (select count(*)::int from app.notifications where status = 'blocked' and created_at > now() - interval '7 days') as "messagesBlocked"
+       from app.automation_events`
+  );
+  return r;
+}
+
 // server/messaging/jobs.ts
 var MAX_ATTEMPTS = 6;
 var backoffMinutes = (attempts) => Math.min(6 * 60, 2 ** attempts);
@@ -8818,6 +8862,25 @@ async function upkeep(db) {
     }
     return { holdsExpired, quotesExpired: quotes2.length, balanceReminders };
   }, { actorType: "system", requestId: "upkeep" });
+}
+async function weeklyReport(db) {
+  const on = today(), r = await businessReport(db, addDays(on, -7), on);
+  await db.transaction(async (tx) => {
+    const data = { received: formatMoney(r.receivedCents), requests: String(r.requests), quotes: String(r.quotesSent), booked: String(r.bookingsConfirmed), cancelled: String(r.cancelled), outstanding: formatMoney(r.outstandingCents) };
+    for (const p of await teamMembers(tx)) await queueMessage(tx, "team.weekly_report", p, { data, dedupe: on });
+  }, { actorType: "system", requestId: "weekly-report" });
+  await dispatch(db, 20);
+  return r;
+}
+async function alertTeam(db, workflow) {
+  const text4 = { en: `The automatic workflow "${workflow}" failed. Nothing is lost: it tries again on its next run. If this keeps coming back, tell whoever looks after the website.`, es: `El flujo automático "${workflow}" falló. No se pierde nada: lo intenta de nuevo en la próxima vuelta. Si se repite, avisa a quien cuida el sitio.` };
+  const told = await db.transaction(async (tx) => {
+    let n = 0;
+    for (const p of await teamMembers(tx)) n += await queueMessage(tx, "team.automation_alert", p, { data: { message: text4[p.language] }, dedupe: `${workflow}:${today()}` });
+    return n;
+  }, { actorType: "system", requestId: "automation-alert" });
+  await dispatch(db, 20);
+  return { told };
 }
 async function processNow(db) {
   try {
@@ -9578,48 +9641,6 @@ function removeBlock(db, p, id2, requestId) {
   }, requestId);
 }
 
-// server/domain/reports.ts
-async function businessReport(tx, from, to) {
-  const span = [dayBounds(from)[0], dayBounds(to)[1]];
-  const [a] = await tx.query(
-    `select (select count(*)::int from app.customer_requests where created_at >= $1 and created_at < $2) as requests,
-            (select count(*)::int from app.quotes where sent_at >= $1 and sent_at < $2) as "quotesSent",
-            (select count(*)::int from app.quotes where accepted_at >= $1 and accepted_at < $2) as "quotesAccepted",
-            (select count(*)::int from app.bookings where confirmed_at >= $1 and confirmed_at < $2) as "bookingsConfirmed",
-            (select count(*)::int from app.bookings where cancelled_at >= $1 and cancelled_at < $2) as cancelled,
-            (select coalesce(sum(amount_cents), 0)::int from app.payments where kind <> 'refund' and status in ('succeeded','refunded') and paid_at >= $1 and paid_at < $2) as "receivedCents",
-            (select coalesce(sum(amount_cents), 0)::int from app.payments where kind = 'refund' and status = 'succeeded' and paid_at >= $1 and paid_at < $2) as "refundedCents",
-            (select coalesce(sum(total_cents), 0)::int from app.bookings where status in ('confirmed','completed') and confirmed_at >= $1 and confirmed_at < $2) as "bookedCents",
-            (select coalesce(sum(greatest(0, b.total_cents - coalesce((select sum(case when p.kind = 'refund' then -p.amount_cents else p.amount_cents end) from app.payments p
-                 where p.booking_id = b.id and (p.status = 'succeeded' or (p.status = 'refunded' and p.kind <> 'refund'))), 0))), 0)::int
-               from app.bookings b where b.status in ('confirmed','completed')) as "outstandingCents"`,
-    span
-  );
-  const months = await tx.query(
-    `select to_char(m, 'YYYY-MM') as month,
-            coalesce((select sum(case when kind = 'refund' then -amount_cents else amount_cents end) from app.payments where (status = 'succeeded' or (status = 'refunded' and kind <> 'refund'))
-                       and to_char(app.business_date(paid_at), 'YYYY-MM') = to_char(m, 'YYYY-MM')), 0)::int as "receivedCents",
-            (select count(*)::int from app.bookings where status in ('confirmed','completed') and to_char(event_date, 'YYYY-MM') = to_char(m, 'YYYY-MM')) as events
-       from generate_series(date_trunc('month', $1::date) - interval '5 months', date_trunc('month', $1::date) + interval '3 months', interval '1 month') m order by m`,
-    [to]
-  );
-  const byType = await tx.query(`select coalesce(event_type, 'other') as type, count(*)::int as events from app.bookings where status in ('confirmed','completed') and event_date between $1 and $2 group by 1 order by 2 desc`, [from, to]);
-  const byPackage = await tx.query(`select p.name_en as en, p.name_es as es, count(*)::int as events from app.bookings b join app.packages p on p.id = b.package_id where b.status in ('confirmed','completed') and b.event_date between $1 and $2 group by 1, 2 order by 3 desc`, [from, to]);
-  const sources = await tx.query(`select source, count(*)::int as requests from app.customer_requests where created_at >= $1 and created_at < $2 group by 1 order by 2 desc`, span);
-  return { from, to, ...a, months, byType, byPackage, sources };
-}
-async function automationStatus(tx) {
-  const [r] = await tx.query(
-    `select (count(*) filter (where status in ('pending','processing')))::int as waiting, (count(*) filter (where status = 'failed' and attempts < 6))::int as failed, (count(*) filter (where status = 'failed' and attempts >= 6))::int as stuck,
-            coalesce(extract(epoch from now() - min(created_at) filter (where status = 'pending' and available_at <= now())) / 60, 0)::int as "oldestWaitingMinutes",
-            (select count(*)::int from app.notifications where status = 'pending' and scheduled_for <= now()) as "messagesWaiting",
-            (select count(*)::int from app.notifications where status = 'failed' and created_at > now() - interval '7 days') as "messagesFailed",
-            (select count(*)::int from app.notifications where status = 'blocked' and created_at > now() - interval '7 days') as "messagesBlocked"
-       from app.automation_events`
-  );
-  return r;
-}
-
 // server/api/routes/manager.ts
 function endpoint(verbs, permission = "operations.manage", bodyLimit) {
   return apiHandler(Object.keys(verbs), async (ctx) => {
@@ -9904,10 +9925,11 @@ function checkSecret(header) {
 }
 var runAutomation = apiHandler(["POST"], async (ctx) => {
   checkSecret(ctx.req.headers.authorization);
-  const { job } = parse(v.object({ job: v.oneOf(["events", "upkeep", "reconcile", "report", "status"]) }), await ctx.json());
+  const { job, workflow } = parse(v.object({ job: v.oneOf(["events", "upkeep", "reconcile", "report", "status", "alert"]), workflow: v.optional(v.string({ max: 120 })) }), await ctx.json());
   const db = await ctx.db();
   if (job === "status") return { body: { job, result: await automationStatus(db) } };
-  if (job === "report") return { body: { job, result: await businessReport(db, addDays(today(), -7), today()) } };
+  if (job === "report") return { body: { job, result: await weeklyReport(db) } };
+  if (job === "alert") return { body: { job, result: await alertTeam(db, workflow || "n8n") } };
   return { body: { job, result: await JOBS[job](db, ctx.requestId) } };
 }, { machine: true });
 

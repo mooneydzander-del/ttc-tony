@@ -15,6 +15,7 @@ import { expireHolds } from '../domain/availability.ts';
 import { paidCents, type Booking } from '../domain/bookings.ts';
 import { reconcileCommission } from '../domain/commission.ts';
 import type { AutomationEvent } from '../domain/events.ts';
+import { businessReport } from '../domain/reports.ts';
 import { loadRules } from '../domain/policy.ts';
 import { createPortalLink, customerPerson, firstName, type CustomerRow } from '../domain/requests.ts';
 import { addDays, formatDate, formatMoney, formatTime, localInstant, today } from '../domain/time.ts';
@@ -233,6 +234,29 @@ export async function upkeep(db: Db): Promise<{ holdsExpired: number; quotesExpi
     }
     return { holdsExpired, quotesExpired: quotes.length, balanceReminders };
   }, { actorType: 'system', requestId: 'upkeep' });
+}
+
+/** Figures of the last seven days, also told to the team once per day at most. */
+export async function weeklyReport(db: Db): Promise<Awaited<ReturnType<typeof businessReport>>> {
+  const on = today(), r = await businessReport(db, addDays(on, -7), on);
+  await db.transaction(async (tx) => {
+    const data = { received: formatMoney(r.receivedCents), requests: String(r.requests), quotes: String(r.quotesSent), booked: String(r.bookingsConfirmed), cancelled: String(r.cancelled), outstanding: formatMoney(r.outstandingCents) };
+    for (const p of await teamMembers(tx)) await queueMessage(tx, 'team.weekly_report', p, { data, dedupe: on });
+  }, { actorType: 'system', requestId: 'weekly-report' });
+  await dispatch(db, 20);
+  return r;
+}
+
+/** An n8n workflow failed. The team hears about it once per workflow and day. */
+export async function alertTeam(db: Db, workflow: string): Promise<{ told: number }> {
+  const text = { en: `The automatic workflow "${workflow}" failed. Nothing is lost: it tries again on its next run. If this keeps coming back, tell whoever looks after the website.`, es: `El flujo automático "${workflow}" falló. No se pierde nada: lo intenta de nuevo en la próxima vuelta. Si se repite, avisa a quien cuida el sitio.` };
+  const told = await db.transaction(async (tx) => {
+    let n = 0;
+    for (const p of await teamMembers(tx)) n += await queueMessage(tx, 'team.automation_alert', p, { data: { message: text[p.language] }, dedupe: `${workflow}:${today()}` });
+    return n;
+  }, { actorType: 'system', requestId: 'automation-alert' });
+  await dispatch(db, 20);
+  return { told };
 }
 
 /** Run what a change just caused. Never fails the request; n8n retries what is left. */

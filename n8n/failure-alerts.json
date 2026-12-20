@@ -1,0 +1,61 @@
+{
+  "name": "TC Tacos: failure alerts",
+  "nodes": [
+    {
+      "id": "0f2aa9ac-5e68-4dc6-a413-2bf4cf065f73",
+      "name": "A workflow failed",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "d1730415-8bff-422a-8410-4c4c9892316c",
+      "name": "Tell the team in the Manager app",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-SITE-ADDRESS/api/automation/run",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ job: \"alert\", workflow: ($json.workflow?.name ?? \"n8n\").slice(0, 120) }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "A workflow failed": {
+      "main": [
+        [
+          {
+            "node": "Tell the team in the Manager app",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/Los_Angeles",
+    "executionTimeout": 120,
+    "executionOrder": "v1"
+  },
+  "active": false
+}

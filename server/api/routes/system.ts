@@ -4,9 +4,8 @@ import { apiHandler } from '../handler.ts';
 import { ApiError } from '../errors.ts';
 import { parse, v } from '../validate.ts';
 import { handleWebhook } from '../../domain/payments.ts';
-import { JOBS, processNow } from '../../messaging/jobs.ts';
-import { automationStatus, businessReport } from '../../domain/reports.ts';
-import { addDays, today } from '../../domain/time.ts';
+import { alertTeam, JOBS, processNow, weeklyReport } from '../../messaging/jobs.ts';
+import { automationStatus } from '../../domain/reports.ts';
 
 const webhook = (name: 'stripe' | 'paypal') => apiHandler(['POST'], async (ctx) => {
   const db = await ctx.db();
@@ -28,9 +27,10 @@ function checkSecret(header: string | undefined): void {
 /** POST /api/automation/run { job } — called by n8n on a schedule. Responses hold counts, never customer data. */
 export const runAutomation = apiHandler(['POST'], async (ctx) => {
   checkSecret(ctx.req.headers.authorization);
-  const { job } = parse(v.object({ job: v.oneOf(['events', 'upkeep', 'reconcile', 'report', 'status']) }), await ctx.json());
+  const { job, workflow } = parse(v.object({ job: v.oneOf(['events', 'upkeep', 'reconcile', 'report', 'status', 'alert']), workflow: v.optional(v.string({ max: 120 })) }), await ctx.json());
   const db = await ctx.db();
   if (job === 'status') return { body: { job, result: await automationStatus(db) } };
-  if (job === 'report') return { body: { job, result: await businessReport(db, addDays(today(), -7), today()) } };
+  if (job === 'report') return { body: { job, result: await weeklyReport(db) } };
+  if (job === 'alert') return { body: { job, result: await alertTeam(db, workflow || 'n8n') } };
   return { body: { job, result: await JOBS[job](db, ctx.requestId) } };
 }, { machine: true });
