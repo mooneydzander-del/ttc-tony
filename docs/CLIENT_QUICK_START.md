@@ -30,7 +30,8 @@ Decisions:
 - [ ] Cancellation and refund policy.
 - [ ] The agreement customers sign (a lawyer should read it).
 - [ ] Minimum notice and guest limits.
-- [ ] Agency commission terms ($50 per paid booking in the demo).
+- [ ] Agency commission terms ($50 per paid booking in the demo) and how the agency is paid: automatically through Stripe Connect, or by hand (PayPal, Zelle, check) and recorded in the Manager.
+- [ ] Cancellation and refund text, minimum notice and guest limits: the chat answers these only once you set them.
 
 ## What stays the same
 

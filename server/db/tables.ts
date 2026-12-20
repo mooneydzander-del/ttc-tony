@@ -27,7 +27,7 @@ export type IdTable = { [K in TableName]: Row<K> extends { id: string } ? K : ne
 
 export const TABLES: readonly TableName[] = [
   'add_ons', 'announcements', 'audit_records', 'automation_events', 'availability_blocks', 'booking_policy', 'bookings', 'business_settings',
-  'calendar_syncs', 'commission_entries', 'commission_terms', 'contract_templates', 'contracts', 'customer_requests', 'customers', 'faq_items',
+  'calendar_syncs', 'commission_entries', 'commission_payout_items', 'commission_payouts', 'commission_terms', 'contract_templates', 'contracts', 'customer_requests', 'customers', 'faq_items',
   'integration_checks', 'integration_settings', 'menu_categories', 'menu_items', 'message_templates', 'messages', 'notification_preferences',
   'notifications', 'package_inclusions', 'packages', 'payment_events', 'payments', 'portal_links', 'pricing_rules', 'promotions',
   'push_subscriptions', 'quote_lines', 'quotes', 'reservation_holds', 'resource_allocations', 'roles', 'schema_migrations', 'staff_members',

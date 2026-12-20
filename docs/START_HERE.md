@@ -41,3 +41,8 @@ people on the Vercel team can open it.
 4. The live database gets no fictional records and no simulated services.
 5. Business facts (prices, policies, agreement text) come from Tony. Demo rules
    say "demo" in their names.
+
+What is left to do lives in one list: **Remaining actions** at the end of
+[FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md). Hosted demo passwords
+were rotated on 2026-12-20; the current ones are only in
+`.local/demo-credentials.hosted.json`.

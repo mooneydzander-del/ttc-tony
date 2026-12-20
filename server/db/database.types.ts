@@ -555,6 +555,79 @@ export type Database = {
           status?: string
         }
       }
+      commission_payout_items: {
+        Row: {
+          active: boolean
+          amount_cents: number
+          entry_id: string
+          payout_id: string
+        }
+        Insert: {
+          active?: boolean
+          amount_cents: number
+          entry_id: string
+          payout_id: string
+        }
+        Update: {
+          active?: boolean
+          amount_cents?: number
+          entry_id?: string
+          payout_id?: string
+        }
+      }
+      commission_payouts: {
+        Row: {
+          amount_cents: number
+          id: string
+          method: string
+          note: string | null
+          paid_on: string
+          payout_no: number
+          recorded_at: string
+          recorded_by: string
+          reference: string
+          status: string
+          status_changed_at: string | null
+          status_changed_by: string | null
+          status_reason: string | null
+          updated_at: string
+          verification: string
+        }
+        Insert: {
+          amount_cents: number
+          id?: string
+          method: string
+          note?: string | null
+          paid_on: string
+          payout_no?: never
+          recorded_at?: string
+          recorded_by: string
+          reference: string
+          status?: string
+          status_changed_at?: string | null
+          status_changed_by?: string | null
+          status_reason?: string | null
+          updated_at?: string
+          verification: string
+        }
+        Update: {
+          amount_cents?: number
+          id?: string
+          method?: string
+          note?: string | null
+          paid_on?: string
+          payout_no?: never
+          recorded_at?: string
+          recorded_by?: string
+          reference?: string
+          status?: string
+          status_changed_at?: string | null
+          status_changed_by?: string | null
+          status_reason?: string | null
+          updated_at?: string
+          verification?: string
+        }
+      }
       commission_terms: {
         Row: {
           agency_name: string
@@ -2058,6 +2131,39 @@ export type Database = {
       }
     }
     Views: {
+      commission_payout_statement: {
+        Row: {
+          amount_cents: number | null
+          entry_nos: number[] | null
+          method: string | null
+          note: string | null
+          paid_on: string | null
+          payout_no: number | null
+          recorded_at: string | null
+          recorded_by_name: string | null
+          reference: string | null
+          status: string | null
+          status_changed_at: string | null
+          status_changed_by_name: string | null
+          status_reason: string | null
+          verification: string | null
+        }
+      }
+      commission_settlement: {
+        Row: {
+          amount_cents: number | null
+          booking_no: number | null
+          created_at: string | null
+          entry_no: number | null
+          event_date: string | null
+          id: string | null
+          ledger_status: string | null
+          paid_on: string | null
+          payout_no: number | null
+          reversed: boolean | null
+          settlement: string | null
+        }
+      }
       commission_statement: {
         Row: {
           amount_cents: number | null

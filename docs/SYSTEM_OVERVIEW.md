@@ -10,8 +10,11 @@
 3. **Customer portal** (`/portal`): opened from a private link Tony's system
    sends. Shows the request, the quote (accept or decline), the agreement
    (typed-name signature), the $200 deposit and later the balance, and messages.
-4. **Chat** (bubble on every page): answers from the FAQ, prices and dates in
-   the database. Hands off to Tony when it cannot help.
+4. **Chat** (bubble on every page): answers from the database: packages and
+   prices, deposit, real date availability, service area, menu, trucks,
+   current announcements, opening hours, booking status and the booking rules
+   Tony has set. A rule he has not set is never guessed: it says Tony answers
+   it personally. In production the old n8n chat stays until launch.
 
 ![Booking planner](screenshots/11-book-planner.png)
 
@@ -76,5 +79,5 @@ A full refund reverses the agency's $50 and flags the booking "Needs your decisi
 | Customers | Fictional "(Demo Customer)" names, `@demo.tctacos.invalid` | Real |
 | Payments | "Simulate a successful payment" button | Stripe or PayPal only |
 | Email/text | Stored under Sent messages, never sent | Sent when connected |
-| Commission | `simulated` entries, no money | `collected` (Stripe) or `accrued` (PayPal, owed) |
+| Commission | `simulated` entries, no money; recorded payments say "Demo record" | `collected` (Stripe) or owed until the owner records a hand payment (`manual`, never "verified") |
 | Reset | "Reset the demo" button or `npm run demo:reset` | Not possible, by design |

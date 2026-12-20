@@ -87,11 +87,22 @@ run one small real test before announcing it (D3/D4: use test mode first).
 
 ### D10. Update the chat assistant
 The live chat workflow `YwuMiZDr3Q6JVrZU` still has fixed prices and mentions
-the old booking calendar. Update its prompt when C5 is published, and add any
-new domain to its allowed addresses.
+the old booking calendar. The database-driven assistant (`/api/assistant`) is
+ready and tested on the demo. At C5 either point `chat.js` at it for live (one
+line) or update the workflow prompt; add any new domain to its allowed addresses.
 
 ## A7. Automation secrets into Vercel and n8n (2026-12-20)
 Values are in the git-ignored `.local/automation-secrets.demo.json` (never printed).
 The Vercel CLI here is not signed in and the n8n connector cannot create credentials,
 so these steps are yours: docs/INTEGRATION_SETUP_GUIDE.md → n8n, Steps A–D
 (Vercel Preview env, n8n Crypto + Bearer credentials, protection-bypass decision, test then publish).
+
+## A8. Hosted demo credentials rotated (done 2026-12-20)
+- **Done:** all 7 hosted demo accounts have new passwords; every hosted session
+  and portal link was revoked. Only hashes went to `tc-tacos-demo` (inside a
+  block that refuses any database not stamped `demo`). The new passwords are only
+  in `.local/demo-credentials.hosted.json`.
+- **Your action:** sign in again with the new owner password; delete the stale
+  `.local/demo-credentials.hosted.2026-12-15.json` when convenient.
+- Migration 0011 (commission settlement) is applied to `tc-tacos-demo` and
+  the local databases; live stays at 0008.

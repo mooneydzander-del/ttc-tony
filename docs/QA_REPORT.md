@@ -126,3 +126,20 @@ Portal and Manager are hidden from search on purpose. Their 96 is the normal
 - Demo data: pending quote (Diego Morales) and completed event with balance paid (Elena Ruiz) added locally and on the hosted demo (insert only, demo-guarded).
 - Found and fixed: ad tracking showed "Configured, not tested" with nothing entered.
 - Results: `npm test` 119/119, typecheck clean, `node --check` all JS, role-test 36/36.
+
+## Final development pass (2026-12-20, night)
+
+| Check | Result |
+|---|---|
+| Commission settlement (API) | Owner records a hand payment; admin refused (owner only); wrong amount, future date, reused reference and a second payment for a paid commission refused; Failed and Void need a reason and make the commissions owed again; demo records are `simulated`, the database refuses `manual` in the demo and any edit of a recorded amount; audit rows written |
+| Commission settlement (Manager, local demo) | Record → 3 commissions Paid → duplicate 409 → Mark failed → 3 owed again; amount follows the ticked commissions; agency page shows payments, no record button, no customer details |
+| Assistant | Prices, deposit, dates, area, menu, trucks; announcements only when published and current; booking rules only when set ("Tony answers personally" otherwise); paused requests offer no date; English and Spanish |
+| Migration 0011 | Local and `tc-tacos-demo` (checksum equal to the file, RLS on both new tables); live untouched |
+| Hosted demo credentials | 7 rotated, old passwords rejected, 0 open sessions, 0 open portal links |
+| `scripts/hosted-check.mjs` | Local demo 9/11; the 2 automation checks report "secret not set" as designed |
+| n8n | No TC Tacos credentials exist yet; the four workflows stay unpublished |
+| Totals | `npm test` 121/121, typecheck clean |
+
+Not done here (needs you): the hosted preview check and the four-workflow run
+against it, after the Vercel and n8n credentials (FINAL_ACCEPTANCE_REPORT →
+Remaining actions).

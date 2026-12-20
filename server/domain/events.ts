@@ -12,7 +12,7 @@ import type { Row } from '../db/tables.ts';
 export const EVENT_TYPES = [
   'request.received', 'request.closed', 'quote.sent', 'quote.accepted', 'quote.declined', 'contract.signed',
   'payment.succeeded', 'payment.failed', 'payment.refunded', 'booking.created', 'booking.confirmed', 'booking.attention',
-  'booking.rescheduled', 'booking.cancelled', 'booking.completed', 'message.received', 'message.sent', 'commission.earned', 'commission.reversed',
+  'booking.rescheduled', 'booking.cancelled', 'booking.completed', 'message.received', 'message.sent', 'commission.earned', 'commission.reversed', 'commission.payout_recorded', 'commission.payout_failed', 'commission.payout_voided',
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 export type AutomationEvent = Row<'automation_events'>;

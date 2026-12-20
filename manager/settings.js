@@ -177,7 +177,7 @@ window.TCMSettings = function (app) {
     const d = await api('manager/commissions'), on = d.terms.isActive, n = money(d.terms.amountCents);
     return [toMore(), title(t('Agency commission')), h('section.card', { class: on ? 'ok' : 'warn' }, h('p.next', on ? t('{n} per booking, for {who}', { n, who: d.terms.agencyName }) : t('The commission agreement is not active')), h('p', t('One commission is added when a booking is confirmed and its deposit is paid. If everything is refunded, it is reversed. The agency sees booking numbers and dates, never customer details.')),
       app.me().role === 'owner' && h('div.row', act(on ? t('Stop new commissions') : t('Approve the agreement'), async () => { await api('manager/commissions', 'PATCH', { isActive: !on }); draw(true); }, { kind: on ? 'quiet small' : 'small', confirm: on ? t('New bookings will not add a commission. Earlier ones stay.') : t('Each new paid booking will add {n} to what you owe the agency.', { n }) }))),
-    window.TCMStatement(d)];
+    window.TCMStatement(d, { canSettle: app.me().role === 'owner', reload: () => draw(true) })];
   }
 
   // ---------------------------------------------------------- outbox, connections, accounts

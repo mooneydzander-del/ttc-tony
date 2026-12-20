@@ -37,7 +37,14 @@ export function findDate(text: string, now = today()): string | null {
   return us && +us[1] <= 12 ? build(+us[1], +us[2], us[3] ? +us[3] : undefined) : null;
 }
 
-interface Facts { text: string; faqs: { q: string; a: string; qAll: string }[]; packages: { name: string; cents: number }[]; items: string[]; cities: string[]; deposit: string; open: boolean }
+interface Facts {
+  text: string; faqs: { q: string; a: string; qAll: string }[]; packages: { name: string; cents: number }[]; items: string[]; cities: string[]; deposit: string; open: boolean;
+  /** Only what the owner has set. A missing value is never guessed: the assistant says Tony answers it. */
+  news: string[]; hours: string | null; status: { state: string; message: string | null; resumesOn: string | null };
+  rules: { notice: number | null; advance: number | null; minGuests: number | null; maxGuests: number | null; cancel: string | null; balanceDays: number | null; refundDays: number | null };
+  trucks: number; perDay: number;
+}
+const DAY_NAMES = { en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], es: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] };
 
 async function facts(tx: Queryable, lang: Lang): Promise<Facts> {
   const { settings, policy } = await loadRules(tx);
@@ -49,10 +56,32 @@ async function facts(tx: Queryable, lang: Lang): Promise<Facts> {
   const fill = (s: string) => s.replace(/<[^>]+>/g, '').replace(/\{price:([a-z0-9-]+)\}/g, (all, k: string) => (slugs[k] ? formatMoney(slugs[k]) : all)).replace(/\{(\w+)\}/g, (all, k: string) => tokens[k] ?? all);
   const faqs = (await tx.query<{ q: string; a: string; qo: string }>(`select question_${lang} as q, answer_${lang} as a, question_${lang === 'en' ? 'es' : 'en'} as qo from app.faq_items where is_published order by sort_order`))
     .map((r) => ({ q: fill(r.q), a: fill(r.a), qAll: `${r.q} ${r.qo}` })).filter((r) => !/\{[\w:-]+\}/.test(r.a));
+  // Announcements: the same schedule the website uses (published, started, not ended).
+  const news = (await tx.query<{ title: string | null; message: string | null }>(
+    `select title_${lang} as title, message_${lang} as message from app.announcements
+      where status = 'published' and (starts_at is null or starts_at <= now()) and (ends_at is null or ends_at > now()) order by starts_at nulls first, id`))
+    .map((a) => [a.title, a.message].filter(Boolean).join(': ')).filter(Boolean);
+  const hoursRows = (Array.isArray(settings.business_hours) ? settings.business_hours : []) as { day: number; opens: string; closes: string }[];
+  const hours = hoursRows.length ? hoursRows.map((h) => `${DAY_NAMES[lang][h.day]} ${h.opens}–${h.closes}`).join(', ') : null;
+  const status = { state: settings.operating_status, message: (lang === 'es' ? settings.status_message_es : settings.status_message_en) || null, resumesOn: settings.status_resumes_on };
+  const rules = { notice: policy.min_notice_days, advance: policy.max_advance_days, minGuests: policy.min_guests, maxGuests: policy.max_guests,
+    cancel: (lang === 'es' ? policy.cancellation_policy_es : policy.cancellation_policy_en) || null, balanceDays: policy.balance_due_days, refundDays: policy.deposit_refund_days };
+  const ruleLines = [
+    rules.notice !== null && `Requests need at least ${rules.notice} days of notice.`, rules.advance !== null && `Dates can be requested up to ${rules.advance} days ahead.`,
+    rules.minGuests !== null && `Minimum guests: ${rules.minGuests}.`, rules.maxGuests !== null && `Maximum guests: ${rules.maxGuests}.`,
+    rules.balanceDays !== null && `The balance is due ${rules.balanceDays} days before the event.`, rules.refundDays !== null && `The deposit is refundable if cancelled at least ${rules.refundDays} days before the event.`,
+    rules.cancel && `Cancellation policy: ${rules.cancel}`,
+  ].filter(Boolean) as string[];
   return {
-    faqs, packages, items, cities: settings.service_area, deposit, open: policy.requests_enabled,
+    faqs, packages, items, cities: settings.service_area, deposit, open: policy.requests_enabled, news, hours, status, rules, trucks: settings.truck_count, perDay: settings.max_events_per_day,
     text: [`Packages (starting prices, final price depends on the event): ${packages.map((p) => `${p.name} ${formatMoney(p.cents)}`).join('; ')}.`, `Menu: ${items.join(', ')}. Options may vary by event.`,
-      `Service area: ${tokens.places}, Washington.`, `A ${deposit} deposit reserves a date. Tony reviews every request and confirms the total.`, ...faqs.map((f) => `Q: ${f.q}\nA: ${f.a}`)].join('\n'),
+      `Service area: ${tokens.places}, Washington.`, `A ${deposit} deposit reserves a date. Tony reviews every request and confirms the total.`,
+      `Food is cooked fresh on-site from ${settings.truck_count} food trucks, up to ${settings.max_events_per_day} events per day.`,
+      `Online event requests are ${policy.requests_enabled ? 'open' : 'paused right now'}. Business status: ${status.state}${status.message ? ` (${status.message})` : ''}${status.resumesOn ? `, resumes ${status.resumesOn}` : ''}.`,
+      hours ? `Office hours: ${hours}.` : 'Office hours: not published.',
+      news.length ? `Current announcements: ${news.join(' | ')}` : 'Current announcements: none.',
+      ruleLines.length ? `Booking rules: ${ruleLines.join(' ')}` : 'Booking rules: not published; Tony confirms them in the quote.',
+      ...faqs.map((f) => `Q: ${f.q}\nA: ${f.a}`)].join('\n'),
   };
 }
 
@@ -69,6 +98,15 @@ const T = {
     full: (d: string) => `${d} is fully booked. Pick another date on the calendar.`,
     closed: (d: string) => `${d} is not open for online booking. You can pick another date on the calendar.`,
     none: 'I do not have a confirmed answer for that. Send your question with your event request and Tony will answer it personally.',
+    news: (n: string[]) => (n.length ? `Current announcements: ${n.join(' · ')}` : 'There are no announcements right now.'),
+    hours: (h: string) => `Office hours: ${h}. Online requests can be sent any time.`,
+    paused: 'Online event requests are paused right now.',
+    notice: (n: number) => `Please request your date at least ${n} days ahead.`,
+    advance: (n: number) => `Dates can be requested up to ${n} days ahead.`,
+    guests: (a: number | null, b: number | null) => (a !== null && b !== null ? `Events are for ${a} to ${b} guests.` : a !== null ? `Events start at ${a} guests.` : `Events are for up to ${b} guests.`),
+    balance: (n: number) => `The balance is due ${n} days before the event.`,
+    refund: (n: number) => `The deposit is refundable if you cancel at least ${n} days before the event.`,
+    trucks: (t: number, d: number) => `Everything is cooked fresh on-site from our food trucks. We have ${t} trucks and take up to ${d} events per day.`,
   },
   es: {
     book: 'Planea tu evento', menu: 'Ver el menú', packages: 'Ver paquetes', faq: 'Todas las preguntas',
@@ -82,6 +120,15 @@ const T = {
     full: (d: string) => `El ${d} está lleno. Elige otra fecha en el calendario.`,
     closed: (d: string) => `El ${d} no está abierto para reservar en línea. Puedes elegir otra fecha en el calendario.`,
     none: 'No tengo una respuesta confirmada para eso. Envía tu pregunta con la solicitud de tu evento y Tony te responderá personalmente.',
+    news: (n: string[]) => (n.length ? `Anuncios actuales: ${n.join(' · ')}` : 'No hay anuncios en este momento.'),
+    hours: (h: string) => `Horario de atención: ${h}. Puedes enviar solicitudes en línea a cualquier hora.`,
+    paused: 'Las solicitudes de eventos en línea están en pausa en este momento.',
+    notice: (n: number) => `Solicita tu fecha con al menos ${n} días de anticipación.`,
+    advance: (n: number) => `Puedes solicitar fechas hasta con ${n} días de anticipación.`,
+    guests: (a: number | null, b: number | null) => (a !== null && b !== null ? `Los eventos son para ${a} a ${b} invitados.` : a !== null ? `Los eventos empiezan en ${a} invitados.` : `Los eventos son para hasta ${b} invitados.`),
+    balance: (n: number) => `El saldo se paga ${n} días antes del evento.`,
+    refund: (n: number) => `El depósito se reembolsa si cancelas al menos ${n} días antes del evento.`,
+    trucks: (t: number, d: number) => `Todo se cocina fresco en el lugar desde nuestros food trucks. Tenemos ${t} camiones y hasta ${d} eventos por día.`,
   },
 };
 
@@ -94,6 +141,7 @@ export async function reply(tx: Queryable, question: string, lang: Lang): Promis
   if (date && date >= today() && date <= addDays(today(), 1095)) {
     const [day] = await availability(tx, date, date);
     const name = formatDate(date, lang);
+    if (!f.open) return say(`${t.paused} ${t.none}`, link.faq);
     const line = day.state === 'open' ? t.open(name) : day.state === 'limited' ? t.limited(name) : day.state === 'full' ? t.full(name) : t.closed(name);
     return say(line, { label: t.book, href: day.state === 'open' || day.state === 'limited' ? `/book?date=${date}` : '/book' });
   }
@@ -103,8 +151,23 @@ export async function reply(tx: Queryable, question: string, lang: Lang): Promis
     if (text) return { answer: text, actions: [link.book], source: 'ai' };
   }
   if (/^(hi|hello|hey|hola|buenas|buenos)\b.{0,20}$/.test(q)) return say(t.hi, link.menu, link.packages, link.book);
+  // Booking rules and business facts: answered only from what is set; anything missing goes to Tony.
+  const known = (...parts: (string | false | null)[]) => parts.filter(Boolean).join(' ');
+  if (/\b(cancel|cancellation|cancelar|cancelacion|refund|refunds|reembolso|reembolsar)\b/.test(q)) {
+    const a = known(f.rules.cancel, f.rules.refundDays !== null && t.refund(f.rules.refundDays));
+    return say(a || t.none, link.faq, link.book);
+  }
+  if (/\b(announcements?|news|specials?|promos?|promotions?|anuncios?|noticias|promociones?|ofertas?|closed|closure|vacation|vacaciones|cerrado)\b/.test(q)) return say(known(f.news.length ? t.news(f.news) : t.news([]), !f.open && t.paused), link.book);
+  if (/\b(hours|horario|horarios|office|oficina|open today|abierto|abren)\b/.test(q)) return say(known(f.hours ? t.hours(f.hours) : t.none, !f.open && t.paused), link.book);
+  if (/\b(notice|advance|ahead|last minute|anticipacion|ultimo momento|how far|con cuanto)\b/.test(q)) {
+    const a = known(f.rules.notice !== null && t.notice(f.rules.notice), f.rules.advance !== null && t.advance(f.rules.advance));
+    return say(a || t.none, link.book);
+  }
+  if (/\b(balance|saldo|remaining|restante|pay the rest|resto)\b/.test(q)) return say(f.rules.balanceDays !== null ? t.balance(f.rules.balanceDays) : t.none, link.book);
+  if (/\b(trucks?|camion|camiones|food trucks?|how many events|cuantos eventos|on site|on-site)\b/.test(q)) return say(t.trucks(f.trucks, f.perDay), link.book);
   if (/\b(deposit|deposito|reserve|apartar)\b/.test(q)) return say(t.deposit(f), link.book);
   if (/\b(price|prices|cost|costs|how much|cuanto|precio|precios|cuesta|package|packages|paquete|paquetes)\b/.test(q)) return say(t.price(f), link.packages, link.book);
+  if (/\b(guests?|people|persons|invitados|personas|minimum|maximum|minimo|maximo)\b/.test(q) && (f.rules.minGuests !== null || f.rules.maxGuests !== null)) return say(t.guests(f.rules.minGuests, f.rules.maxGuests), link.packages, link.book);
   if (/\b(area|city|cities|where|travel|kennewick|pasco|richland|ciudad|ciudades|donde|zona)\b/.test(q)) return say(t.area(f), link.book);
 
   const asked = words(question);

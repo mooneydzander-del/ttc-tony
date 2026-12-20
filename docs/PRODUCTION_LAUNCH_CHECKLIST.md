@@ -21,10 +21,10 @@ Preview (`platform`). Check: each service shows **Connected** after Test connect
 
 ## 3. Live database `tc-tacos`
 
-Today it is at migration 0008; the platform needs 0009 and 0010.
+Today it is at migration 0008; the platform needs 0009, 0010 and 0011.
 - [ ] Backup: Supabase → `tc-tacos` → Database → Backups (confirm a recent one exists).
 - [ ] With Tony's OK only: `DATABASE_URL=<live> APP_ENV=live npm run db:migrate`.
-      Check: `npm run db:status` lists 0001–0010, environment `live`.
+      Check: `npm run db:status` lists 0001–0011, environment `live`.
 - [ ] `npm run db:seed-catalog` (first load only; never overwrites).
 - [ ] Create the real owner account: `npm run users:create` (Tony sets his own password at first sign-in).
 - [ ] Enter Tony's real rules in Manager → More → Booking rules. Live keeps none of the demo rules.
@@ -53,7 +53,8 @@ Manager → Connections → each service → Test connection → **Connected** �
 
 - [ ] Daily: Home and Connections → "Automatic work": nothing stuck.
 - [ ] Sent messages: emails/texts show "Sent".
-- [ ] Payments and commission statement match the Stripe/PayPal dashboards.
+- [ ] Payments and commission statement match the Stripe/PayPal dashboards. Hand payments to the agency are recorded with their PayPal/bank reference.
+- [ ] Live chat: point `chat.js` at `/api/assistant` for live (or keep the n8n prompt's prices current). Ask it the price, deposit, a date and the cancellation policy.
 
 ## Undo
 

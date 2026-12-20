@@ -6536,6 +6536,8 @@ var TABLES = [
   "business_settings",
   "calendar_syncs",
   "commission_entries",
+  "commission_payout_items",
+  "commission_payouts",
   "commission_terms",
   "contract_templates",
   "contracts",
@@ -7083,6 +7085,8 @@ function demoSeedSql(accountHashes, opts = {}) {
      or exists (select 1 from app.bookings) or exists (select 1 from app.payments) or exists (select 1 from app.messages) then
     raise exception 'Demo data already present; use npm run demo:reset instead' using errcode = '55000';
   end if;` : `-- clear the previous demo data set (demo database only — checked above)
+  delete from app.commission_payout_items;
+  delete from app.commission_payouts;
   delete from app.commission_entries;
   delete from app.payment_events;
   delete from app.calendar_syncs;
@@ -7439,6 +7443,7 @@ function findDate(text4, now = today()) {
   const us = /\b(\d{1,2})\/(\d{1,2})(?:\/(20\d\d))?\b/.exec(s);
   return us && +us[1] <= 12 ? build(+us[1], +us[2], us[3] ? +us[3] : void 0) : null;
 }
+var DAY_NAMES = { en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], es: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"] };
 async function facts(tx, lang) {
   const { settings, policy: policy2 } = await loadRules(tx);
   const packages = await tx.query(`select name_${lang} as name, starting_price_cents as cents from app.packages where is_active order by sort_order`);
@@ -7448,6 +7453,31 @@ async function facts(tx, lang) {
   const tokens = { deposit, places: list2(settings.service_area), packages: list2(packages.map((p) => `${p.name} (${formatMoney(p.cents)})`)), from: packages.length ? formatMoney(Math.min(...packages.map((p) => p.cents))) : "" };
   const fill = (s) => s.replace(/<[^>]+>/g, "").replace(/\{price:([a-z0-9-]+)\}/g, (all, k) => slugs2[k] ? formatMoney(slugs2[k]) : all).replace(/\{(\w+)\}/g, (all, k) => tokens[k] ?? all);
   const faqs = (await tx.query(`select question_${lang} as q, answer_${lang} as a, question_${lang === "en" ? "es" : "en"} as qo from app.faq_items where is_published order by sort_order`)).map((r) => ({ q: fill(r.q), a: fill(r.a), qAll: `${r.q} ${r.qo}` })).filter((r) => !/\{[\w:-]+\}/.test(r.a));
+  const news = (await tx.query(
+    `select title_${lang} as title, message_${lang} as message from app.announcements
+      where status = 'published' and (starts_at is null or starts_at <= now()) and (ends_at is null or ends_at > now()) order by starts_at nulls first, id`
+  )).map((a) => [a.title, a.message].filter(Boolean).join(": ")).filter(Boolean);
+  const hoursRows = Array.isArray(settings.business_hours) ? settings.business_hours : [];
+  const hours = hoursRows.length ? hoursRows.map((h) => `${DAY_NAMES[lang][h.day]} ${h.opens}–${h.closes}`).join(", ") : null;
+  const status = { state: settings.operating_status, message: (lang === "es" ? settings.status_message_es : settings.status_message_en) || null, resumesOn: settings.status_resumes_on };
+  const rules = {
+    notice: policy2.min_notice_days,
+    advance: policy2.max_advance_days,
+    minGuests: policy2.min_guests,
+    maxGuests: policy2.max_guests,
+    cancel: (lang === "es" ? policy2.cancellation_policy_es : policy2.cancellation_policy_en) || null,
+    balanceDays: policy2.balance_due_days,
+    refundDays: policy2.deposit_refund_days
+  };
+  const ruleLines = [
+    rules.notice !== null && `Requests need at least ${rules.notice} days of notice.`,
+    rules.advance !== null && `Dates can be requested up to ${rules.advance} days ahead.`,
+    rules.minGuests !== null && `Minimum guests: ${rules.minGuests}.`,
+    rules.maxGuests !== null && `Maximum guests: ${rules.maxGuests}.`,
+    rules.balanceDays !== null && `The balance is due ${rules.balanceDays} days before the event.`,
+    rules.refundDays !== null && `The deposit is refundable if cancelled at least ${rules.refundDays} days before the event.`,
+    rules.cancel && `Cancellation policy: ${rules.cancel}`
+  ].filter(Boolean);
   return {
     faqs,
     packages,
@@ -7455,11 +7485,22 @@ async function facts(tx, lang) {
     cities: settings.service_area,
     deposit,
     open: policy2.requests_enabled,
+    news,
+    hours,
+    status,
+    rules,
+    trucks: settings.truck_count,
+    perDay: settings.max_events_per_day,
     text: [
       `Packages (starting prices, final price depends on the event): ${packages.map((p) => `${p.name} ${formatMoney(p.cents)}`).join("; ")}.`,
       `Menu: ${items.join(", ")}. Options may vary by event.`,
       `Service area: ${tokens.places}, Washington.`,
       `A ${deposit} deposit reserves a date. Tony reviews every request and confirms the total.`,
+      `Food is cooked fresh on-site from ${settings.truck_count} food trucks, up to ${settings.max_events_per_day} events per day.`,
+      `Online event requests are ${policy2.requests_enabled ? "open" : "paused right now"}. Business status: ${status.state}${status.message ? ` (${status.message})` : ""}${status.resumesOn ? `, resumes ${status.resumesOn}` : ""}.`,
+      hours ? `Office hours: ${hours}.` : "Office hours: not published.",
+      news.length ? `Current announcements: ${news.join(" | ")}` : "Current announcements: none.",
+      ruleLines.length ? `Booking rules: ${ruleLines.join(" ")}` : "Booking rules: not published; Tony confirms them in the quote.",
       ...faqs.map((f2) => `Q: ${f2.q}
 A: ${f2.a}`)
     ].join("\n")
@@ -7480,7 +7521,16 @@ var T = {
     limited: (d) => `${d} still has room, but only for one more event.`,
     full: (d) => `${d} is fully booked. Pick another date on the calendar.`,
     closed: (d) => `${d} is not open for online booking. You can pick another date on the calendar.`,
-    none: "I do not have a confirmed answer for that. Send your question with your event request and Tony will answer it personally."
+    none: "I do not have a confirmed answer for that. Send your question with your event request and Tony will answer it personally.",
+    news: (n) => n.length ? `Current announcements: ${n.join(" · ")}` : "There are no announcements right now.",
+    hours: (h) => `Office hours: ${h}. Online requests can be sent any time.`,
+    paused: "Online event requests are paused right now.",
+    notice: (n) => `Please request your date at least ${n} days ahead.`,
+    advance: (n) => `Dates can be requested up to ${n} days ahead.`,
+    guests: (a, b) => a !== null && b !== null ? `Events are for ${a} to ${b} guests.` : a !== null ? `Events start at ${a} guests.` : `Events are for up to ${b} guests.`,
+    balance: (n) => `The balance is due ${n} days before the event.`,
+    refund: (n) => `The deposit is refundable if you cancel at least ${n} days before the event.`,
+    trucks: (t2, d) => `Everything is cooked fresh on-site from our food trucks. We have ${t2} trucks and take up to ${d} events per day.`
   },
   es: {
     book: "Planea tu evento",
@@ -7496,7 +7546,16 @@ var T = {
     limited: (d) => `El ${d} todavía tiene lugar, pero solo para un evento más.`,
     full: (d) => `El ${d} está lleno. Elige otra fecha en el calendario.`,
     closed: (d) => `El ${d} no está abierto para reservar en línea. Puedes elegir otra fecha en el calendario.`,
-    none: "No tengo una respuesta confirmada para eso. Envía tu pregunta con la solicitud de tu evento y Tony te responderá personalmente."
+    none: "No tengo una respuesta confirmada para eso. Envía tu pregunta con la solicitud de tu evento y Tony te responderá personalmente.",
+    news: (n) => n.length ? `Anuncios actuales: ${n.join(" · ")}` : "No hay anuncios en este momento.",
+    hours: (h) => `Horario de atención: ${h}. Puedes enviar solicitudes en línea a cualquier hora.`,
+    paused: "Las solicitudes de eventos en línea están en pausa en este momento.",
+    notice: (n) => `Solicita tu fecha con al menos ${n} días de anticipación.`,
+    advance: (n) => `Puedes solicitar fechas hasta con ${n} días de anticipación.`,
+    guests: (a, b) => a !== null && b !== null ? `Los eventos son para ${a} a ${b} invitados.` : a !== null ? `Los eventos empiezan en ${a} invitados.` : `Los eventos son para hasta ${b} invitados.`,
+    balance: (n) => `El saldo se paga ${n} días antes del evento.`,
+    refund: (n) => `El depósito se reembolsa si cancelas al menos ${n} días antes del evento.`,
+    trucks: (t2, d) => `Todo se cocina fresco en el lugar desde nuestros food trucks. Tenemos ${t2} camiones y hasta ${d} eventos por día.`
   }
 };
 async function reply(tx, question, lang) {
@@ -7507,6 +7566,7 @@ async function reply(tx, question, lang) {
   if (date2 && date2 >= today() && date2 <= addDays(today(), 1095)) {
     const [day] = await availability(tx, date2, date2);
     const name = formatDate(date2, lang);
+    if (!f2.open) return say(`${t2.paused} ${t2.none}`, link.faq);
     const line = day.state === "open" ? t2.open(name) : day.state === "limited" ? t2.limited(name) : day.state === "full" ? t2.full(name) : t2.closed(name);
     return say(line, { label: t2.book, href: day.state === "open" || day.state === "limited" ? `/book?date=${date2}` : "/book" });
   }
@@ -7519,14 +7579,28 @@ async function reply(tx, question, lang) {
     if (text4) return { answer: text4, actions: [link.book], source: "ai" };
   }
   if (/^(hi|hello|hey|hola|buenas|buenos)\b.{0,20}$/.test(q)) return say(t2.hi, link.menu, link.packages, link.book);
+  const known = (...parts) => parts.filter(Boolean).join(" ");
+  if (/\b(cancel|cancellation|cancelar|cancelacion|refund|refunds|reembolso|reembolsar)\b/.test(q)) {
+    const a = known(f2.rules.cancel, f2.rules.refundDays !== null && t2.refund(f2.rules.refundDays));
+    return say(a || t2.none, link.faq, link.book);
+  }
+  if (/\b(announcements?|news|specials?|promos?|promotions?|anuncios?|noticias|promociones?|ofertas?|closed|closure|vacation|vacaciones|cerrado)\b/.test(q)) return say(known(f2.news.length ? t2.news(f2.news) : t2.news([]), !f2.open && t2.paused), link.book);
+  if (/\b(hours|horario|horarios|office|oficina|open today|abierto|abren)\b/.test(q)) return say(known(f2.hours ? t2.hours(f2.hours) : t2.none, !f2.open && t2.paused), link.book);
+  if (/\b(notice|advance|ahead|last minute|anticipacion|ultimo momento|how far|con cuanto)\b/.test(q)) {
+    const a = known(f2.rules.notice !== null && t2.notice(f2.rules.notice), f2.rules.advance !== null && t2.advance(f2.rules.advance));
+    return say(a || t2.none, link.book);
+  }
+  if (/\b(balance|saldo|remaining|restante|pay the rest|resto)\b/.test(q)) return say(f2.rules.balanceDays !== null ? t2.balance(f2.rules.balanceDays) : t2.none, link.book);
+  if (/\b(trucks?|camion|camiones|food trucks?|how many events|cuantos eventos|on site|on-site)\b/.test(q)) return say(t2.trucks(f2.trucks, f2.perDay), link.book);
   if (/\b(deposit|deposito|reserve|apartar)\b/.test(q)) return say(t2.deposit(f2), link.book);
   if (/\b(price|prices|cost|costs|how much|cuanto|precio|precios|cuesta|package|packages|paquete|paquetes)\b/.test(q)) return say(t2.price(f2), link.packages, link.book);
+  if (/\b(guests?|people|persons|invitados|personas|minimum|maximum|minimo|maximo)\b/.test(q) && (f2.rules.minGuests !== null || f2.rules.maxGuests !== null)) return say(t2.guests(f2.rules.minGuests, f2.rules.maxGuests), link.packages, link.book);
   if (/\b(area|city|cities|where|travel|kennewick|pasco|richland|ciudad|ciudades|donde|zona)\b/.test(q)) return say(t2.area(f2), link.book);
   const asked = words(question);
   let best = { score: 0, a: "" };
   for (const x of f2.faqs) {
-    const known = words(x.qAll);
-    const hits = [...asked].filter((w) => [...known].some((k) => k === w || w.length > 4 && k.startsWith(w.slice(0, 5)))).length;
+    const known2 = words(x.qAll);
+    const hits = [...asked].filter((w) => [...known2].some((k) => k === w || w.length > 4 && k.startsWith(w.slice(0, 5)))).length;
     const score = hits / Math.max(2, asked.size);
     if (hits >= 2 || hits === 1 && asked.size <= 2) {
       if (score > best.score) best = { score, a: x.a };
@@ -8334,7 +8408,18 @@ function statement(db, p, requestId) {
       `select to_char(app.business_date(created_at), 'YYYY-MM') as month, sum(amount_cents)::int as "netCents", (count(*) filter (where kind = 'earned'))::int as bookings
          from app.commission_statement group by 1 order by 1 desc limit 12`
     );
-    return { terms: { agencyName: t2.agency_name, amountCents: t2.amount_cents, isActive: t2.is_active, agreedAt: t2.agreed_at }, totals, months, entries: entries2, environment: readAppEnv() };
+    const settlement = await tx.query(
+      `select entry_no as "entryNo", booking_no as "bookingNo", event_date as "eventDate", amount_cents as "amountCents", ledger_status as "ledgerStatus", settlement, payout_no as "payoutNo", paid_on as "paidOn"
+         from app.commission_settlement order by entry_no desc limit 500`
+    );
+    const payouts = await tx.query(
+      `select payout_no as no, amount_cents as "amountCents", method, reference, paid_on as "paidOn", status, verification, note, recorded_at as "recordedAt", recorded_by_name as "recordedBy",
+              status_changed_at as "statusChangedAt", status_changed_by_name as "statusChangedBy", status_reason as "statusReason", coalesce(entry_nos, '{}') as "entryNos"
+         from app.commission_payout_statement order by payout_no desc limit 200`
+    );
+    const sum = (k) => settlement.filter((x) => x.settlement === k).reduce((a, x) => a + x.amountCents, 0);
+    Object.assign(totals, { outstandingCents: sum("outstanding") + sum("failed"), paidCents: sum("paid"), collectedCents: sum("collected"), failedCount: settlement.filter((x) => x.settlement === "failed").length, owedBackCents: sum("reversed_after_payment") });
+    return { terms: { agencyName: t2.agency_name, amountCents: t2.amount_cents, isActive: t2.is_active, agreedAt: t2.agreed_at }, totals, settlement, payouts, months, entries: entries2, environment: readAppEnv() };
   }, requestId);
 }
 function reconcileCommission(db, repair, requestId) {
@@ -8360,6 +8445,36 @@ function reconcileCommission(db, repair, requestId) {
     }
     return out;
   }, { actorType: "system", requestId });
+}
+var PAYOUT_METHODS = ["paypal", "zelle", "check", "bank_transfer", "cash", "other"];
+async function recordPayout(tx, userId, i) {
+  const nos = [...new Set(i.entryNos)];
+  if (!nos.length) throw conflict("Choose at least one commission.", "nothing_chosen");
+  const rows = await tx.query(
+    `select id, entry_no, amount_cents, settlement from app.commission_settlement where entry_no = any($1::bigint[])`,
+    [nos]
+  );
+  if (rows.length !== nos.length) throw conflict("A chosen commission does not exist.", "unknown_commission");
+  const blocked = rows.find((r) => !["outstanding", "failed"].includes(r.settlement));
+  if (blocked) throw conflict(`Commission ${blocked.entry_no} is not outstanding (${blocked.settlement.replaceAll("_", " ")}).`, "not_outstanding");
+  const total = rows.reduce((a, r) => a + r.amount_cents, 0);
+  if (total !== i.amountCents) throw conflict(`The amount must equal the chosen commissions (${(total / 100).toFixed(2)}).`, "amount_mismatch");
+  const [{ name }] = await tx.query("select app.current_environment() as name");
+  const [p] = await tx.query(
+    `insert into app.commission_payouts (amount_cents, method, reference, paid_on, verification, note, recorded_by) values ($1, $2, btrim($3), $4, $5, $6, $7) returning id, payout_no`,
+    [i.amountCents, i.method, i.reference, i.paidOn, name === "demo" ? "simulated" : "manual", i.note ?? null, userId]
+  );
+  for (const r of rows) await tx.query("insert into app.commission_payout_items (payout_id, entry_id, amount_cents) values ($1, $2, $3)", [p.id, r.id, r.amount_cents]);
+  await emit(tx, "commission.payout_recorded", "commission_payout", p.id, { payout_no: p.payout_no, amount_cents: i.amountCents, entries: nos.length });
+  return { payoutNo: Number(p.payout_no) };
+}
+async function changePayout(tx, userId, payoutNo, status, reason) {
+  const [p] = await tx.query("select id, status from app.commission_payouts where payout_no = $1 for update", [payoutNo]);
+  if (!p) throw conflict("That payment does not exist.", "unknown_payout");
+  if (p.status !== "paid") throw conflict("That payment was already marked failed or voided.", "already_changed");
+  await tx.query(`update app.commission_payouts set status = $2, status_reason = btrim($3), status_changed_at = now(), status_changed_by = $4 where id = $1`, [p.id, status, reason, userId]);
+  await tx.query("update app.commission_payout_items set active = false where payout_id = $1 and active", [p.id]);
+  await emit(tx, `commission.payout_${status}`, "commission_payout", p.id, { payout_no: payoutNo });
 }
 
 // server/domain/bookings.ts
@@ -10131,8 +10246,30 @@ var reports = endpoint({
 });
 var commissions = endpoint({
   GET: ({ db, p, ctx }) => statement(db, p, ctx.requestId),
+  /** Owner records a commission payment made by hand (PayPal, Zelle, check...). */
+  POST: async ({ read, p, ctx }) => {
+    const i = parse(v.object({
+      entryNos: v.array(v.integer({ min: 1, max: 1e12 }), { max: 200 }),
+      amountCents: v.cents(),
+      method: v.oneOf([...PAYOUT_METHODS]),
+      reference: v.string({ min: 1, max: 200 }),
+      paidOn: v.date(),
+      note: v.optional(v.string({ max: 500 }))
+    }), await ctx.json());
+    if (p.role !== "owner") throw conflict("Only the owner can record commission payments.", "owner_only");
+    if (i.paidOn > today()) throw conflict("The payment date cannot be in the future.", "future_date");
+    return read((tx) => recordPayout(tx, p.userId, i));
+  },
   PATCH: async ({ read, p, ctx }) => {
-    const { isActive } = parse(v.object({ isActive: v.boolean() }), await ctx.json());
+    const body = await ctx.json();
+    if (body && "payoutNo" in body) {
+      const i = parse(v.object({ payoutNo: v.integer({ min: 1, max: 1e12 }), status: v.oneOf(["failed", "voided"]), reason: v.string({ min: 3, max: 300 }) }), body);
+      if (p.role !== "owner") throw conflict("Only the owner can change commission payments.", "owner_only");
+      return read(async (tx) => {
+        await changePayout(tx, p.userId, i.payoutNo, i.status, i.reason);
+      });
+    }
+    const { isActive } = parse(v.object({ isActive: v.boolean() }), body);
     if (p.role !== "owner") throw conflict("Only the owner can approve the commission agreement.", "owner_only");
     return read(async (tx) => {
       await tx.query(`update app.commission_terms set is_active = $1, agreed_at = case when $1 then now() else agreed_at end, agreed_by = case when $1 then $2 else agreed_by end where id`, [isActive, p.userId]);

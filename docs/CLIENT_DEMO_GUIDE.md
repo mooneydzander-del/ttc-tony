@@ -50,8 +50,15 @@ quote, sign the agreement (type the name), **Simulate a successful payment**.
 Show it in Spanish on a phone. ![Portal on a phone](screenshots/17-customer-portal-phone.png)
 
 **5. Money and the agency (3 min)**: Payments; More → Agency commission. Say
-clearly: *"These $50 lines are simulated records. In real use Stripe takes the
-$50 automatically; with PayPal it is recorded as owed."*
+clearly: *"These $50 lines are simulated records. In real use Stripe can take the
+$50 automatically; with PayPal it stays owed until you pay the agency and record
+it here."* Show **Record a payment to the agency** with a made-up reference such as
+`DEMO-PAYPAL-0001`, then **Mark failed**: the commission is owed again. Say: *"This
+is your record, not a bank transfer. The app never moves the money."*
+
+Optional: open the chat bubble and ask "How much does it cost?", "Do I need a
+deposit?" and a date. The demo assistant answers from the same database he
+edits; a question it has no approved answer for goes to him.
 
 **6. What he needs to decide (2 min)**: hand him
 [CLIENT_QUICK_START.md](CLIENT_QUICK_START.md) and go through the list of

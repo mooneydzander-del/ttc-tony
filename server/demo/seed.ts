@@ -69,6 +69,8 @@ export function demoSeedSql(accountHashes?: Partial<Record<DemoAccountKey, strin
     raise exception 'Demo data already present; use npm run demo:reset instead' using errcode = '55000';
   end if;`
     : `-- clear the previous demo data set (demo database only — checked above)
+  delete from app.commission_payout_items;
+  delete from app.commission_payouts;
   delete from app.commission_entries;
   delete from app.payment_events;
   delete from app.calendar_syncs;

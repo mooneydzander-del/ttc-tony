@@ -155,7 +155,9 @@ account; the agency's $50 is taken as an application fee by Stripe automatically
    Env `OPENAI_API_KEY`.
 2. Connections → Catering assistant (AI) → AI model (a current model name from
    OpenAI's model list) → Test connection. **Expected:** "the key works and model … is available."
-3. Without it the chat still answers from the FAQ, prices and real dates.
+3. Without it the chat still answers from the database (prices, deposit, real
+   dates, announcements, hours, booking rules). With it, the model gets only
+   those same facts and may only rephrase them.
 
 ## Ad conversion tracking (optional)
 
@@ -171,7 +173,34 @@ enough. Exceptions:
 - **Live chat via n8n** (`YwuMiZDr3Q6JVrZU`) still holds fixed prices in its
   prompt. At launch either point `chat.js` to `/api/assistant` for live as well
   (one line), or update that workflow's prompt when prices change.
-- **Paying out PayPal-owed commission** is done outside the app; there is no
-  "mark as paid" button yet.
+- **Paying out PayPal-owed commission** is done outside the app (PayPal,
+  Zelle, check) and then recorded in Manager → Agency commission → Record a
+  payment. That record is the owner's word, never a verified transfer.
+
+## Automatic $50 transfers to the agency: exact remaining requirements
+
+**Stripe (already built in code: direct charge with an application fee).**
+1. The agency (or whoever receives the $50) owns a **Stripe platform account**
+   with **Connect** enabled, business verification complete and payouts on.
+2. Tony's Stripe account is **connected** to that platform (Standard
+   connected account, OAuth or account link). His account ID `acct_…` goes in
+   Connections → Card payments (Stripe) → Stripe account; the platform secret
+   key in Vercel `STRIPE_SECRET_KEY`.
+3. Webhook endpoint `https://<site>/api/webhooks/stripe` with events
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `checkout.session.async_payment_failed`, `checkout.session.expired`,
+   `charge.refunded`; secret in
+   `STRIPE_WEBHOOK_SECRET`.
+4. Written agreement between Tony and the agency for $50 per paid booking
+   (Manager → Agency commission → Approve the agreement).
+5. Proof run in Stripe **test mode**: one $200 deposit → the dashboard shows a
+   $50 application fee on the platform; a full refund returns the fee. Then the
+   statement must read "Collected by Stripe automatically".
+
+**PayPal.** Ordinary PayPal checkout cannot split a payment. Automatic $50
+needs one of: PayPal **Commerce Platform / Multiparty (partner) approval** with
+platform fees, or **Payouts API** approval for the agency's account. Both are
+applications PayPal reviews; neither is built. Until then PayPal commissions are
+owed and paid by hand, then recorded.
 - Real provider behavior (bank declines, A2P approval, Google sharing) is only
   proven once real accounts exist. All tests so far use simulated answers.

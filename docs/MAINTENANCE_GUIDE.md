@@ -37,6 +37,15 @@ Always: `npm test` + `npm run typecheck`, push to a branch, check the preview, t
 
 - Restore the demo: Manager → More → Connections → **Reset the demo**, or locally `$env:APP_ENV="demo"; npm run demo:reset`.
 - New demo passwords: `npm run demo:provision` (demo only; writes them to `.local/`).
+- Hosted demo passwords were rotated on 2026-12-20: new scrypt hashes written to
+  `tc-tacos-demo` only, every session and portal link revoked. The passwords are
+  only in `.local/demo-credentials.hosted.json`. To rotate again, repeat that:
+  generate locally with `generatePassword()`/`hashPassword()` from
+  `server/auth/password.ts`, update `app.user_credentials` inside a block that
+  first checks `app.current_environment() = 'demo'`, then revoke sessions.
+- Hosted check after any deployment: `node scripts/hosted-check.mjs <preview address>`
+  (read-only; refuses the production address; set `VERCEL_BYPASS` in your own
+  terminal if the preview is protected).
 - Both refuse to run against a database stamped `live`.
 
 ## Troubleshooting map

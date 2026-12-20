@@ -359,6 +359,54 @@ test('manual payments: no overpayment, the same click counts once, commission on
   assert.equal((await demo.query(`select 1 from app.commission_entries where booking_id = $1`, [x.bookingId])).length, 1);
 });
 
+test('commission settlement: owner records a hand payment once; failed and voided make it owed again', async () => {
+  const x = await accepted(freeDate(185));
+  await ok('/api/manager/payments', { as: 'admin', body: { action: 'record', key: key(), bookingId: x.bookingId, kind: 'deposit', amountCents: 20000, method: 'cash' } });
+  const d0 = await ok('/api/manager/commissions', { as: 'owner' });
+  const xNo = Number((await one(demo, 'select booking_no from app.bookings where id = $1', [x.bookingId])).booking_no);
+  const mine = (d0.settlement as Json[]).find((e) => Number(e.bookingNo) === xNo)!;
+  assert.equal(mine.settlement, 'outstanding');
+  const entryNo = mine.entryNo as number, today = new Date().toISOString().slice(0, 10);
+  const pay = (o: Json, as = 'owner') => api('/api/manager/commissions', { as, body: { entryNos: [entryNo], amountCents: 5000, method: 'paypal', reference: 'DEMO-PP-' + entryNo, paidOn: today, ...o } });
+  assert.equal((await pay({}, 'admin')).body.error.reason, 'owner_only');
+  assert.equal((await pay({ amountCents: 4000 })).body.error.reason, 'amount_mismatch');
+  assert.equal((await pay({ paidOn: '2999-01-01' })).body.error.reason, 'future_date');
+  const first = await pay({});
+  assert.equal(first.status, 201, JSON.stringify(first.body));
+  assert.equal((await pay({ reference: 'OTHER-' + entryNo })).body.error.reason, 'not_outstanding', 'no second settlement of the same commission');
+  const d1 = await ok('/api/manager/commissions', { as: 'owner' });
+  assert.equal((d1.settlement as Json[]).find((e) => e.entryNo === entryNo)!.settlement, 'paid');
+  const rec = (d1.payouts as Json[]).find((p) => p.no === first.body.payoutNo)!;
+  assert.equal(rec.verification, 'simulated', 'the demo never claims a real or verified transfer');
+  assert.ok(rec.recordedBy);
+  // The agency sees the same record, without customer details.
+  const ag = await ok('/api/agency/earnings', { as: 'agency' });
+  assert.ok((ag.payouts as Json[]).some((p) => p.no === first.body.payoutNo));
+  assert.doesNotMatch(JSON.stringify(ag), /@demo\.tctacos\.invalid|Demo Customer/);
+  // The same reference cannot be recorded twice, even for another commission.
+  const y = await accepted(freeDate(190));
+  await ok('/api/manager/payments', { as: 'admin', body: { action: 'record', key: key(), bookingId: y.bookingId, kind: 'deposit', amountCents: 20000, method: 'cash' } });
+  const yNo = Number((await one(demo, 'select booking_no from app.bookings where id = $1', [y.bookingId])).booking_no);
+  const other = ((await ok('/api/manager/commissions', { as: 'owner' })).settlement as Json[]).find((e) => Number(e.bookingNo) === yNo)!.entryNo as number;
+  assert.equal((await pay({ entryNos: [other] })).status, 409, 'duplicate reference');
+  // It bounced: owed again, then paid with a new reference.
+  await refused('/api/manager/commissions', 422, undefined, { method: 'PATCH', as: 'owner', body: { payoutNo: first.body.payoutNo, status: 'failed', reason: '' } });
+  await ok('/api/manager/commissions', { method: 'PATCH', as: 'owner', body: { payoutNo: first.body.payoutNo, status: 'failed', reason: 'PayPal returned it' } });
+  assert.equal((await api('/api/manager/commissions', { method: 'PATCH', as: 'owner', body: { payoutNo: first.body.payoutNo, status: 'voided', reason: 'again' } })).body.error.reason, 'already_changed');
+  const d2 = await ok('/api/manager/commissions', { as: 'owner' });
+  assert.equal((d2.settlement as Json[]).find((e) => e.entryNo === entryNo)!.settlement, 'failed');
+  const second = await pay({ reference: 'DEMO-PP2-' + entryNo, entryNos: [entryNo, other], amountCents: 10000 });
+  assert.equal(second.status, 201, JSON.stringify(second.body));
+  // Voided by mistake: both owed again; the database keeps the history.
+  await ok('/api/manager/commissions', { method: 'PATCH', as: 'owner', body: { payoutNo: second.body.payoutNo, status: 'voided', reason: 'Entered twice by mistake' } });
+  const d3 = await ok('/api/manager/commissions', { as: 'owner' });
+  assert.deepEqual([entryNo, other].map((n) => (d3.settlement as Json[]).find((e) => e.entryNo === n)!.settlement), ['failed', 'outstanding']);
+  assert.ok((await demo.query(`select 1 from app.audit_records where table_name = 'commission_payouts'`)).length >= 4, 'audit history');
+  // The database itself refuses changing a recorded amount and refuses a 'manual' record in the demo.
+  await assert.rejects(demo.query(`update app.commission_payouts set amount_cents = 1 where payout_no = $1`, [first.body.payoutNo]), /only be marked failed or voided/);
+  await assert.rejects(demo.query(`insert into app.commission_payouts (amount_cents, method, reference, paid_on, verification, recorded_by) select 5000, 'cash', 'x', current_date, 'manual', id from app.users limit 1`), /verification does not match/);
+});
+
 test('access: every private endpoint refuses the wrong person', async () => {
   const managerPaths = ['home', 'calendar?from=2027-01-01&to=2027-01-02', 'requests', 'bookings', 'payments', 'messages', 'resources', 'policy', 'records?type=truck', 'notifications', 'integrations', 'push', 'reports', 'commissions'];
   for (const p of managerPaths) {
@@ -560,6 +608,44 @@ test('assistant: answers from the database, checks real dates, admits what it do
   assert.equal(findDate('6/12/2027', '2027-01-01'), '2027-06-12');
   assert.equal(findDate('February 30', '2027-01-01'), null);
   assert.equal(findDate('tacos for 50', '2027-01-01'), null);
+});
+
+test('assistant: follows current prices, announcements, rules and status; says nothing it was not given', async () => {
+  const ask = async (message: string, language = 'en') => (await ok('/api/assistant', { body: { message, language } })).answer as string;
+  const [pol] = await demo.query<Json>('select cancellation_policy_en, cancellation_policy_es, min_notice_days, min_guests, max_guests, requests_enabled, deposit_refund_days from app.booking_policy where id');
+  const [pkg] = await demo.query<{ slug: string; starting_price_cents: number }>('select slug, starting_price_cents from app.packages where is_active order by sort_order limit 1');
+  const made: string[] = [];
+  try {
+    // Missing rules are not invented.
+    await demo.query('update app.booking_policy set cancellation_policy_en = null, cancellation_policy_es = null, min_notice_days = null, min_guests = null, max_guests = null, deposit_refund_days = null where id');
+    assert.match(await ask('what is your cancellation policy?'), /do not have a confirmed answer/);
+    assert.doesNotMatch(await ask('how much notice do you need?'), /at least/, 'no minimum notice is invented');
+    // Set rules are answered as written.
+    await demo.query(`update app.booking_policy set cancellation_policy_en = 'Demo policy text A.', cancellation_policy_es = 'Texto demo A.', min_notice_days = 9 where id`);
+    assert.match(await ask('what is your cancellation policy?'), /Demo policy text A\./);
+    assert.match(await ask('¿cuál es la política de cancelación?', 'es'), /Texto demo A\./);
+    assert.match(await ask('how much notice do you need?'), /9 days/);
+    // A price change shows at once.
+    await demo.query('update app.packages set starting_price_cents = starting_price_cents + 12300 where slug = $1', [pkg.slug]);
+    assert.ok((await ask('how much does it cost?')).includes(`$${((pkg.starting_price_cents + 12300) / 100).toLocaleString('en-US')}`));
+    // Only published, current announcements.
+    const [draft] = await demo.query<{ id: string }>(`insert into app.announcements (type, status, title_en, title_es, message_en, message_es) values ('notice', 'draft', 'Hidden draft', 'Borrador', 'x', 'x') returning id`);
+    made.push(draft.id);
+    assert.match(await ask('any announcements?'), /no announcements/);
+    const [live] = await demo.query<{ id: string }>(`insert into app.announcements (type, status, title_en, title_es, message_en, message_es) values ('notice', 'published', 'Demo notice', 'Aviso demo', 'Test message', 'Mensaje de prueba') returning id`);
+    made.push(live.id);
+    const said = await ask('any announcements?');
+    assert.match(said, /Demo notice: Test message/); assert.doesNotMatch(said, /Hidden draft/);
+    // Paused requests: no date is offered.
+    await demo.query('update app.booking_policy set requests_enabled = false where id');
+    assert.match(await ask(`are you free ${freeDate(120)}?`), /paused/);
+    assert.match(await ask('how many trucks do you have?'), /3 trucks.*3 events/);
+  } finally {
+    await demo.query('update app.booking_policy set cancellation_policy_en = $1, cancellation_policy_es = $2, min_notice_days = $3, min_guests = $4, max_guests = $5, requests_enabled = $6, deposit_refund_days = $7 where id',
+      [pol.cancellation_policy_en, pol.cancellation_policy_es, pol.min_notice_days, pol.min_guests, pol.max_guests, pol.requests_enabled, pol.deposit_refund_days]);
+    await demo.query('update app.packages set starting_price_cents = $2 where slug = $1', [pkg.slug, pkg.starting_price_cents]);
+    if (made.length) await demo.query("update app.announcements set status = 'draft', ends_at = now() where id = any($1::uuid[])", [made]);
+  }
 });
 
 test('pricing engine: order of charges, limits, unverified things stay open', () => {

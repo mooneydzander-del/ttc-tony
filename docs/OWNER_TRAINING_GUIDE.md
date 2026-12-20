@@ -79,7 +79,29 @@ More → Agency commission, and the agency's own page `/agency`.
   the database, not a transfer. No bank, Stripe or PayPal account is touched.
 - In live: Stripe takes the $50 automatically from each card payment
   ("Collected by Stripe automatically"). PayPal cannot split, so the $50 is
-  recorded as **"Owed, not paid yet"** and TC Tacos pays the agency by hand.
+  **"Owed"** until TC Tacos pays the agency by hand.
+
+Each commission shows one state: **Owed**, **Paid, recorded by hand**,
+**Collected by Stripe automatically**, **Payment failed, owed again**,
+**Reversed: refunded before payment** or **Refunded after payment: the agency
+owes it back**.
+
+**Recording a payment you made (owner only):**
+1. Send the money first (PayPal, Zelle, check…) and check it left your account.
+2. Agency commission → **Record a payment to the agency**. Tick the commissions
+   it covers; the amount follows. Choose how it was sent, type the reference
+   (PayPal transaction ID, check number) and the date sent → **Record payment**.
+3. The record shows who recorded it and when. It says **"Recorded by hand. Not
+   a verified transfer."** The app moves no money and checks nothing at PayPal.
+
+The app refuses: a commission that is already paid or collected, an amount that
+does not equal the ticked commissions, a future date, and a reference already
+used. A payment that bounced → **Mark failed** (with the reason): its
+commissions are owed again. Entered by mistake → **Void**. Nothing is deleted;
+every step stays in the history (`app.audit_records`).
+
+![Record a payment](screenshots/18-commission-record-payment.png)
+![After a failed payment](screenshots/20-commission-failed.png)
   There is no screen yet to mark a hand payment as done (see FINAL_ACCEPTANCE_REPORT, part D).
 
 ## 7. Tests: how to know nothing broke

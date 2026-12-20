@@ -831,3 +831,11 @@ simulated answers, stuck-work recovery, simulated-commission labels, fuller demo
 scenario (local + hosted demo), owner training set (docs/START_HERE.md and eight
 guides, screenshots in docs/screenshots). Report: docs/FINAL_ACCEPTANCE_REPORT.md.
 Production and the live database unchanged.
+
+## Final development pass — 2026-12-20 (night)
+Commission settlement (migration 0011: hand-recorded payments, failed/void,
+duplicate protection, audit), database-driven assistant extended to
+announcements, hours, status and booking rules (demo only; production chat
+unchanged), hosted demo passwords rotated with all sessions revoked,
+`scripts/hosted-check.mjs` for the preview. Remaining actions:
+docs/FINAL_ACCEPTANCE_REPORT.md. Production and the live database unchanged.

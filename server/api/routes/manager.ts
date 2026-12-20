@@ -6,7 +6,7 @@ import type { Row } from '../../db/tables.ts';
 import { withPrincipal, type Permission, type Principal } from '../../auth/authz.ts';
 import { availability } from '../../domain/availability.ts';
 import { BOOKING_ACTIONS, changeBooking, conflict, gone, paidCents } from '../../domain/bookings.ts';
-import { statement } from '../../domain/commission.ts';
+import { changePayout, PAYOUT_METHODS, recordPayout, statement } from '../../domain/commission.ts';
 import { recordPayment, refundPayment } from '../../domain/payments.ts';
 import { changeRequest, saveQuote, sendQuote, suggestQuote, writeMessage } from '../../domain/quotes.ts';
 import { addBlock, approveAgreement, changePolicy, listRecords, readPolicy, RECORD_TYPES, removeBlock, removeRecord, saveRecord, type RecordType } from '../../domain/records.ts';
@@ -296,8 +296,22 @@ export const reports = endpoint({
 
 export const commissions = endpoint({
   GET: ({ db, p, ctx }) => statement(db, p, ctx.requestId),
+  /** Owner records a commission payment made by hand (PayPal, Zelle, check...). */
+  POST: async ({ read, p, ctx }) => {
+    const i = parse(v.object({ entryNos: v.array(v.integer({ min: 1, max: 1e12 }), { max: 200 }), amountCents: v.cents(), method: v.oneOf([...PAYOUT_METHODS]),
+      reference: v.string({ min: 1, max: 200 }), paidOn: v.date(), note: v.optional(v.string({ max: 500 })) }), await ctx.json());
+    if (p.role !== 'owner') throw conflict('Only the owner can record commission payments.', 'owner_only');
+    if (i.paidOn > today()) throw conflict('The payment date cannot be in the future.', 'future_date');
+    return read((tx) => recordPayout(tx, p.userId, i));
+  },
   PATCH: async ({ read, p, ctx }) => {
-    const { isActive } = parse(v.object({ isActive: v.boolean() }), await ctx.json());
+    const body = await ctx.json() as Record<string, unknown>;
+    if (body && 'payoutNo' in body) {
+      const i = parse(v.object({ payoutNo: v.integer({ min: 1, max: 1e12 }), status: v.oneOf(['failed', 'voided'] as const), reason: v.string({ min: 3, max: 300 }) }), body);
+      if (p.role !== 'owner') throw conflict('Only the owner can change commission payments.', 'owner_only');
+      return read(async (tx) => { await changePayout(tx, p.userId, i.payoutNo, i.status, i.reason); });
+    }
+    const { isActive } = parse(v.object({ isActive: v.boolean() }), body);
     if (p.role !== 'owner') throw conflict('Only the owner can approve the commission agreement.', 'owner_only');
     return read(async (tx) => { await tx.query(`update app.commission_terms set is_active = $1, agreed_at = case when $1 then now() else agreed_at end, agreed_by = case when $1 then $2 else agreed_by end where id`, [isActive, p.userId]); });
   },
