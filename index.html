@@ -30,7 +30,7 @@
   <link rel="preload" href="assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/fraunces-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=s09e">
+  <link rel="stylesheet" href="styles.css?v=s10b">
   <script>
     /* Enables reveal/entrance styles. If main.js ever fails to run,
        drop the class so nothing stays hidden. */
@@ -348,12 +348,12 @@
           <li class="reveal">
             <span class="step-num">2</span>
             <h3 data-i18n="steps.2t">Tell us about your event</h3>
-            <p data-i18n="steps.2d">Answer a few quick questions about guest count, location, package and menu, then pay the <data value="deposit">$200</data> deposit to lock in your truck.</p>
+            <p data-i18n="steps.2d">Answer a few quick questions about guests, location, package and menu. Tony sends your quote, and a <data value="deposit">$200</data> deposit reserves your truck.</p>
           </li>
           <li class="reveal">
             <span class="step-num">3</span>
             <h3 data-i18n="steps.3t">We handle the rest</h3>
-            <p data-i18n="steps.3d">Tony reviews your choices and confirms your final total. On the day, we arrive, set up and cook.</p>
+            <p data-i18n="steps.3d">On the day, we arrive, set up and cook. You enjoy the party.</p>
           </li>
         </ol>
         <div class="section-cta"><a href="#book" class="btn btn-primary btn-lg" data-book="steps"><span data-i18n="cta.quote2">Check Your Date &amp; Get a Quote</span><svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
@@ -453,44 +453,16 @@
         <header class="book-head">
           <p class="eyebrow" data-i18n="book.eyebrow">Plan your event</p>
           <h2 class="section-title" id="book-title" data-i18n="book.title">Your celebration. Our tacos.<br>Let's lock in your date.</h2>
-          <p class="book-lede" data-i18n="book.lede">Pick an open date, tell us about your event and pay the <data value="deposit">$200</data> deposit to lock it in, all in one place. It only takes a few minutes.</p>
+          <p class="book-lede" data-i18n="book.lede">Pick an open date and tell us about your event. Tony sends your quote, and a <data value="deposit">$200</data> deposit reserves your truck.</p>
         </header>
 
         <div class="book-notice" data-booking-notice role="status" hidden></div>
 
         <div class="book-grid">
-          <div class="booking" data-booking data-state="idle">
-            <div class="booking-state booking-loading" role="status">
-              <span class="spinner" aria-hidden="true"></span>
-              <span data-i18n="book.loading">Loading available dates…</span>
-            </div>
-
-            <div class="booking-state booking-error" role="alert">
-              <h3 data-i18n="book.errTitle">The calendar didn't load</h3>
-              <p data-i18n="book.errBody">This can happen with a slow connection or an ad blocker. You can open the booking page directly, or chat with us.</p>
-              <div class="booking-error-actions">
-                <a class="btn btn-primary" data-booking-link target="_blank" rel="noopener" href="#" data-i18n="book.openDirect">Open booking page</a>
-                <button type="button" class="btn btn-ghost-dark" data-booking-retry data-i18n="book.retry">Try again</button>
-                <a class="btn btn-ghost-dark" href="#chat" data-contact="chat" data-track-location="booking_error" data-i18n="chat.cta">Chat with us</a>
-              </div>
-            </div>
-
-            <div class="booking-state booking-success" data-booking-success>
-              <h3 data-i18n="book.okTitle">Your date is reserved</h3>
-              <p data-i18n="book.okBody">Check your email for your confirmation. Tony will review your choices and confirm your final total.</p>
-            </div>
-
-            <div class="booking-state booking-slow" role="status">
-              <p><span data-i18n="book.slow">The calendar is taking longer than usual to load.</span>
-              <a data-booking-link target="_blank" rel="noopener" href="#" data-i18n="book.openDirectLong">Open it in a new tab</a></p>
-            </div>
-
-            <div class="booking-embed" data-booking-embed></div>
-
-            <p class="booking-direct">
-              <span data-i18n="book.trouble">Trouble with the calendar?</span>
-              <a data-booking-link target="_blank" rel="noopener" href="#" data-i18n="book.openDirectLong">Open it in a new tab</a>
-            </p>
+          <div class="booking">
+            <p class="booking-lead" data-i18n="book.pick">Pick your date to start</p>
+            <div data-calendar></div>
+            <p class="booking-plain"><span data-i18n="book.noDate">No date yet?</span> <a href="/book" data-track="booking_cta_click" data-track-location="no_date" data-i18n="book.noDateLink">Plan the event first</a></p>
           </div>
 
           <aside class="book-side">
@@ -504,8 +476,8 @@
               <h3 data-i18n="bk.nextTitle">How booking works</h3>
               <ol>
                 <li data-i18n="bk.next1">Pick an open date on the calendar.</li>
-                <li data-i18n="bk.next2">Answer a few quick questions: guest count, location, package and menu.</li>
-                <li data-i18n="bk.next3">Pay the <data value="deposit">$200</data> deposit to lock in your truck. Tony reviews your event and confirms your final total.</li>
+                <li data-i18n="bk.next2">Tell us about your event: guests, place, package and menu. Tony reviews it and sends your quote.</li>
+                <li data-i18n="bk.next3">Accept the quote online and pay the <data value="deposit">$200</data> deposit. Your date is reserved.</li>
               </ol>
             </div>
             <div class="book-contact">
@@ -550,6 +522,7 @@
           <li><a href="/faq" data-i18n="nav.faq">FAQs</a></li>
           <li><a href="/contact" data-i18n="nav.contact">Contact</a></li>
           <li><a href="#book" data-book="footer" data-i18n="cta.plan">Plan Your Event</a></li>
+          <li><a href="/portal" data-i18n="footer.portal">My event</a></li>
         </ul>
       </nav>
       <nav class="footer-col" aria-labelledby="footer-events-title">
@@ -590,19 +563,20 @@
     <a href="#book" class="btn btn-primary mobile-bar-book" data-book="mobile_bar" data-i18n="cta.availability">Check Availability</a>
   </div>
 
-  <script src="booking.js?v=s09e" defer></script>
-  <script src="lang.js?v=s09e" defer></script>
-  <script src="chat.js?v=s09e" defer></script>
-  <script src="data/business.js?v=s09e" defer></script>
-  <script src="data/menu.js?v=s09e" defer></script>
-  <script src="data/packages.js?v=s09e" defer></script>
-  <script src="data/faq.js?v=s09e" defer></script>
-  <script src="data/events.js?v=s09e" defer></script>
-  <script src="content.js?v=s09e" defer></script>
-  <script src="notices.js?v=s09e" defer></script>
-  <script src="menu-render.js?v=s09e" defer></script>
-  <script src="packages-render.js?v=s09e" defer></script>
-  <script src="landing-render.js?v=s09e" defer></script>
-  <script src="main.js?v=s09e" defer></script>
+  <script src="booking.js?v=s10b" defer></script>
+  <script src="lang.js?v=s10b" defer></script>
+  <script src="chat.js?v=s10b" defer></script>
+  <script src="data/business.js?v=s10b" defer></script>
+  <script src="data/menu.js?v=s10b" defer></script>
+  <script src="data/packages.js?v=s10b" defer></script>
+  <script src="data/faq.js?v=s10b" defer></script>
+  <script src="data/events.js?v=s10b" defer></script>
+  <script src="content.js?v=s10b" defer></script>
+  <script src="notices.js?v=s10b" defer></script>
+  <script src="menu-render.js?v=s10b" defer></script>
+  <script src="packages-render.js?v=s10b" defer></script>
+  <script src="landing-render.js?v=s10b" defer></script>
+  <script src="calendar.js?v=s10b" defer></script>
+  <script src="main.js?v=s10b" defer></script>
 </body>
 </html>

@@ -1,13 +1,6 @@
 {
   "outputDirectory": ".",
   "cleanUrls": true,
-  "redirects": [
-    {
-      "source": "/book.html",
-      "destination": "/#book",
-      "permanent": true
-    }
-  ],
   "rewrites": [
     {
       "source": "/api/(.*)",
@@ -43,11 +36,42 @@
       ]
     },
     {
-      "source": "/(styles.css|main.js|booking.js|lang.js|chat.js|menu-render.js|packages-render.js|landing-render.js|content.js|notices.js|favicon.svg|robots.txt|sitemap.xml)",
+      "source": "/(styles.css|main.js|booking.js|calendar.js|book.js|portal.js|flow.css|lang.js|chat.js|menu-render.js|packages-render.js|landing-render.js|content.js|notices.js|favicon.svg|robots.txt|sitemap.xml)",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(manager|agency)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/manager/sw.js",
+      "headers": [
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/manager"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/(portal|manager|agency)(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
         }
       ]
     },

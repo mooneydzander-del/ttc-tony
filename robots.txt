@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /manager
+Disallow: /agency
+Disallow: /portal
+Disallow: /api/
+Allow: /api/content
 
 Sitemap: https://ttc-tony.vercel.app/sitemap.xml

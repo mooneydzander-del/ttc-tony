@@ -57,7 +57,7 @@
   var packages = [];
   function byId(id) { return packages.filter(function (p) { return p.id === id; })[0]; }
   var onHome = !!document.getElementById('book');
-  var bookHref = onHome ? '#book' : '/#book';
+  function bookHref(p) { return '/book?package=' + encodeURIComponent(p.id); }
 
   /* ── Reusable package card ─────────────────────────── */
   function packageCard(p, variant, suggest) {
@@ -96,7 +96,7 @@
 
     var foot = el('div', 'pkg-card-foot');
     var a = el('a', full ? 'btn btn-primary pkg-card-cta' : 'pkg-card-link');
-    a.href = bookHref;
+    a.href = bookHref(p);
     a.setAttribute('data-select-package', p.id);
     a.appendChild(el('span', null, full ? ui('choose')(tx(p.name)) : ui('chooseShort')));
     if (!full) a.appendChild(el('span', 'sr-only', ' (' + tx(p.name) + ')'));   // visible text stays first in the accessible name
@@ -170,7 +170,7 @@
     packages.forEach(function (p) {
       var td = el('td', 'pkg-cmp-cell'); td.setAttribute('role', 'cell');
       var a = el('a', 'btn ' + (p.featured ? 'btn-primary' : 'btn-ghost-dark') + ' pkg-cmp-cta');
-      a.href = bookHref;
+      a.href = bookHref(p);
       a.setAttribute('data-select-package', p.id);
       a.textContent = ui('choose')(tx(p.name));
       td.appendChild(a);
@@ -267,11 +267,7 @@
     var id = a.getAttribute('data-select-package');
     setChoice(id);
     if (window.track) window.track('package_select', { package: id, location: location.pathname });
-    if (onHome && window.TCBooking) {
-      e.preventDefault();
-      document.querySelectorAll('[data-package-choice]').forEach(choiceBox);
-      window.TCBooking.open('package_' + id);
-    }
+    document.querySelectorAll('[data-package-choice]').forEach(choiceBox);
   });
 
   window.TCPackages = { data: DATA, packageCard: packageCard, addonCard: addonCard, compareTable: compareTable, render: renderAll };

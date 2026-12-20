@@ -137,8 +137,8 @@ window.TC_EVENTS = {
           body:  { en: 'Backyard birthdays across {places}, cooked right where the party is.',
                    es: 'Cumpleaños en el patio en {places}, cocinados justo donde está la fiesta.' } },
         { title: { en: 'Simple to book', es: 'Fácil de reservar' },
-          body:  { en: 'Pick a date online, tell us about the party and pay the {deposit} deposit to hold it.',
-                   es: 'Elige una fecha en línea, cuéntanos sobre la fiesta y paga el depósito de {deposit} para apartarla.' } }
+          body:  { en: 'Pick a date online and tell us about the party. Tony sends your quote, and a {deposit} deposit reserves it.',
+                   es: 'Elige una fecha en línea y cuéntanos de la fiesta. Tony te envía la cotización, y un depósito de {deposit} la aparta.' } }
       ],
       infoLede: { en: 'The essentials for planning a birthday with us.', es: 'Lo esencial para planear un cumpleaños con nosotros.' },
       suggestedPackage: 'grand-fiesta',

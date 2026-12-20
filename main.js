@@ -23,8 +23,7 @@
      The page opens on the section itself instead of animating there
      from the top, and stays on it while menus, packages and live
      content change the page height. Any touch, scroll or key press
-     hands control back to the visitor. Works for every section link,
-     so it stays valid when booking moves to its own page. */
+     hands control back to the visitor. Works for every section link. */
   (function () {
     var html = document.documentElement;
     if (!html.classList.contains('arriving')) return;

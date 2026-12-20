@@ -12,6 +12,7 @@
        node scripts/build-pages.js
    Each pages/*.main.html starts with:
        <!-- page: {"path":"/x","title":"…","description":"…","ogTitle":"…","navActive":"/x","ogImage":"/assets/…"} -->
+   Optional: "noindex":true, "css":["flow.css"], "js":["book.js"].
    "description" must not contain prices: the static HTML can't know the
    current ones. Put them in an optional "descriptionLive" with tokens
    ({from}, {deposit}, {packages}); content.js uses it once the database
@@ -47,8 +48,8 @@ function between(a, b) {
 const HOME_IDS = new Set([...src.matchAll(/ id="([^"]+)"/g)].map(m => m[1]));
 const toHome = s => s
   .replace(/href="#(home|top)"/g, 'href="/"')
-  .replace(/href="#([a-z][\w-]*)"/g, (m, id) => (id !== 'chat' && HOME_IDS.has(id)) ? `href="/#${id}"` : m)
-  .replace(/ data-book="[^"]*"/g, '');                    // booking buttons link to /#book instead
+  .replace(/href="#([a-z][\w-]*)"/g, (m, id) => id === 'book' ? 'href="/book"' : (id !== 'chat' && HOME_IDS.has(id)) ? `href="/#${id}"` : m)
+  .replace(/ data-book="[^"]*"/g, '');                    // booking buttons link to /book instead
 
 /* Fill {{…}} placeholders; fail loudly on anything left over */
 function fill(main, ctx, file) {
@@ -110,6 +111,11 @@ function build(meta, main, out, source) {
     .replace(/\s*<script type="application\/ld\+json">[\s\S]*?<\/script>/, '')
     .replace(/(href|src)="(?!\/|https?:|#|data:)([^"]+)"/g, '$1="/$2"');
 
+  if (meta.noindex) head = head.replace('<link rel="canonical"', '<meta name="robots" content="noindex">\n  <link rel="canonical"');
+  // Extra stylesheets and scripts for one page, with the site's cache tag
+  const tag = (src.match(/styles\.css(\?v=[\w]+)/) || [, ''])[1];
+  if (meta.css) head = head.replace(/(  <link rel="stylesheet" href="\/styles\.css[^>]*>\n)/, (m) => m + meta.css.map(f => `  <link rel="stylesheet" href="/${f}${tag}">\n`).join(''));
+
   const header = toHome(between('<header class="site-header" id="top">', '</header>'))
     .replace(/<a href="([^"]+)"( data-i18n="[^"]+">)/g, (m, href, rest) =>
       href === meta.navActive ? `<a href="${href}" class="is-active" aria-current="page"${rest}` : m);
@@ -118,7 +124,9 @@ function build(meta, main, out, source) {
   let scripts = (src.match(/  <script src="booking\.js[\s\S]*?<\/body>/) || [])[0];
   if (!scripts) throw new Error('index.html: scripts block not found');
   // Only ship the menu data + renderer to pages that have a menu mount.
-  if (!/data-menu(-page|-reel|-tabs)?[\s=>]/.test(main)) scripts = scripts.replace(/  <script src="(data\/menu|menu-render)\.js[^"]*" defer><\/script>\n/g, '');
+  if (!/data-calendar[\s=>]/.test(main) && !(meta.js || []).includes('book.js')) scripts = scripts.replace(/  <script src="calendar\.js[^"]*" defer><\/script>\n/, '');
+  if (meta.js) scripts = scripts.replace(/(  <script src="main\.js)/, (m) => meta.js.map(f => `  <script src="${f}${tag}" defer></script>\n`).join('') + m);
+  if (!/data-menu(-page|-reel|-tabs)?[\s=>]/.test(main) && !(meta.js || []).includes('book.js')) scripts = scripts.replace(/  <script src="(data\/menu|menu-render)\.js[^"]*" defer><\/script>\n/g, '');
   const abs = s => s.replace(/(src|href)="(?!\/|https?:|#|mailto:|tel:)([^"]+)"/g, '$1="/$2"');
 
   const html = `${head}

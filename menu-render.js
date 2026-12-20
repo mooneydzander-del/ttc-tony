@@ -181,7 +181,7 @@
     if (!page) return;
     page.innerHTML = '';
     if (!cats.length) { bar = null; page.appendChild(bind(el('p', 'menu-empty', ui('empty')), 'ui', '-', 'empty')); return; }
-    var bookHref = page.getAttribute('data-book-href') || '/#book';
+    var bookHref = page.getAttribute('data-book-href') || '/book';
     bar = el('div', 'menu-filter');
     bar.setAttribute('role', 'group');
     bind(bar, 'ui', '-', 'filterLabel').setAttribute('aria-label', ui('filterLabel'));

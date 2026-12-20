@@ -103,7 +103,7 @@
                cta: href ? { label: tx(a.cta.label), href: href } : null };
     });
     if (s && s.stopped) list.push({ key: 'status:' + s.state, type: 'status', title: s.title, message: s.resumes,
-      cta: { label: ui().details, href: document.getElementById('book') ? '#book' : '/#book' } });      // the full wording is in the booking section
+      cta: { label: ui().details, href: document.getElementById('book') ? '#book' : '/book' } });      // the full wording is in the booking section
     var off = hidden();
     return list.filter(function (a) { return off.indexOf(a.key) < 0; })
       .sort(function (a, b) { return ORDER.indexOf(a.type) - ORDER.indexOf(b.type); });

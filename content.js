@@ -193,6 +193,7 @@
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, TIMEOUT);
     return fetch('/api/content', { headers: { Accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined })
       .then(function (r) {
+        root.TC_ENV = r.headers.get('x-app-environment') || '';   // 'demo' keeps the chat inside the demo
         if (!r.ok) throw new Error('HTTP ' + r.status);
         var now = Date.parse(r.headers.get('date') || '') || Date.now();
         return r.json().then(function (d) {

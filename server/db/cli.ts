@@ -9,6 +9,7 @@
  *   npm run db:status                       applied / pending / changed
  *   npm run db:init-env                     stamp the database with APP_ENV (once, permanent)
  *   npm run db:seed-catalog                 first content load from data/*.js (never overwrites)
+ *   npm run demo:setup                      LOCAL DEMO ONLY: all of the above plus demo data, ready for `npm run dev`
  *   npm run demo:provision                  DEMO ONLY: all demo data + accounts with new passwords
  *   npm run demo:reset                      DEMO ONLY: rebuild demo records, keep accounts
  *   npm run users:create -- --role owner --email you@example.com --name "Full Name"
@@ -73,7 +74,9 @@ if (command === 'demo-sql') {
   process.exit(0);
 }
 
-const env = appEnv();
+const setup = command === 'demo:setup';
+if (setup && process.env.DATABASE_URL) { console.error('Refusing: demo:setup only builds the local demo database. Unset DATABASE_URL.'); process.exit(2); }
+const env = setup ? 'demo' : appEnv();
 let db: Db;
 let target: string;
 if (process.env.DATABASE_URL) {
@@ -106,6 +109,13 @@ try {
     await requireStamp();
     const n = await seedCatalog(db);
     console.log(`Content loaded (existing records kept): ${n.categories} categories, ${n.items} menu items, ${n.packages} packages, ${n.faqs} FAQs.`);
+  } else if (setup) {
+    await migrate(db);
+    await initDatabaseEnvironment(db, 'demo');
+    await seedCatalog(db);
+    const { credentials, counts } = await provisionDemo(db);
+    console.log(`Local demo ready: ${JSON.stringify(counts)}`);
+    console.log(`Sign-in details are in ${saveCredentials(target, credentials)} (git-ignored). Next: npm run dev`);
   } else if (command === 'demo:provision') {
     if (env !== 'demo') throw new Error('Refusing: demo:provision only runs with APP_ENV=demo.');
     await requireStamp();

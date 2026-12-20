@@ -28,7 +28,7 @@
   <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/fraunces-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=s09e">
+  <link rel="stylesheet" href="/styles.css?v=s10b">
   <script>
     /* Enables reveal/entrance styles. If main.js ever fails to run,
        drop the class so nothing stays hidden. */
@@ -72,7 +72,7 @@
         </div>
       </div>
 
-      <a href="/#book" class="btn btn-primary nav-cta" data-i18n="cta.availability">Check Availability</a>
+      <a href="/book" class="btn btn-primary nav-cta" data-i18n="cta.availability">Check Availability</a>
 
       <button type="button" class="nav-toggle" aria-controls="navPanel" aria-expanded="false" aria-label="Open menu">
         <span></span><span></span>
@@ -89,7 +89,7 @@
         <h1 class="menu-hero-title" id="menu-page-title" data-i18n="mp.title">Cooked fresh on the truck.<br><em>Served hot at your event.</em></h1>
         <p class="menu-hero-lede" data-i18n="mp.lede">Every dish below is available for catering and cooked on-site at your celebration. Choose your favorites when you reserve your date; options can vary by event.</p>
         <div class="menu-hero-actions">
-          <a href="/#book" class="btn btn-primary btn-lg" data-track="booking_cta_click" data-track-location="menu_hero"><span data-i18n="cta.quote2">Check Your Date &amp; Get a Quote</span><svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a href="/book" class="btn btn-primary btn-lg" data-track="booking_cta_click" data-track-location="menu_hero"><span data-i18n="cta.quote2">Check Your Date &amp; Get a Quote</span><svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
           <a href="/packages" class="btn btn-ghost btn-lg" data-i18n="cta.packages">Explore Catering Packages</a>
         </div>
       </div>
@@ -98,7 +98,7 @@
     <!-- Filters + food cards, rendered from data/menu.js -->
     <section class="menu-browse" aria-label="Menu">
       <div class="wrap">
-        <div data-menu-page data-book-href="/#book"></div>
+        <div data-menu-page data-book-href="/book"></div>
         <noscript><p class="menu-noscript">Asada, Al Pastor and Pollo tacos; Asada, Al Pastor and Pollo quesadillas; Quesabirria; Taco Boxes; Sodas. Menu options may vary by event.</p></noscript>
       </div>
     </section>
@@ -126,8 +126,8 @@
     <section class="menu-cta" aria-labelledby="menu-cta-title">
       <div class="wrap menu-cta-inner">
         <h2 class="section-title" id="menu-cta-title" data-i18n="mp.ctaTitle">Found your favorites?<br>Let's get them to your party.</h2>
-        <p data-i18n="mp.ctaBody">Pick a date, tell us about your event and reserve it with a <data value="deposit">$200</data> deposit.</p>
-        <div class="menu-cta-actions"><a href="/#book" class="btn btn-primary btn-lg" data-track="booking_cta_click" data-track-location="menu_bottom"><span data-i18n="cta.quote2">Check Your Date &amp; Get a Quote</span><svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+        <p data-i18n="mp.ctaBody">Pick an open date and tell us about your event. Tony sends your quote, and a <data value="deposit">$200</data> deposit reserves your date.</p>
+        <div class="menu-cta-actions"><a href="/book" class="btn btn-primary btn-lg" data-track="booking_cta_click" data-track-location="menu_bottom"><span data-i18n="cta.quote2">Check Your Date &amp; Get a Quote</span><svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
       </div>
     </section>
   </main>
@@ -153,7 +153,8 @@
           <li><a href="/about" data-i18n="nav.about">About</a></li>
           <li><a href="/faq" data-i18n="nav.faq">FAQs</a></li>
           <li><a href="/contact" data-i18n="nav.contact">Contact</a></li>
-          <li><a href="/#book" data-i18n="cta.plan">Plan Your Event</a></li>
+          <li><a href="/book" data-i18n="cta.plan">Plan Your Event</a></li>
+          <li><a href="/portal" data-i18n="footer.portal">My event</a></li>
         </ul>
       </nav>
       <nav class="footer-col" aria-labelledby="footer-events-title">
@@ -189,22 +190,22 @@
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
       <span data-i18n="mbar.chat">Chat</span>
     </a>
-    <a href="/#book" class="btn btn-primary mobile-bar-book" data-i18n="cta.availability">Check Availability</a>
+    <a href="/book" class="btn btn-primary mobile-bar-book" data-i18n="cta.availability">Check Availability</a>
   </div>
 
-  <script src="/booking.js?v=s09e" defer></script>
-  <script src="/lang.js?v=s09e" defer></script>
-  <script src="/chat.js?v=s09e" defer></script>
-  <script src="/data/business.js?v=s09e" defer></script>
-  <script src="/data/menu.js?v=s09e" defer></script>
-  <script src="/data/packages.js?v=s09e" defer></script>
-  <script src="/data/faq.js?v=s09e" defer></script>
-  <script src="/data/events.js?v=s09e" defer></script>
-  <script src="/content.js?v=s09e" defer></script>
-  <script src="/notices.js?v=s09e" defer></script>
-  <script src="/menu-render.js?v=s09e" defer></script>
-  <script src="/packages-render.js?v=s09e" defer></script>
-  <script src="/landing-render.js?v=s09e" defer></script>
-  <script src="/main.js?v=s09e" defer></script>
+  <script src="/booking.js?v=s10b" defer></script>
+  <script src="/lang.js?v=s10b" defer></script>
+  <script src="/chat.js?v=s10b" defer></script>
+  <script src="/data/business.js?v=s10b" defer></script>
+  <script src="/data/menu.js?v=s10b" defer></script>
+  <script src="/data/packages.js?v=s10b" defer></script>
+  <script src="/data/faq.js?v=s10b" defer></script>
+  <script src="/data/events.js?v=s10b" defer></script>
+  <script src="/content.js?v=s10b" defer></script>
+  <script src="/notices.js?v=s10b" defer></script>
+  <script src="/menu-render.js?v=s10b" defer></script>
+  <script src="/packages-render.js?v=s10b" defer></script>
+  <script src="/landing-render.js?v=s10b" defer></script>
+  <script src="/main.js?v=s10b" defer></script>
 </body>
 </html>

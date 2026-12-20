@@ -5,6 +5,9 @@
    only when the chat can't help. Answers come from the n8n
    workflow "TC Tacos site chat support" (AI agent + memory).
 
+   In the isolated demo environment the chat uses /api/assistant
+   (the published FAQ) and never calls the n8n workflow.
+
    Gatekeeping:
    • Every [data-contact] link (call / text / email / chat) opens
      the chat. Tony's number and email are not in the page markup.
@@ -178,15 +181,21 @@
     renderLog();
     renderGate();
   }
-  function bubble(role, text) {
+  function bubble(role, text, actions) {
     var p = document.createElement('p');
     p.className = 'chat-msg chat-msg-' + role;
     p.textContent = text;              // textContent: replies are never parsed as HTML
+    (actions || []).forEach(function (x) {
+      if (!/^\/(?![\/\\])/.test(x.href)) return;
+      var a = document.createElement('a');
+      a.className = 'chat-link'; a.href = x.href; a.textContent = x.label;
+      p.appendChild(a);
+    });
     log.appendChild(p);
   }
   function renderLog() {
     log.innerHTML = '';
-    state.msgs.forEach(function (m) { bubble(m.role, m.key ? t(m.key) : m.text); });
+    state.msgs.forEach(function (m) { bubble(m.role, m.key ? t(m.key) : m.text, m.actions); });
     log.scrollTop = log.scrollHeight;
   }
   function renderGate() {
@@ -284,10 +293,11 @@
     var ctrl = 'AbortController' in window ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, CFG.TIMEOUT_MS);
 
-    fetch(CFG.URL, {
+    var demo = window.TC_ENV === 'demo';
+    fetch(demo ? '/api/assistant' : CFG.URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sessionId: state.sid, message: text, lang: lang(), turns: state.userCount }),
+      body: JSON.stringify(demo ? { message: text, language: lang() } : { sessionId: state.sid, message: text, lang: lang(), turns: state.userCount }),
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -295,7 +305,7 @@
     }).then(function (d) {
       clearTimeout(timer);
       setBusy(false);
-      state.msgs.push({ role: 'bot', text: String((d && d.reply) || '').slice(0, 2000) || t('error') });
+      state.msgs.push({ role: 'bot', text: String((d && (d.reply || d.answer)) || '').slice(0, 2000) || t('error'), actions: (d && d.actions) || [] });
       save(); renderLog();
       if (d && d.escalate === true) { track('chat_escalated'); unlock('assistant'); }
       else renderGate();

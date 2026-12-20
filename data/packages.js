@@ -85,8 +85,8 @@ window.TC_PACKAGES = {
                es: 'Elige de nuestro menú de catering: tacos, quesadillas, quesabirria, cajas de tacos y refrescos. Las opciones pueden variar según el evento.' } },
     { id: 'deposit',
       title: { en: '{deposit} reserves your date', es: '{deposit} apartan tu fecha' },
-      body:  { en: 'A {deposit} deposit holds your date while your event details are reviewed.',
-               es: 'Un depósito de {deposit} aparta tu fecha mientras se revisan los detalles de tu evento.' } },
+      body:  { en: 'Once you accept your quote, a {deposit} deposit reserves your date.',
+               es: 'Cuando aceptas tu cotización, un depósito de {deposit} aparta tu fecha.' } },
     { id: 'review',
       title: { en: 'Reviewed by Tony', es: 'Revisado por Tony' },
       body:  { en: 'Tony reviews every booking and confirms your final total.',
@@ -139,12 +139,12 @@ window.TC_PACKAGES = {
     { id: 'tell',
       title: { en: 'Tell us about your event', es: 'Cuéntanos sobre tu evento' },
       body:  { en: 'Your package, guest count, location and menu choices.', es: 'Tu paquete, número de invitados, ubicación y platillos.' } },
+    { id: 'confirm',
+      title: { en: 'Get your quote from Tony', es: 'Recibe la cotización de Tony' },
+      body:  { en: 'Tony reviews your details and sends your final total.', es: 'Tony revisa tus detalles y te envía el total final.' } },
     { id: 'deposit',
       title: { en: 'Reserve with {deposit}', es: 'Aparta con {deposit}' },
-      body:  { en: 'The deposit holds your date. It is not your final total.', es: 'El depósito aparta tu fecha. No es tu total final.' } },
-    { id: 'confirm',
-      title: { en: 'Get your confirmed quote', es: 'Recibe tu cotización confirmada' },
-      body:  { en: 'Tony reviews your details and confirms your final total.', es: 'Tony revisa tus detalles y confirma tu total final.' } }
+      body:  { en: 'Accept the quote and pay the deposit. Your date is reserved.', es: 'Acepta la cotización y paga el depósito. Tu fecha queda apartada.' } }
   ],
 
   /**
