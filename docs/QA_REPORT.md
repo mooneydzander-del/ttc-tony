@@ -14,6 +14,22 @@ Branch `platform`, 2026-12-20, local demo database.
 | Crew, agency and customer access limits | Pass |
 | Manager install and offline screen | Pass; no business data stored on the phone |
 
+## Online preview, tc-tacos-demo (2026-12-20, 22:30 Pacific)
+Preview https://ttc-tony-git-platform-mooneydzander-dels-projects.vercel.app
+(Vercel login), commit `98e6732`.
+
+| Check | Result |
+|---|---|
+| `/api/health` | 200: database connected, environment `demo`, schema `20261220001000` (migration 0010) |
+| Ledger | 10 migrations, checksums equal to the files; nothing re-applied |
+| Public content, calendar, booking rules | Load from tc-tacos-demo (20–400 guests, 3 days notice) |
+| Private pages without sign-in | 401 on Manager, portal, agency and admin |
+| `/book` request, desktop | Pass: request no. 5 saved, `website` source, 60 guests, Pasco |
+| Messages for that request | Customer email `simulated` (nothing sent); 2 in-app team alerts; automation event delivered |
+| Demo portal link and `/portal` | Pass; demo banner shown; Spanish on a phone with no sideways scrolling |
+| Customer session on staff pages | 403 on Manager, commissions, agency and admin; `/manager` sends a customer to `/portal` |
+| Quote, deposit, $50 commission, refund online | **Waiting:** these need a staff sign-in on the preview. Passwords are not typed into hosted sites by the assistant; the owner signs in in the browser pane, then the rest is driven there. Proven on the local demo (below and `npm test`). |
+
 ## The full transaction
 Request → inbox → quote → accepted → signed → $200 simulated deposit → truck
 held and booking confirmed → calendar → one $50 commission → payments and agency

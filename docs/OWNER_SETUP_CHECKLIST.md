@@ -5,9 +5,11 @@ Details for every line: [MANUAL_ACTIONS_REQUIRED.md](MANUAL_ACTIONS_REQUIRED.md)
 **Have ready:** Supabase, Vercel and n8n sign-ins.
 
 Demo online
-- [ ] Correct the demo `DATABASE_URL` in Vercel (Preview only)
-- [ ] Update the demo database to migration 10
-- [ ] Push `platform`, add its address to `APP_ORIGINS`
+- [x] Correct the demo `DATABASE_URL` in Vercel (Preview only)
+- [x] Update the demo database to migration 10
+- [x] Push `platform`, add its address to `APP_ORIGINS`
+- [ ] Sign in once as the demo owner on the preview `/manager` (browser pane) so the online quote, deposit and refund can be finished
+- [ ] Optional: delete the 17 old per-branch `DATABASE_URL` entries
 - [ ] Delete the Production `DATABASE_URL` for now
 
 Ask TC Tacos

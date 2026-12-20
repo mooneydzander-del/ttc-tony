@@ -17,11 +17,12 @@ database and website are untouched. Read this first when resuming.
 | 10 | Browser tests, both languages, phone and desktop | Done: [QA_REPORT.md](QA_REPORT.md) |
 | 11 | Guides and manual actions | Done |
 
-**State 2026-12-20 evening:** hosted demo migrated to 0010 and provisioned; the preview API still gets `28P01` (wrong database password in Vercel Preview `DATABASE_URL`).
+**State 2026-12-20, 22:30:** the preview is connected to tc-tacos-demo at 0010; an online request, the portal and all access limits pass. The staff half of the online transaction waits for a staff sign-in in the browser pane (A5).
 
-**Exact next task:** after action A1 in
-[MANUAL_ACTIONS_REQUIRED.md](MANUAL_ACTIONS_REQUIRED.md), migrate the hosted demo
-(A2), push `platform` (A3) and repeat the full transaction on the preview.
+**Exact next task:** after action A5 in
+[MANUAL_ACTIONS_REQUIRED.md](MANUAL_ACTIONS_REQUIRED.md), finish request no. 5
+on the preview: quote, accept, sign, simulated deposit, $50 commission, refund,
+agency page.
 
 ## Blocked on the owner
 - Hosted demo: `DATABASE_URL` in Vercel Preview is refused.

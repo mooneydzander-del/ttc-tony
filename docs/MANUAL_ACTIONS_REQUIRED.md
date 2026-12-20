@@ -5,7 +5,8 @@ Never write a secret in this file.
 
 ## A. Finish the online demo (about 10 minutes, no cost)
 
-### A1. Correct the demo database password
+### A1. Correct the demo database password (done 2026-12-20, 22:10)
+- **Done:** the preview reaches tc-tacos-demo; `/api/health` answers 200 with schema 0010.
 - **Where:** supabase.com → `tc-tacos-demo` → Connect → Transaction pooler; then vercel.com → `ttc-tony` → Settings → Environment Variables. Steps: [VERCEL_SETUP.md](VERCEL_SETUP.md).
 - **Setting:** `DATABASE_URL`, **Preview only**, for all preview branches. **Why:** the saved one was refused (wrong password, code 28P01) and was saved once per old branch, so the `platform` preview has none. Exact steps: "Correct the Preview settings" in [VERCEL_SETUP.md](VERCEL_SETUP.md).
 - **Needs:** your Supabase and Vercel sign-in. No payment.
@@ -20,10 +21,19 @@ Never write a secret in this file.
 - **Checked 2026-12-20:** the hosted ledger matches the files (9 of 9 checksums). 0010 only widens four check constraints (supersets of the current ones) and adds tables, columns and policies; the hosted data has nothing it would reject. Rehearsed on a copy of the pre-platform local demo: applied in 0.4 s, all users, bookings and payments kept.
 - **Check:** `npm run db:status` shows 10 applied. Remove `DATABASE_URL` from `.env.local` afterwards to return to the local demo.
 
-### A3. Allow the platform preview address
+### A3. Allow the platform preview address (done)
+- **Done:** requests from the preview address are accepted (a booking request was sent online).
 - **Done 2026-12-20:** `platform` is pushed; its preview is https://ttc-tony-git-platform-mooneydzander-dels-projects.vercel.app (Vercel login).
 - **Action:** add that address to `APP_ORIGINS` (Preview), then redeploy.
 - **Check:** sign in at `/manager` on the preview with the demo owner account.
+
+### A5. Sign in once on the preview so the online transaction can finish
+- **Where:** the preview `/manager`, in the browser pane of this app, with the demo **owner** account from `.local/demo-credentials.hosted.json` (password manager or copy from the file; never paste it into chat).
+- **Why:** sending the quote and the refund are staff actions; the assistant does not type passwords into hosted sites.
+- **Then:** the assistant sends the quote for request no. 5, accepts, signs and pays the simulated deposit in the portal, checks the $50 commission, refunds, and checks the agency page (that last check needs the agency account signed in the same way).
+
+### A6. Tidy the Vercel settings (optional)
+- Delete the 17 old per-branch Preview `DATABASE_URL` entries and the duplicate `APP_ORIGINS` entry; keep one all-preview entry of each plus the `platform` ones.
 
 ### A4. Check the Production `DATABASE_URL`
 - **Where:** Vercel → Environment Variables. It was saved together with the demo one and may hold the demo string.

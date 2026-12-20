@@ -9,6 +9,10 @@
 > yet, so it is unused, but its content is unknown. Fix: "Correct the Preview
 > settings" below.
 
+> **Resolved 2026-12-20, 22:10 Pacific:** the corrected password works; the
+> `platform` preview (commit `98e6732`) answers `/api/health` with database
+> connected, environment demo, schema 0010. The note below is kept for reference.
+
 > **Update 2026-12-20, 21:20 Pacific:** the settings were re-entered and the
 > preview rebuilt. The API now reaches the tc-tacos-demo pooler (Supabase logs
 > show the attempts) but the password is refused: `28P01 password
