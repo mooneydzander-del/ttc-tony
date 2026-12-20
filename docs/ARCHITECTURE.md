@@ -188,8 +188,18 @@ server refuses: stamp mismatch).
 
 ### Integrations
 
-All are disabled in `app.integration_settings`: n8n events, Calendly, the
-payment processor, email and SMS. Per project rule 12, any integration
+See [INTEGRATION_REGISTRY.md](INTEGRATION_REGISTRY.md) and
+[AUTOMATION_REGISTRY.md](AUTOMATION_REGISTRY.md). All are disabled live and
+simulated in the demo. Per project rule 12, any integration
 without real credentials stays `disabled` or `simulated` in an isolated demo
 environment. The `simulated` payment provider value exists for exactly that.
 The existing n8n chat workflow is separate and untouched.
+
+### Booking platform
+
+Request → quote → accepted (booking `pending_review`, truck held, agreement
+sent) → signed → deposit → `confirmed`, exactly one commission entry, messages
+queued. If no truck is free at payment time the money is recorded and the booking
+is flagged for attention. Changes write their event in the same transaction;
+`server/messaging/jobs.ts` turns events into messages and can run any number of
+times. The agency role reads only `app.commission_statement`.

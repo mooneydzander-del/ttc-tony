@@ -1,26 +1,27 @@
 # Execution queue
 
-Autonomous completion of the booking platform. Branch `platform`
-(cut from `section-09`). Nothing here is merged to `main` or applied to
-the live database. Read this first when resuming.
+Branch `platform` (cut from `section-09`). Not pushed, not merged; the live
+database and website are untouched. Read this first when resuming.
 
 | # | Task | State |
 |---|------|-------|
 | 1 | Migration 0010, access rules, audit | Done, tested locally |
-| 2 | Server: requests, quotes, agreements, bookings, payments, commission | Done, tested |
-| 3 | Server: messages, push, calendar sync, automation jobs, assistant | Done, tested |
-| 4 | Endpoints: website, portal, Manager, agency, webhooks, automation | Done, tested |
-| 5 | `/book` planner + calendar, Calendly removed, assistant in demo chat | Next |
-| 6 | `/portal` customer portal | Pending |
-| 7 | `/manager` installable app | Pending |
-| 8 | `/agency` earnings | Pending |
-| 9 | n8n workflows | Pending |
-| 10 | Browser tests, both languages, phone and desktop | Pending |
-| 11 | Guides, manual actions, final report | Pending |
+| 2 | Requests, quotes, agreements, bookings, payments, commission | Done, tested |
+| 3 | Messages, push, calendar copy, jobs, assistant | Done, tested |
+| 4 | API for website, portal, Manager, agency, webhooks, automation | Done, tested |
+| 5 | `/book` planner and calendar; Calendly removed | Done, tested |
+| 6 | `/portal` | Done, tested |
+| 7 | `/manager` installable app | Done, tested |
+| 8 | `/agency` earnings | Done, tested |
+| 9 | n8n workflows | Created, tested with simulated data, unpublished |
+| 10 | Browser tests, both languages, phone and desktop | Done: [QA_REPORT.md](QA_REPORT.md) |
+| 11 | Guides and manual actions | Done |
 
-**Exact next task:** 5. `pages/book.main.html` + `book.js` + `book.css`.
+**Exact next task:** after action A1 in
+[MANUAL_ACTIONS_REQUIRED.md](MANUAL_ACTIONS_REQUIRED.md), migrate the hosted demo
+(A2), push `platform` (A3) and repeat the full transaction on the preview.
 
-## Blocked (needs the owner, work continues around it)
-
-- Hosted demo and preview database: `DATABASE_URL` in Vercel Preview is refused (wrong password).
-- Every external provider: no credentials yet. See `CREDENTIALS_REQUIRED.md` (written in task 11).
+## Blocked on the owner
+- Hosted demo: `DATABASE_URL` in Vercel Preview is refused.
+- Every external provider: [CREDENTIALS_REQUIRED.md](CREDENTIALS_REQUIRED.md).
+- Live database and production: need explicit approval.

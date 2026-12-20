@@ -52,6 +52,7 @@ Versioned SQL files in `supabase/migrations/`, named
 | 20261211000700 | auth_rls | roles admin/customer (manager retired, not deleted), customer accounts, credentials, sessions, auth events, `app_user` role with explicit grants, claim helpers, RLS policies, `staff_assignments` view. Additive only |
 | 20261211000800 | environment | `app.environment` stamp, payment + integration environment guards. Additive only |
 | 20261215000900 | public_content | hours, social links and operating status on `business_settings`; photo alt text; inclusion slug + body; `faq_items`, `announcements`; audit on content tables; role `site_visitor` with column grants and published-only policies. Additive only |
+| 20261220001000 | platform | booking policy, promotions, agreement templates, commission terms and ledger, portal links, payment events, message wording, preferences, push, calendar copies. Local only so far |
 
 Rules:
 

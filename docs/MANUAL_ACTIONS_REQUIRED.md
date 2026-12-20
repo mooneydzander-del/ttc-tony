@@ -1,0 +1,77 @@
+# Manual actions required
+
+In dependency order. The short version is [OWNER_SETUP_CHECKLIST.md](OWNER_SETUP_CHECKLIST.md).
+Never write a secret in this file.
+
+## A. Finish the online demo (about 10 minutes, no cost)
+
+### A1. Correct the demo database password
+- **Where:** supabase.com → `tc-tacos-demo` → Connect → Transaction pooler; then vercel.com → `ttc-tony` → Settings → Environment Variables. Steps: [VERCEL_SETUP.md](VERCEL_SETUP.md).
+- **Setting:** `DATABASE_URL`, **Preview only**. **Why:** the saved one is refused (wrong password, code 28P01).
+- **Needs:** your Supabase and Vercel sign-in. No payment.
+- **Unlocks:** the whole demo online. **Check:** `/api/health` on the preview answers 200.
+
+### A2. Bring the demo database up to date
+- **Where:** PowerShell in the project folder, with the same string in a git-ignored `.env.local` as `DATABASE_URL`.
+- **Action:** `$env:APP_ENV = "demo"`, then `npm run db:migrate`, then `npm run demo:provision`. This rebuilds fictional demo data and writes new demo passwords to `.local/`.
+- **Why:** the hosted demo has migrations 1–9; the booking platform is migration 10.
+- **Check:** `npm run db:status` shows 10 applied. Remove `DATABASE_URL` from `.env.local` afterwards to return to the local demo.
+
+### A3. Push the branch and allow its address
+- **Action:** push `platform` (ask Claude, or `git push -u origin platform`). Copy the preview address from Vercel and add it to `APP_ORIGINS` (Preview), then redeploy.
+- **Check:** sign in at `/manager` on the preview with the demo owner account.
+
+### A4. Check the Production `DATABASE_URL`
+- **Where:** Vercel → Environment Variables. It was saved together with the demo one and may hold the demo string.
+- **Action:** delete it until step C3. Also delete the three unused `NEXT_PUBLIC_…` entries.
+
+## B. Decisions from TC Tacos (no account needed)
+
+| Decision | Where it goes | Until then |
+|---|---|---|
+| Opening hours, public phone and email | Manager → Website | Not shown |
+| Guest limits, notice, event length, setup time | Manager → Booking rules | No limit shown; Tony reviews |
+| Prices beyond the three packages, travel, extras | Manager → Price rules, Packages | Tony sets each quote |
+| When the balance is due, refund and cancellation policy | Manager → Booking rules | Blank, not shown |
+| Agreement text (have a lawyer read it) | Manager → Agreement | No agreement can be sent live |
+| $50 commission agreement between agency and TC Tacos | Manager → Agency commission → Approve | No commission is recorded |
+
+## C. Go live (needs your explicit approval at each step)
+
+### C1. Choose a Supabase plan
+Free projects go to sleep after idle days, which would stop bookings. **Where:** supabase.com → organization → Billing. **Paid subscription**, your decision.
+
+### C2. Back up and update the live database
+- **Action:** take a copy of the live rows, then with the live string: `$env:APP_ENV = "live"`, `npm run db:migrate` (adds 0009 and 0010), `npm run db:seed-catalog`.
+- **Check:** `npm run db:status` shows 10 applied; `/api/content` matches the website.
+
+### C3. Production settings
+**Vercel → Production only:** `APP_ENV` = `live`, `DATABASE_URL` = the **tc-tacos** pooler string, `APP_ORIGINS` = `https://ttc-tony.vercel.app` (plus any own domain).
+
+### C4. Create the real accounts
+`npm run users:create -- --role owner --email <email> --name "<name>"`, and the same with `--role agency`. Each prints a temporary password once.
+
+### C5. Publish
+Merge `platform` into `main`. This removes the test Calendly link, so first decide: turn on online requests (Manager → Booking rules) or let customers use the chat.
+
+## D. Connect services (any order, after C)
+
+| # | Service | Where | What to do | Cost / approval |
+|---|---|---|---|---|
+| D1 | n8n schedule | Vercel + n8n | See [AUTOMATION_REGISTRY.md](AUTOMATION_REGISTRY.md), "Switch on" | Existing n8n account |
+| D2 | Email | resend.com | Verify the sending domain, create an API key: `EMAIL_API_KEY`, `EMAIL_FROM` | Free tier; needs an own domain |
+| D3 | Stripe Connect | dashboard.stripe.com | Agency account with Connect; TC Tacos joins as a connected account (its own identity check). Webhook for **connected accounts** to `https://<site>/api/webhooks/stripe`: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded` | Client account and Stripe approval; fees per payment |
+| D4 | PayPal (instead of Stripe) | developer.paypal.com | REST app in TC Tacos' business account; webhook to `/api/webhooks/paypal`: `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.REFUNDED` | Client account; commission is invoiced, not split |
+| D5 | Texts | twilio.com | Number plus US business texting registration (A2P 10DLC) | Paid; approval can take days |
+| D6 | Phone notifications | PowerShell | `npx web-push generate-vapid-keys`; `VAPID_SUBJECT` is `mailto:` plus a contact address | Free |
+| D7 | Google Calendar | console.cloud.google.com | Enable Calendar API, create a service account key, share TC Tacos' calendar with its address ("Make changes to events") | Free; client's calendar |
+| D8 | Assistant | platform.openai.com | API key with a spending limit | Paid by use |
+| D9 | Ads | Google Ads, Meta Events Manager | Copy the tag and pixel IDs into Connections | Client accounts |
+
+**Check for each:** Manager → Connections shows "On" and nothing missing, then
+run one small real test before announcing it (D3/D4: use test mode first).
+
+### D10. Update the chat assistant
+The live chat workflow `YwuMiZDr3Q6JVrZU` still has fixed prices and mentions
+the old booking calendar. Update its prompt when C5 is published, and add any
+new domain to its allowed addresses.

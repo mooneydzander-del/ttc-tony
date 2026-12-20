@@ -7,8 +7,9 @@ rebuilt in a **30-section development project**. Progress lives in
 
 ## Permanent project rules
 
-1. **Complete only the currently assigned section.** Do not start work that
-   belongs to a later section, even if it looks small.
+1. **Complete only the currently assigned work.** (The owner's 2026-12-20
+   directive covered all remaining sections at once; that work is on branch
+   `platform`, see `docs/EXECUTION_QUEUE.md`.)
 2. **Read the persistent project documentation before each section**: this
    file and `docs/BUILD_PROGRESS.md`.
 3. **Preserve previously completed functionality.** Every section ends with
@@ -17,10 +18,10 @@ rebuilt in a **30-section development project**. Progress lives in
    restrained. No generic AI-template look, excessive glow, glassmorphism,
    heavy gradients or animation for its own sake.
 5. **Support English and Spanish** for all visitor-facing text.
-6. **No Calendly in the final architecture.** The current Calendly embed is a
-   temporary bridge until the native booking system replaces it.
-7. **Use a native booking system later** (its own section, not before).
-8. **Build an installable TC Tacos Manager app later** (its own section).
+6. **No Calendly.** The native booking system on `platform` replaces it;
+   production keeps the old embed until the merge.
+7. **Booking is native** (`/book`, `/portal`).
+8. **TC Tacos Manager** is the installable app at `/manager`.
 9. **No Leads module or sales CRM pipeline in the Manager.**
 10. **Use one shared backend and database** for the website and the Manager.
 11. **Use actual n8n workflows when assigned.**
@@ -62,7 +63,7 @@ rebuilt in a **30-section development project**. Progress lives in
   header/footer/scripts in `index.html`, then run
   `node scripts/build-pages.js` and commit the output. `pages/` and `scripts/`
   are excluded from deploys. `styles.css`, `main.js` (UI/motion),
-  The build script only includes `data/menu.js` + `menu-render.js` on pages with a menu mount. `booking.js` (Calendly bridge + `track()` analytics hooks), `chat.js`
+  The build script only includes `data/menu.js` + `menu-render.js` on pages with a menu mount. `booking.js` (booking links, attribution, `track()`, ad tags), `chat.js`
   (support chat), `lang.js` (EN/ES — English lives in the HTML, Spanish in
   `TC_ES`; every `data-i18n` key needs a Spanish entry).
 - Chat support: n8n workflow "TC Tacos site chat support" (ID
@@ -128,6 +129,14 @@ rebuilt in a **30-section development project**. Progress lives in
   lives in any database; migrations stay additive); passwords go to
   git-ignored `.local/`, never to git. Live gets no fictional records and
   no simulated payments or integrations.
+
+- **Booking platform** — flow in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+  `book.js`/`calendar.js` (planner), `portal.js`, `manager/` (vanilla JS app;
+  every `t('…')` needs Spanish in `manager/es.js`, checked by `npm test`; bump
+  `CACHE` in `manager/sw.js` when its files change), `agency/`. Domain code in
+  `server/domain`, messages in `server/messaging`, providers in
+  `server/integrations`. Unapproved business rules stay empty in live. n8n
+  workflow copies in `n8n/`, registry in `docs/AUTOMATION_REGISTRY.md`.
 
 ## Working rules
 

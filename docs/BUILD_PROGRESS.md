@@ -807,3 +807,16 @@ Branch `section-09` from `main` (`8d78dec`); recovery tag
     unauthorised changes with a working database. These pass locally. Not a blocker: development continues on the local
     database (`npm run dev`).
 - TC Tacos to confirm: business hours, public email and phone.
+
+## Sections 10–30: booking platform (2026-12-20, branch `platform`)
+
+Built in one run under the owner's autonomous completion directive, which
+replaced the stop-after-each-section rule for this work. Task list:
+[EXECUTION_QUEUE.md](EXECUTION_QUEUE.md); test results: [QA_REPORT.md](QA_REPORT.md).
+
+- Native booking (`/book`), customer portal (`/portal`), installable Manager
+  (`/manager`), agency earnings (`/agency`), all on the shared API and database.
+- Migration 0010 applied to the local databases only. Hosted demo is at 0009,
+  live at 0008.
+- Four n8n workflows created, unpublished ([AUTOMATION_REGISTRY.md](AUTOMATION_REGISTRY.md)).
+- No external service is connected; production is unchanged.
