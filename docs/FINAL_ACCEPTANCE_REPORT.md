@@ -92,6 +92,7 @@ All against https://ttc-tony-git-platform-mooneydzander-dels-projects.vercel.app
 | n8n credential | corrected through the official n8n REST API (API key stored git-ignored); value = Bearer `AUTOMATION_SECRET` from `.local` + Vercel bypass read by the Vercel CLI; **allowed domain: the preview only**. No secret printed. |
 | Events and messages (exec 58) | events + status jobs HTTP 200, `x-app-environment: demo` |
 | Daily upkeep (exec 59) | reminders/expiries, ledger check (4 checked, 0 missing), weekly summary (Monday): all 200 |
+| Automatic schedule | after publishing, the 5-minute workflow ran by itself (exec 68, 10:01 UTC, success). Successful runs of that workflow are now saved so the schedule can be audited; the others keep n8n's setting of not saving successful runs (failures are always saved). |
 | Scheduled reminders | 4 customer event reminders queued for their dates (Dec 28 – Jan 13), not sent early |
 | Event receiver | genuine signed event accepted → ledger check 200 (exec 60); forged signature refused (61); 15-minute-old event refused (62) |
 | Invalid authentication | wrong automation secret → 401 (hosted check) |
