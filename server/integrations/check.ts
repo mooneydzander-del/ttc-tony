@@ -7,6 +7,7 @@
  */
 import { createHmac, createPublicKey } from 'node:crypto';
 import { call, env, type Integration } from './registry.ts';
+import { paypalSandbox } from '../sandbox.ts';
 
 export type Status = 'not_configured' | 'configured_unverified' | 'demo' | 'connected' | 'failed' | 'live';
 export interface TestResult { ok: boolean; at: string; message: string; sandbox?: boolean }
@@ -63,7 +64,7 @@ async function run(provider: string, i: Integration): Promise<TestResult> {
       return ok(sandbox ? 'Stripe test mode: the account is reachable and can take test payments.' : 'Stripe: the account is reachable and can take payments.', sandbox);
     }
     case 'paypal': {
-      const sandbox = i.config.environment !== 'live';
+      const sandbox = paypalSandbox(i.config.environment);
       const r = await call(`${sandbox ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com'}/v1/oauth2/token`, {
         method: 'POST', body: 'grant_type=client_credentials',
         headers: { Authorization: `Basic ${Buffer.from(`${env('PAYPAL_CLIENT_ID')}:${env('PAYPAL_CLIENT_SECRET')}`).toString('base64')}`, 'Content-Type': 'application/x-www-form-urlencoded' },

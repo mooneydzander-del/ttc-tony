@@ -9,6 +9,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Queryable } from '../db/client.ts';
 import { ApiError } from '../api/errors.ts';
+import { paypalSandbox } from '../sandbox.ts';
 import { call, env, integration, ProviderError } from './registry.ts';
 
 export type ProviderName = 'stripe' | 'paypal' | 'simulated';
@@ -176,7 +177,7 @@ export async function providerByName(tx: Queryable, name: string): Promise<Payme
   const i = await integration(tx, name);
   if (i.effective !== 'live') throw OFFLINE();
   if (name === 'stripe') return stripe(String(i.config.accountId));
-  if (name === 'paypal') return paypal(i.config.environment !== 'live');
+  if (name === 'paypal') return paypal(paypalSandbox(i.config.environment));
   throw OFFLINE();
 }
 /** The provider used for new checkouts, or PAYMENTS_OFFLINE. */

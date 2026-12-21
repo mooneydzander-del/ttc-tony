@@ -7,6 +7,8 @@
     "build:pages": "node scripts/build-pages.js",
     "build:api": "node scripts/build-api.mjs",
     "dev": "node server/dev.ts",
+    "dev:sandbox": "node server/dev.ts --sandbox",
+    "sandbox:setup": "node server/db/cli.ts sandbox:setup",
     "db:migrate": "node server/db/cli.ts migrate",
     "db:status": "node server/db/cli.ts status",
     "db:seed-catalog": "node server/db/cli.ts seed-catalog",

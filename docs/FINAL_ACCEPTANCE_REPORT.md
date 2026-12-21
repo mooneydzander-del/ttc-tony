@@ -1,15 +1,14 @@
-# Final acceptance report (2026-12-20, branch `platform`)
+# Final acceptance report (2026-12-21, branch `platform`)
 
 Production (`main`, https://ttc-tony.vercel.app) and the live database
 `tc-tacos` were not changed. No real payment, email, text or calendar entry was made.
 
-Checks on the final commit: `npm test` 121/121, `npm run typecheck` clean,
-`node --check` on every tracked JS file, `scripts/role-test.cjs` 36/36 on the local
-demo, `scripts/hosted-check.mjs` 9/11 on the local demo (the two automation
-checks need `AUTOMATION_SECRET`, which is set only in Vercel). Hosted database
-`tc-tacos-demo` at migration 0011 (`20261220001100`), checked through the
-Supabase connector. The hosted **preview** itself has not been re-checked
-since commit `d447b34`: it is behind Vercel login (see Remaining actions).
+Checks on the final commit: `npm test` 123/123, `npm run typecheck` clean,
+`node --check` on every tracked JS file, Spanish texts complete. On the hosted
+**preview** (2026-12-21, demo database `tc-tacos-demo`, migration 0011):
+`scripts/hosted-check.mjs` 11/11, 16/16 pages, public booking cycle 14/14, and
+all four n8n workflows tested against it and **published (demo only)**. See
+"Hosted acceptance (2026-12-21)" below.
 
 ## A. Fully implemented and verified
 
@@ -30,22 +29,21 @@ since commit `d447b34`: it is behind Vercel login (see Remaining actions).
 - **Every provider adapter** (Stripe, PayPal, Resend, Twilio, Google Calendar, web push, OpenAI, n8n delivery): tested with simulated provider answers for success, refused key (401), permission error (403), not found, rate limit (429), server error, timeouts, network failure, and recovery (`tests/providers.test.ts`, `tests/platform.test.ts`). **No real provider was contacted.**
 - Deposits, balances and refunds in the demo use the simulated payment provider.
 - The **$50 agency commission in the demo is a simulated ledger line**, labelled "Simulated, no money moved". No transfer to the agency happened and none can happen in the demo. A payment recorded by hand is a record of what the owner says was sent, in live as well as in the demo; the app never claims it verified a transfer.
-- n8n event receiver: genuine / forged / 13-minute-old events tested with pinned input (executions 46–48); the HMAC credential itself is not yet set, so the live signature computation inside n8n is unproven. Schedule, stuck alert and failure alert: executions 42–45 with simulated site answers.
+- n8n: now tested for real against the hosted demo (see Hosted acceptance). What stays simulated is what the demo does with the jobs: messages are recorded as simulated, never sent.
+- Stripe / PayPal sandbox payments: not run (no test keys exist yet). The safe method is ready and tested: `npm run dev:sandbox` (INTEGRATION_SETUP_GUIDE → Testing real providers safely).
 
 ## C. Needs client credentials or authorization
 
 | Item | Who | Where described |
 |------|-----|-----------------|
-| Put `AUTOMATION_SECRET`, `N8N_WEBHOOK_SECRET`, `N8N_WEBHOOK_URL` in Vercel Preview | You | INTEGRATION_SETUP_GUIDE → n8n, Step A (values in `.local/automation-secrets.demo.json`) |
-| Create the n8n Crypto and Bearer credentials, set the site address | You | Step B |
-| Decide on a Vercel "Protection Bypass for Automation" so n8n can reach the protected preview | You | Step C |
-| Publish the four n8n workflows after their test | You | Step D |
-| Stripe platform key, Tony's connected account, webhook | You + Tony | Stripe section |
-| PayPal app and webhook | Tony | PayPal section |
+| Stripe platform key (test first), Tony's connected account, webhook | You + Tony | Stripe section; test with `npm run dev:sandbox` |
+| PayPal app (sandbox first) and webhook | Tony | PayPal section |
 | Resend domain + key; Twilio number + A2P registration; Google service account + calendar sharing; VAPID keys; OpenAI key | Tony (accounts), you (settings) | Respective sections |
 | Prices, inclusions, deposit, policies, agreement text, commission terms | Tony | CLIENT_QUICK_START |
 | Migrations 0009–0011 on the live database, merge to `main` | Tony's OK | PRODUCTION_LAUNCH_CHECKLIST |
 | Automatic $50 via Stripe Connect or PayPal partner approval | Agency + Tony | INTEGRATION_SETUP_GUIDE → Automatic $50 transfers |
+
+The automation set-up (Vercel variables, bypass, n8n credentials, publishing) is **done**.
 
 ## D. Needs additional development (small)
 
@@ -57,13 +55,15 @@ None open. Status of the items reported earlier:
 | Live chat prices fixed in the n8n prompt | **Ready, not switched**: `/api/assistant` is database-driven and tested; production keeps the n8n chat until launch is approved (one line in `chat.js` at launch) |
 | "1 bookings" grammar | **Resolved** |
 | Hosted demo passwords seen during testing | **Resolved 2026-12-20**: all 7 rotated, all hosted sessions and portal links revoked; new values only in `.local/demo-credentials.hosted.json` |
-| n8n cannot reach the protected preview | **Open, owner decision** (Step C) |
-| Hosted preview not re-checked after `d447b34` | **Open**: needs your sign-in or a bypass value, then `scripts/hosted-check.mjs` |
+| n8n cannot reach the protected preview | **Resolved 2026-12-21**: bypass + corrected credential; all four workflows pass and are published (demo) |
+| Hosted preview not re-checked after `d447b34` | **Resolved 2026-12-21**: hosted check 11/11, pages 16/16, public cycle 14/14 |
+| Demo refuses live connections, so the sandbox steps in the guide could not run | **Resolved**: `npm run dev:sandbox`, a separate local database for Stripe test / PayPal sandbox keys |
 
 ## E. Known bugs, risks and limitations
 
 - Real provider behavior (declines, disputes, A2P approval, Google sharing mistakes) is unproven until real accounts exist.
-- n8n cannot reach the protected preview without a bypass secret (Step C).
+- The n8n event receiver has no replay cache: a genuine event re-sent within 5 minutes is accepted again. Its only effect is a commission-ledger check, which changes nothing when the ledger is right (checked: 0 repaired), so this is safe.
+- The four n8n workflows now run on schedule against the demo (every 5 minutes and daily 8:00). Unpublish them in n8n if the demo should stay quiet.
 - Supabase free-plan backups are short; confirm a backup plan before launch.
 - The agreement and policies are demo text; a lawyer must review Tony's real text.
 - The agency page was checked locally and through role tests, not by an agency person on the hosted preview.
@@ -73,35 +73,41 @@ None open. Status of the items reported earlier:
 
 ## Remaining actions (the only list)
 
-Yours, before the training:
-- [x] Vercel Preview variables `AUTOMATION_SECRET`, `N8N_WEBHOOK_SECRET`, `N8N_WEBHOOK_URL` exist for `platform` (checked 2026-12-21, names only); `platform` redeployed (`63a76e1`).
-- [x] Vercel Protection Bypass for Automation created; n8n credential **TC Tacos Demo - Hosted Automation** (Custom Auth) assigned to all 7 HTTP Request nodes. The bypass works: n8n now reaches the app.
-- [x] n8n signing secret verified (executions 49–50: genuine event accepted, forged one refused).
-- [ ] **One-time n8n API key** (the only blocker; n8n allows credential values to be written only through its REST API or editor, and no API key existed). Create one in n8n (Settings → n8n API) and paste it into the masked prompt `n8n key` that the assistant opened. From then on the assistant updates the credential itself (value prepared in `.local/n8n-hosted-automation-credential.json`, Vercel bypass fetched automatically) and limits it to the preview domain.
-- [ ] Then tell me: I run the four workflows against the hosted demo and `scripts/hosted-check.mjs`, and publish them only if all pass.
-- [ ] Sign in to the hosted Manager once by hand (owner, new password from the `.local` file) to check Connections, Try stuck work again, the commission screen and one customer booking cycle.
+Yours:
+- [x] Vercel Preview variables, bypass, n8n credential (corrected through the n8n API on 2026-12-21, limited to the preview domain), all four workflows tested and published.
+- [ ] Sign in to the hosted Manager once by hand (owner, password from `.local/demo-credentials.hosted.json`), and the agency account once, to check the staff-side cycle on the hosted demo: send quote → customer accepts, signs, pays the simulated deposit → $50 entry → record a hand payment → refund. The assistant does not type passwords into hosted sites; every step passes in the automated tests on the same code.
+- [ ] Optional: revoke the n8n API key after the training (n8n → Settings → n8n API) and delete `.local/n8n-api-key.txt`; delete the stale `.local/demo-credentials.hosted.2026-12-15.json`.
 
 Tony's, at or after the training:
 - [ ] Business decisions (CLIENT_QUICK_START): prices, inclusions, booking rules, cancellation text, agreement, commission terms and how the agency is paid.
-- [ ] Accounts: Stripe (and Connect, if the $50 should be automatic), PayPal, Resend, Twilio, Google, OpenAI.
+- [ ] Accounts: Stripe (and Connect, if the $50 should be automatic), PayPal, Resend, Twilio, Google, OpenAI. Test payment providers first with `npm run dev:sandbox`.
 - [ ] OK for migrations 0009–0011 on the live database and the merge to `main` (PRODUCTION_LAUNCH_CHECKLIST).
 
-## Hosted automation check (2026-12-21)
+## Hosted acceptance (2026-12-21)
+
+All against https://ttc-tony-git-platform-mooneydzander-dels-projects.vercel.app (Vercel-protected; demo database).
 
 | Check | Result |
 |---|---|
-| Preview database | `tc-tacos-demo`, environment `demo`, schema `20261220001100` (0011) |
-| Integrations on the demo | payments, email, SMS, calendar, push, n8n: simulated; Stripe, PayPal, assistant, ads, Calendly: off. No real payment or message can leave the demo. |
-| Vercel variables (Preview, `platform`) | `AUTOMATION_SECRET`, `N8N_WEBHOOK_SECRET`, `N8N_WEBHOOK_URL`, `DATABASE_URL`, `APP_ORIGINS` present; `APP_ENV` set for Preview |
-| n8n → Vercel protection | passes (bypass header accepted) |
-| Website secret (direct check through `vercel curl`, 2026-12-21 09:3x) | **passes**: the value in `.local` gets 200 from the status job; a wrong value gets 401. The `platform` Preview `AUTOMATION_SECRET` was corrected in place by CLI (entry `KPLI9Mp2zIzRjOeW`; no duplicate; Production untouched) and redeployed as `7ebfb5f`. |
-| n8n → app authentication | **fails**: `401 bad_secret` (runs 53–57). All 7 nodes use the only Custom Auth credential with no header overrides, so the token stored inside **TC Tacos Demo - Hosted Automation** is the remaining mismatch. |
-| Signature check (event receiver) | passes: genuine accepted, forged refused (49, 50, 55) |
-| Retries | each HTTP node tried 3 times, 5 s apart, then stopped with an error |
-| Failure alerts workflow | not runnable by hand (Error Trigger); runs only for published workflows |
-| Workflows published | **none**, on purpose, until the authentication passes |
-| Regression (2026-12-21, final) | `npm test` 121/121, `npm run typecheck` clean, `node --check` on all JS clean, Spanish texts complete (735) |
-| Hosted demo records | bookings: 3 confirmed, 1 completed, 1 pending review; payments: 5 succeeded, 1 refunded, 1 pending, all `simulated`; commission: 5 `simulated` entries; no live-mode integration |
+| n8n credential | corrected through the official n8n REST API (API key stored git-ignored); value = Bearer `AUTOMATION_SECRET` from `.local` + Vercel bypass read by the Vercel CLI; **allowed domain: the preview only**. No secret printed. |
+| Events and messages (exec 58) | events + status jobs HTTP 200, `x-app-environment: demo` |
+| Daily upkeep (exec 59) | reminders/expiries, ledger check (4 checked, 0 missing), weekly summary (Monday): all 200 |
+| Scheduled reminders | 4 customer event reminders queued for their dates (Dec 28 – Jan 13), not sent early |
+| Event receiver | genuine signed event accepted → ledger check 200 (exec 60); forged signature refused (61); 15-minute-old event refused (62) |
+| Invalid authentication | wrong automation secret → 401 (hosted check) |
+| Retries | failure drill: the failing call was tried 3 times, 5 s apart (11 s), then failed (exec 63/64) |
+| Failure alerts → recovery | the failed drill started **Failure alerts** (exec 65), which told 4 demo team members in the Manager (`in_app`, sent); the drill workflow was then deleted |
+| Published | event receiver, events and messages, daily upkeep, failure alerts: **demo only**, every HTTP node pointing at the preview |
+| Hosted check | 11/11: health, demo, database, migration 0011, content, availability, assistant ×3, wrong secret 401, right secret 200 |
+| Pages | 16/16 (site, menu, packages, FAQ, contact, event page, planner, portal, Manager, agency, Spanish files, service worker, content API, sitemap, robots), all `noindex` |
+| Public booking cycle | 14/14: open date → request (201) → duplicate (200, same number) → demo portal link → portal shows only this request → no session 401 → made-up link 401 → other-site request 403 → bot 422 → customer refused by Manager (403) and agency (404) APIs → unknown email not revealed |
+| Demo isolation | payments all `simulated`; emails `simulated`/queued; no integration in live mode (the database refuses it) |
+| Security scan | 26 known secret values: none in tracked files or git history; Supabase advisors: only "RLS on, no policy" on server-only tables (by design) |
+| Regression | `npm test` 123/123, `npm run typecheck` clean |
+
+Not done on the hosted preview (needs your sign-in, see Remaining actions): staff actions in the Manager and agency screens. They pass in the automated tests.
+
+## Hosted automation check (earlier, 2026-12-21 morning)
 
 ## F. Client meeting instructions
 
@@ -114,7 +120,7 @@ Say explicitly that every payment and commission in the demo is simulated.
 ## G. Production activation instructions
 
 Follow [PRODUCTION_LAUNCH_CHECKLIST.md](PRODUCTION_LAUNCH_CHECKLIST.md) in order:
-Tony's decisions → test-mode connections on the demo → backup and migrate the
+Tony's decisions → test-mode payments with `npm run dev:sandbox` → backup and migrate the
 live database (with his OK) → production environment variables with **new**
 secrets → merge `platform` into `main` → health check → switch services on one
 at a time after **Test connection** → watch a week. Undo: turn a service off,

@@ -8162,6 +8162,11 @@ import { createHash as createHash5 } from "node:crypto";
 
 // server/integrations/payments.ts
 import { createHmac as createHmac2, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
+
+// server/sandbox.ts
+var paypalSandbox = (environment) => process.env.PAYPAL_FORCE_SANDBOX === "1" || environment !== "live";
+
+// server/integrations/payments.ts
 init_registry();
 var dollars = (cents2) => (cents2 / 100).toFixed(2);
 var toCents = (v2) => typeof v2 === "string" && /^\d+(\.\d{1,2})?$/.test(v2) ? Math.round(Number(v2) * 100) : null;
@@ -8337,7 +8342,7 @@ async function providerByName(tx, name) {
   const i = await integration(tx, name);
   if (i.effective !== "live") throw OFFLINE();
   if (name === "stripe") return stripe(String(i.config.accountId));
-  if (name === "paypal") return paypal(i.config.environment !== "live");
+  if (name === "paypal") return paypal(paypalSandbox(i.config.environment));
   throw OFFLINE();
 }
 async function activeProvider(tx) {
@@ -9884,7 +9889,7 @@ async function run(provider, i) {
       return ok(sandbox ? "Stripe test mode: the account is reachable and can take test payments." : "Stripe: the account is reachable and can take payments.", sandbox);
     }
     case "paypal": {
-      const sandbox = i.config.environment !== "live";
+      const sandbox = paypalSandbox(i.config.environment);
       const r = await call(`${sandbox ? "https://api-m.sandbox.paypal.com" : "https://api-m.paypal.com"}/v1/oauth2/token`, {
         method: "POST",
         body: "grant_type=client_credentials",

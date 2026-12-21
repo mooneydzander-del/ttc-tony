@@ -839,3 +839,13 @@ announcements, hours, status and booking rules (demo only; production chat
 unchanged), hosted demo passwords rotated with all sessions revoked,
 `scripts/hosted-check.mjs` for the preview. Remaining actions:
 docs/FINAL_ACCEPTANCE_REPORT.md. Production and the live database unchanged.
+
+### 2026-12-21: hosted acceptance and provider sandbox
+- n8n credential corrected through the n8n REST API (domain-restricted to the
+  preview); all four workflows tested against the hosted demo and published
+  (demo only): signatures, expiry, retries, failure alerts, schedules.
+- Hosted: check 11/11, pages 16/16, public booking cycle 14/14.
+- New `npm run sandbox:setup` / `npm run dev:sandbox` (`server/sandbox.ts`):
+  real Stripe test / PayPal sandbox payments on a separate local database;
+  refuses live keys and `DATABASE_URL`, drops all messaging settings.
+- Tests 123/123, typecheck clean. Details: FINAL_ACCEPTANCE_REPORT.md.

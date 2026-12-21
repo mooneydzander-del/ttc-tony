@@ -12,6 +12,7 @@
  *   npm run demo:setup                      LOCAL DEMO ONLY: all of the above plus demo data, ready for `npm run dev`
  *   npm run demo:provision                  DEMO ONLY: all demo data + accounts with new passwords
  *   npm run demo:reset                      DEMO ONLY: rebuild demo records, keep accounts
+ *   npm run sandbox:setup                   provider sandbox database (.local/pgdata-sandbox), see server/sandbox.ts
  *   npm run users:create -- --role owner --email you@example.com --name "Full Name"
  *                                           create an account; prints a temporary password once
  *   node server/db/cli.ts catalog-sql       print the first content load as SQL
@@ -31,6 +32,7 @@ import { demoPlatformSql } from '../demo/platform.ts';
 import { demoSeedSql, newDemoCredentials, provisionDemo, resetDemo, type DemoCredential } from '../demo/seed.ts';
 import { provisionAccount } from '../auth/service.ts';
 import { ROLES, type Role } from '../auth/authz.ts';
+import { enterSandbox, SANDBOX_DB } from '../sandbox.ts';
 
 loadEnvFile('.env.local');
 const { positionals, values } = parseArgs({
@@ -41,6 +43,9 @@ const { positionals, values } = parseArgs({
   },
 });
 const command = positionals[0] ?? 'status';
+// Provider sandbox (server/sandbox.ts): its own local database, stamped 'live', never hosted.
+const sandbox = command === 'sandbox:setup' || process.env.TCT_SANDBOX === '1';
+if (sandbox) enterSandbox(process.cwd());
 
 function appEnv(): AppEnv {
   const env = process.env.APP_ENV;
@@ -84,10 +89,11 @@ if (process.env.DATABASE_URL) {
   console.log(`Target: DATABASE_URL (${env})`);
   db = createPostgresDb(process.env.DATABASE_URL, { max: 1 });
 } else {
-  target = `local-${env}`;
+  const folder = sandbox ? SANDBOX_DB : `pgdata-${env}`;
+  target = sandbox ? 'local-sandbox' : `local-${env}`;
   mkdirSync('./.local', { recursive: true });
-  console.log(`Target: local ${env} database (.local/pgdata-${env})`);
-  db = await createPgliteDb(`./.local/pgdata-${env}`);
+  console.log(`Target: local ${sandbox ? 'provider sandbox' : env} database (.local/${folder})`);
+  db = await createPgliteDb(`./.local/${folder}`);
 }
 
 async function requireStamp(): Promise<void> {
@@ -109,6 +115,11 @@ try {
     await requireStamp();
     const n = await seedCatalog(db);
     console.log(`Content loaded (existing records kept): ${n.categories} categories, ${n.items} menu items, ${n.packages} packages, ${n.faqs} FAQs.`);
+  } else if (command === 'sandbox:setup') {
+    await migrate(db);
+    await initDatabaseEnvironment(db, 'live');
+    await seedCatalog(db);
+    console.log('Provider sandbox ready (no accounts, no records). Next: TCT_SANDBOX=1 npm run users:create -- --role owner …, then npm run dev:sandbox');
   } else if (setup) {
     await migrate(db);
     await initDatabaseEnvironment(db, 'demo');

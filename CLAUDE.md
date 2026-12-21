@@ -119,6 +119,9 @@ rebuilt in a **30-section development project**. Progress lives in
   `api/*.ts`, run `npm run build:api` and commit it. Never edit it by hand.
   `npm run dev` runs the site + API on the local demo database.
   `npm run db:seed-catalog` is a first load and never overwrites.
+  Provider sandbox (Stripe test / PayPal sandbox keys): `npm run sandbox:setup`,
+  `npm run dev:sandbox` on its own local database `.local/pgdata-sandbox`
+  (`server/sandbox.ts`; refuses live keys and `DATABASE_URL`).
 - **Auth + environments (Section 08)** — [docs/AUTH.md](docs/AUTH.md).
   Roles owner/admin/staff/customer; own scrypt passwords + hashed session
   tokens; per-request RLS as role `app_user` via `withPrincipal`. Two

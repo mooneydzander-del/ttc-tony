@@ -10,7 +10,9 @@ How to connect every outside service. The pattern is always the same:
 4. Manager → More → **Connections** → the service → fill the non-secret option
    (account ID, calendar ID, model) → **Test connection**.
 5. Live only: set Status to **On**. The demo can only use "Simulated"; the live
-   system refuses "Simulated".
+   system refuses "Simulated". **Test connection** only reads, so it also works
+   on the demo with test/sandbox keys; a real test-mode *payment* cannot run on
+   the demo. For that use the provider sandbox below.
 
 Tests only read: they never take a payment, send a message, write a calendar
 entry or ask the AI a question. A passing test in sandbox/test mode says so.
@@ -72,6 +74,13 @@ and a 13-minute-old event are refused. Executions 42–45 proved the schedule,
 stuck-work alert and failure-alert paths. Replays inside the 5-minute window
 are harmless: the website ignores repeated events (idempotency keys) and the
 commission check only reads.
+
+**Changing an n8n credential later (2026-12-21 state):** the credential
+"TC Tacos Demo - Hosted Automation" (Custom Auth, allowed domain: the preview
+only) was written through n8n's REST API (`PATCH /api/v1/credentials/<id>`)
+with an n8n API key kept in `.local/n8n-api-key.txt`. All four workflows are
+published for the demo. For production, create a separate credential for the
+production address; never reuse the demo one.
 
 ---
 
@@ -165,6 +174,31 @@ Connections → Ad conversion tracking → Google tag ID (`G-…`/`AW-…`) and/
 pixel ID. No secret. Live only.
 
 ---
+
+## Testing real providers safely (provider sandbox)
+
+The demo database refuses live connections and the live database must never
+hold test payments. So real Stripe test-mode and PayPal sandbox payments run in
+a **third, local-only database** on this computer:
+
+1. Create `.local/sandbox.env` (git-ignored) with the **test** values, e.g.
+   `STRIPE_SECRET_KEY=sk_test_…`, `STRIPE_WEBHOOK_SECRET=whsec_…` (from
+   `stripe listen`), `PAYPAL_CLIENT_ID=…`, `PAYPAL_CLIENT_SECRET=…`,
+   `PAYPAL_WEBHOOK_ID=…`.
+2. `npm run sandbox:setup` once (database `.local/pgdata-sandbox`, stamped
+   `live`, prices and menu only, no people).
+3. `$env:TCT_SANDBOX="1"; npm run users:create -- --role owner --email you@example.com --name "Sandbox Owner"`
+   (prints a one-time password).
+4. `npm run dev:sandbox` → http://localhost:3458. In the Manager: Connections →
+   Stripe / PayPal → Test connection → On; Payment processor → Stripe or PayPal.
+5. Stripe webhooks: `stripe listen --forward-to localhost:3458/api/webhooks/stripe`.
+   Then book a date, accept the quote in the portal and pay with Stripe's test
+   card `4242 4242 4242 4242`, or a PayPal sandbox buyer.
+
+Guards (tested): live Stripe keys (`sk_live_`/`rk_live_`) and `DATABASE_URL`
+are refused; PayPal always calls its sandbox API; email, text, push, Google
+Calendar, n8n and OpenAI settings are dropped, so nobody receives anything.
+Results there are "verified in provider test mode", never "live".
 
 ## Adding credentials needs no new code
 

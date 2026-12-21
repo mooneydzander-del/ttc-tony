@@ -3,6 +3,18 @@
 In dependency order. The short version is [OWNER_SETUP_CHECKLIST.md](OWNER_SETUP_CHECKLIST.md).
 Never write a secret in this file.
 
+## Consolidated checklist (2026-12-21) — what is still open
+
+| # | Action | Who | Needs |
+|---|---|---|---|
+| 1 | Sign in once on the hosted Manager (owner) and agency page to run the staff side of one booking (A5) | You | the passwords in `.local/demo-credentials.hosted.json` |
+| 2 | Business decisions (section B) | Tony | nothing |
+| 3 | Provider accounts; test payments with `npm run dev:sandbox` first (section D) | Tony + you | his sign-ins |
+| 4 | Live database migrations and merge to `main` (section C) | Tony's OK | his approval |
+| 5 | Optional tidying: Vercel duplicates (A6, A4), revoke the n8n API key after training, delete the stale 2026-12-15 credentials file | You | Vercel / n8n sign-in |
+
+Everything for the online demo and its automation (A1–A3, A7, A9, A10) is **done**.
+
 ## A. Finish the online demo (about 10 minutes, no cost)
 
 ### A1. Correct the demo database password (done 2026-12-20, 22:10)
@@ -91,7 +103,7 @@ the old booking calendar. The database-driven assistant (`/api/assistant`) is
 ready and tested on the demo. At C5 either point `chat.js` at it for live (one
 line) or update the workflow prompt; add any new domain to its allowed addresses.
 
-## A7. Automation secrets into Vercel and n8n (2026-12-20)
+## A7. Automation secrets into Vercel and n8n (done 2026-12-21)
 Values are in the git-ignored `.local/automation-secrets.demo.json` (never printed).
 The Vercel CLI here is not signed in and the n8n connector cannot create credentials,
 so these steps are yours: docs/INTEGRATION_SETUP_GUIDE.md → n8n, Steps A–D
@@ -126,7 +138,11 @@ so these steps are yours: docs/INTEGRATION_SETUP_GUIDE.md → n8n, Steps A–D
   `{"headers":{"Authorization":"Bearer <AUTOMATION_SECRET>","x-vercel-protection-bypass":"<bypass value>"}}`
   (or tell me and I switch the nodes to a new Custom Auth credential you create).
 
-## A10. Hosted automation token (2026-12-21)
+## A10. Hosted automation token (done 2026-12-21)
+- **Done 10:00:** credential corrected through the n8n REST API with a one-time
+  API key (stored only in `.local/`), limited to the preview domain; all four
+  workflows tested against the hosted demo and published (demo only).
+  Details: FINAL_ACCEPTANCE_REPORT → Hosted acceptance.
 - **Done:** Custom Auth credential "TC Tacos Demo - Hosted Automation" on all 7
   HTTP Request nodes; Vercel bypass works; Preview variables present.
 - **Blocked:** the app answers `401 bad_secret`: the Bearer value in that
