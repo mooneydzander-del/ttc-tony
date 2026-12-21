@@ -19,9 +19,11 @@ export const paypalWebhook = webhook('paypal');
 
 const digest = (s: string) => createHash('sha256').update(s).digest();
 function checkSecret(header: string | undefined): void {
-  const secret = process.env.AUTOMATION_SECRET ?? '';
+  // Pasted values often carry a stray space or line break: ignore those, compare the rest exactly.
+  const secret = (process.env.AUTOMATION_SECRET ?? '').trim();
   if (secret.length < 32) throw new ApiError('SERVICE_UNAVAILABLE', 'Automation is not set up.', undefined, 'automation_not_configured');
-  if (!timingSafeEqual(digest(header ?? ''), digest(`Bearer ${secret}`))) throw new ApiError('UNAUTHORIZED', 'Not allowed.', undefined, 'bad_secret');
+  const given = (header ?? '').trim().replace(/^Bearer\s+/i, 'Bearer ').replace(/\s+$/, '');
+  if (!timingSafeEqual(digest(given), digest(`Bearer ${secret}`))) throw new ApiError('UNAUTHORIZED', 'Not allowed.', undefined, 'bad_secret');
 }
 
 /** POST /api/automation/run { job } — called by n8n on a schedule. Responses hold counts, never customer data. */

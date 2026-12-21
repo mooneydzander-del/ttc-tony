@@ -10297,9 +10297,10 @@ var stripeWebhook = webhook("stripe");
 var paypalWebhook = webhook("paypal");
 var digest = (s) => createHash6("sha256").update(s).digest();
 function checkSecret(header) {
-  const secret = process.env.AUTOMATION_SECRET ?? "";
+  const secret = (process.env.AUTOMATION_SECRET ?? "").trim();
   if (secret.length < 32) throw new ApiError("SERVICE_UNAVAILABLE", "Automation is not set up.", void 0, "automation_not_configured");
-  if (!timingSafeEqual3(digest(header ?? ""), digest(`Bearer ${secret}`))) throw new ApiError("UNAUTHORIZED", "Not allowed.", void 0, "bad_secret");
+  const given = (header ?? "").trim().replace(/^Bearer\s+/i, "Bearer ").replace(/\s+$/, "");
+  if (!timingSafeEqual3(digest(given), digest(`Bearer ${secret}`))) throw new ApiError("UNAUTHORIZED", "Not allowed.", void 0, "bad_secret");
 }
 var runAutomation = apiHandler(["POST"], async (ctx) => {
   checkSecret(ctx.req.headers.authorization);

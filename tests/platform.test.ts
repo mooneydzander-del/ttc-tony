@@ -562,6 +562,12 @@ test('automation endpoint: secret required, jobs repeatable, answers carry no cu
     assert.doesNotMatch(JSON.stringify(r.body), /@|509-|Demo Customer/);
   }
   assert.equal((await run('drop')).status, 422);
+  // A pasted line break or extra space around the secret is tolerated; anything else is not.
+  assert.equal((await api('/api/automation/run', { body: { job: 'status' }, origin: null, headers: { authorization: `Bearer  ${SECRET}\n` } })).status, 200);
+  process.env.AUTOMATION_SECRET = `${SECRET}\n`;
+  assert.equal((await run('status')).status, 200);
+  process.env.AUTOMATION_SECRET = SECRET;
+  assert.equal((await run('status', SECRET.slice(0, -1))).status, 401);
   const told = async (t: string) => (await one<{ c: number }>(demo, `select count(*)::int as c from app.notifications where template = '${t}' and channel = 'in_app'`)).c;
   const weekly = await told('team.weekly_report');
   assert.ok(weekly > 0, 'the team gets the weekly summary');
