@@ -77,7 +77,7 @@ Yours, before the training:
 - [x] Vercel Preview variables `AUTOMATION_SECRET`, `N8N_WEBHOOK_SECRET`, `N8N_WEBHOOK_URL` exist for `platform` (checked 2026-12-21, names only); `platform` redeployed (`63a76e1`).
 - [x] Vercel Protection Bypass for Automation created; n8n credential **TC Tacos Demo - Hosted Automation** (Custom Auth) assigned to all 7 HTTP Request nodes. The bypass works: n8n now reaches the app.
 - [x] n8n signing secret verified (executions 49–50: genuine event accepted, forged one refused).
-- [ ] **Re-enter the n8n credential** (the only blocker). Open "TC Tacos Demo - Hosted Automation" in n8n and replace its JSON with the contents of `.local/n8n-hosted-automation-credential.json` (the Bearer value is already filled in; replace only the bypass placeholder). The website side is verified.
+- [ ] **One-time n8n API key** (the only blocker; n8n allows credential values to be written only through its REST API or editor, and no API key existed). Create one in n8n (Settings → n8n API) and paste it into the masked prompt `n8n key` that the assistant opened. From then on the assistant updates the credential itself (value prepared in `.local/n8n-hosted-automation-credential.json`, Vercel bypass fetched automatically) and limits it to the preview domain.
 - [ ] Then tell me: I run the four workflows against the hosted demo and `scripts/hosted-check.mjs`, and publish them only if all pass.
 - [ ] Sign in to the hosted Manager once by hand (owner, new password from the `.local` file) to check Connections, Try stuck work again, the commission screen and one customer booking cycle.
 
@@ -100,7 +100,8 @@ Tony's, at or after the training:
 | Retries | each HTTP node tried 3 times, 5 s apart, then stopped with an error |
 | Failure alerts workflow | not runnable by hand (Error Trigger); runs only for published workflows |
 | Workflows published | **none**, on purpose, until the authentication passes |
-| Regression | `npm test` 121/121, `npm run typecheck` clean |
+| Regression (2026-12-21, final) | `npm test` 121/121, `npm run typecheck` clean, `node --check` on all JS clean, Spanish texts complete (735) |
+| Hosted demo records | bookings: 3 confirmed, 1 completed, 1 pending review; payments: 5 succeeded, 1 refunded, 1 pending, all `simulated`; commission: 5 `simulated` entries; no live-mode integration |
 
 ## F. Client meeting instructions
 
