@@ -125,3 +125,12 @@ so these steps are yours: docs/INTEGRATION_SETUP_GUIDE.md → n8n, Steps A–D
   Automation" to type **Custom Auth** with
   `{"headers":{"Authorization":"Bearer <AUTOMATION_SECRET>","x-vercel-protection-bypass":"<bypass value>"}}`
   (or tell me and I switch the nodes to a new Custom Auth credential you create).
+
+## A10. Hosted automation token (2026-12-21)
+- **Done:** Custom Auth credential "TC Tacos Demo - Hosted Automation" on all 7
+  HTTP Request nodes; Vercel bypass works; Preview variables present.
+- **Blocked:** the app answers `401 bad_secret`: the Bearer value in that
+  credential differs from Vercel's `AUTOMATION_SECRET`.
+- **Your action:** edit the credential so the header reads
+  `Authorization: Bearer <AUTOMATION_SECRET>` with exactly the Vercel value.
+  Workflows stay unpublished until it passes.

@@ -5,3 +5,4 @@ node_modules/
 !.env.example
 .vercel/
 .playwright-mcp/
+TC-Tacos-Handover.zip

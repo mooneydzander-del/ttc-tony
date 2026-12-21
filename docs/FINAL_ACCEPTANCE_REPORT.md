@@ -74,16 +74,32 @@ None open. Status of the items reported earlier:
 ## Remaining actions (the only list)
 
 Yours, before the training:
-- [ ] Vercel → `ttc-tony` → Settings → Environment Variables → **Preview**: `AUTOMATION_SECRET`, `N8N_WEBHOOK_SECRET`, `N8N_WEBHOOK_URL` (values in `.local/automation-secrets.demo.json`), then redeploy `platform`.
-- [x] n8n credentials created and assigned to all four workflows; signing secret verified (2026-12-21, executions 49–50).
-- [ ] Decide on a Vercel Protection Bypass for Automation (Step C). Without it, n8n and `scripts/hosted-check.mjs` cannot reach the preview.
-- [ ] Then tell me: I run `node scripts/hosted-check.mjs <preview>` and test all four workflows against the hosted demo (event receiver, events and messages, daily upkeep, failure alerts), and only then publish them.
-- [ ] Sign in to the hosted Manager once by hand (owner, new password from the `.local` file) to check Connections, Try stuck work again, the commission screen and one customer booking cycle; I drive the rest.
+- [x] Vercel Preview variables `AUTOMATION_SECRET`, `N8N_WEBHOOK_SECRET`, `N8N_WEBHOOK_URL` exist for `platform` (checked 2026-12-21, names only); `platform` redeployed (`63a76e1`).
+- [x] Vercel Protection Bypass for Automation created; n8n credential **TC Tacos Demo - Hosted Automation** (Custom Auth) assigned to all 7 HTTP Request nodes. The bypass works: n8n now reaches the app.
+- [x] n8n signing secret verified (executions 49–50: genuine event accepted, forged one refused).
+- [ ] **Fix the Bearer value in "TC Tacos Demo - Hosted Automation".** The app refuses it (`401 bad_secret`, executions 51–52, after 3 tries each). The header must be exactly `"Authorization": "Bearer <value of AUTOMATION_SECRET in Vercel>"`: the word `Bearer`, one space, then the same value as in Vercel (and `.local/automation-secrets.demo.json`). If you change the Vercel value instead, redeploy `platform`.
+- [ ] Then tell me: I run the four workflows against the hosted demo and `scripts/hosted-check.mjs`, and publish them only if all pass.
+- [ ] Sign in to the hosted Manager once by hand (owner, new password from the `.local` file) to check Connections, Try stuck work again, the commission screen and one customer booking cycle.
 
 Tony's, at or after the training:
 - [ ] Business decisions (CLIENT_QUICK_START): prices, inclusions, booking rules, cancellation text, agreement, commission terms and how the agency is paid.
 - [ ] Accounts: Stripe (and Connect, if the $50 should be automatic), PayPal, Resend, Twilio, Google, OpenAI.
 - [ ] OK for migrations 0009–0011 on the live database and the merge to `main` (PRODUCTION_LAUNCH_CHECKLIST).
+
+## Hosted automation check (2026-12-21)
+
+| Check | Result |
+|---|---|
+| Preview database | `tc-tacos-demo`, environment `demo`, schema `20261220001100` (0011) |
+| Integrations on the demo | payments, email, SMS, calendar, push, n8n: simulated; Stripe, PayPal, assistant, ads, Calendly: off. No real payment or message can leave the demo. |
+| Vercel variables (Preview, `platform`) | `AUTOMATION_SECRET`, `N8N_WEBHOOK_SECRET`, `N8N_WEBHOOK_URL`, `DATABASE_URL`, `APP_ORIGINS` present; `APP_ENV` set for Preview |
+| n8n → Vercel protection | passes (bypass header accepted) |
+| n8n → app authentication | **fails**: `401 bad_secret`; the credential's Bearer value is not the Vercel value |
+| Signature check (event receiver) | passes: genuine accepted, forged refused |
+| Retries | each HTTP node tried 3 times, 5 s apart, then stopped with an error |
+| Failure alerts workflow | not runnable by hand (Error Trigger); runs only for published workflows |
+| Workflows published | **none**, on purpose, until the authentication passes |
+| Regression | `npm test` 121/121, `npm run typecheck` clean |
 
 ## F. Client meeting instructions
 
