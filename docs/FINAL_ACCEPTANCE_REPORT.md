@@ -75,7 +75,7 @@ None open. Status of the items reported earlier:
 
 Yours, before the training:
 - [ ] Vercel → `ttc-tony` → Settings → Environment Variables → **Preview**: `AUTOMATION_SECRET`, `N8N_WEBHOOK_SECRET`, `N8N_WEBHOOK_URL` (values in `.local/automation-secrets.demo.json`), then redeploy `platform`.
-- [ ] n8n: create the Crypto (HMAC) and Bearer credentials with the same values; set the site address in the four workflows (INTEGRATION_SETUP_GUIDE Step B).
+- [x] n8n credentials created and assigned to all four workflows; signing secret verified (2026-12-21, executions 49–50).
 - [ ] Decide on a Vercel Protection Bypass for Automation (Step C). Without it, n8n and `scripts/hosted-check.mjs` cannot reach the preview.
 - [ ] Then tell me: I run `node scripts/hosted-check.mjs <preview>` and test all four workflows against the hosted demo (event receiver, events and messages, daily upkeep, failure alerts), and only then publish them.
 - [ ] Sign in to the hosted Manager once by hand (owner, new password from the `.local` file) to check Connections, Try stuck work again, the commission screen and one customer booking cycle; I drive the rest.

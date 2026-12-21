@@ -106,3 +106,22 @@ so these steps are yours: docs/INTEGRATION_SETUP_GUIDE.md → n8n, Steps A–D
   `.local/demo-credentials.hosted.2026-12-15.json` when convenient.
 - Migration 0011 (commission settlement) is applied to `tc-tacos-demo` and
   the local databases; live stays at 0008.
+
+## A9. n8n credentials assigned (done 2026-12-21)
+- **Done:** "TC Tacos Demo - Automation" (Bearer) on all 7 HTTP Request nodes of
+  the four workflows; "TC Tacos Demo - Signing Secret" (Crypto) on the event
+  receiver's signature node; the placeholder address replaced with the
+  `platform` preview. All four stay **unpublished**.
+- **Verified:** the n8n signing secret equals the website's `N8N_WEBHOOK_SECRET`
+  (execution 49: genuine signed event accepted, stops before any commission
+  call; execution 50: forged signature refused).
+- **Blocked:** the preview answers n8n with Vercel's sign-in wall (401 from
+  Vercel, not from the app), so the Bearer secret and the scheduled jobs cannot
+  reach the demo yet; the three Vercel variables could not be read because the
+  Vercel connector needs team access approved.
+- **Your action:** (1) approve Vercel team access for the connector when asked;
+  (2) Vercel → `ttc-tony` → Settings → Deployment Protection → Protection
+  Bypass for Automation → create one; then in n8n change "TC Tacos Demo -
+  Automation" to type **Custom Auth** with
+  `{"headers":{"Authorization":"Bearer <AUTOMATION_SECRET>","x-vercel-protection-bypass":"<bypass value>"}}`
+  (or tell me and I switch the nodes to a new Custom Auth credential you create).
