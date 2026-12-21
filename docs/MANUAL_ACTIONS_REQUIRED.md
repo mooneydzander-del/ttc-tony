@@ -134,3 +134,7 @@ so these steps are yours: docs/INTEGRATION_SETUP_GUIDE.md → n8n, Steps A–D
 - **Your action:** edit the credential so the header reads
   `Authorization: Bearer <AUTOMATION_SECRET>` with exactly the Vercel value.
   Workflows stay unpublished until it passes.
+- **2026-12-21 08:52 retest** after the secret update and redeploy `e4d965a`:
+  still `401 bad_secret` (executions 53–55). Next: run `scripts/hosted-check.mjs`
+  with `VERCEL_BYPASS` (FINAL_ACCEPTANCE_REPORT, Remaining actions) to find
+  which side differs. Workflows stay unpublished.
