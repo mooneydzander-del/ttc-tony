@@ -77,9 +77,7 @@ Yours, before the training:
 - [x] Vercel Preview variables `AUTOMATION_SECRET`, `N8N_WEBHOOK_SECRET`, `N8N_WEBHOOK_URL` exist for `platform` (checked 2026-12-21, names only); `platform` redeployed (`63a76e1`).
 - [x] Vercel Protection Bypass for Automation created; n8n credential **TC Tacos Demo - Hosted Automation** (Custom Auth) assigned to all 7 HTTP Request nodes. The bypass works: n8n now reaches the app.
 - [x] n8n signing secret verified (executions 49–50: genuine event accepted, forged one refused).
-- [ ] **Find which side holds a different token** (the only blocker). In PowerShell, run `$env:VERCEL_BYPASS='<your bypass value>'; node scripts/hosted-check.mjs https://ttc-tony-git-platform-mooneydzander-dels-projects.vercel.app`. It prints pass/fail only, never secrets.
-  - "automation status job" **passes**: Vercel matches `.local`, so fix n8n. Open the credential "TC Tacos Demo - Hosted Automation" and re-enter it exactly as `{"headers":{"Authorization":"Bearer <64-character value>","x-vercel-protection-bypass":"<bypass value>"}}`: the word `Bearer`, one space, then the value, with no quotes or line breaks inside.
-  - It **fails with 401**: Vercel holds a different value. Re-paste the `platform`-specific Preview `AUTOMATION_SECRET` and redeploy.
+- [ ] **Re-enter the n8n credential** (the only blocker). Open "TC Tacos Demo - Hosted Automation" in n8n and replace its JSON with the contents of `.local/n8n-hosted-automation-credential.json` (the Bearer value is already filled in; replace only the bypass placeholder). The website side is verified.
 - [ ] Then tell me: I run the four workflows against the hosted demo and `scripts/hosted-check.mjs`, and publish them only if all pass.
 - [ ] Sign in to the hosted Manager once by hand (owner, new password from the `.local` file) to check Connections, Try stuck work again, the commission screen and one customer booking cycle.
 
@@ -96,7 +94,8 @@ Tony's, at or after the training:
 | Integrations on the demo | payments, email, SMS, calendar, push, n8n: simulated; Stripe, PayPal, assistant, ads, Calendly: off. No real payment or message can leave the demo. |
 | Vercel variables (Preview, `platform`) | `AUTOMATION_SECRET`, `N8N_WEBHOOK_SECRET`, `N8N_WEBHOOK_URL`, `DATABASE_URL`, `APP_ORIGINS` present; `APP_ENV` set for Preview |
 | n8n → Vercel protection | passes (bypass header accepted) |
-| n8n → app authentication | **fails**: `401 bad_secret`, also after the 2026-12-21 08:46 secret update and redeploy `e4d965a` (READY, on the `platform` alias at 08:51): executions 53 (events), 54 (upkeep), 55 (receiver → ledger). The Bearer value n8n sends is not the value this deployment holds. The authentication code was not changed to work around it. |
+| Website secret (direct check through `vercel curl`, 2026-12-21 09:3x) | **passes**: the value in `.local` gets 200 from the status job; a wrong value gets 401. The `platform` Preview `AUTOMATION_SECRET` was corrected in place by CLI (entry `KPLI9Mp2zIzRjOeW`; no duplicate; Production untouched) and redeployed as `7ebfb5f`. |
+| n8n → app authentication | **fails**: `401 bad_secret` (runs 53–57). All 7 nodes use the only Custom Auth credential with no header overrides, so the token stored inside **TC Tacos Demo - Hosted Automation** is the remaining mismatch. |
 | Signature check (event receiver) | passes: genuine accepted, forged refused (49, 50, 55) |
 | Retries | each HTTP node tried 3 times, 5 s apart, then stopped with an error |
 | Failure alerts workflow | not runnable by hand (Error Trigger); runs only for published workflows |

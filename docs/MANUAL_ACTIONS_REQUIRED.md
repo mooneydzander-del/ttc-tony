@@ -138,3 +138,8 @@ so these steps are yours: docs/INTEGRATION_SETUP_GUIDE.md → n8n, Steps A–D
   still `401 bad_secret` (executions 53–55). Next: run `scripts/hosted-check.mjs`
   with `VERCEL_BYPASS` (FINAL_ACCEPTANCE_REPORT, Remaining actions) to find
   which side differs. Workflows stay unpublished.
+- **2026-12-21 09:3x:** Vercel `platform` secret corrected in place by CLI and
+  redeployed (`7ebfb5f`); direct check through `vercel curl` passes (200). The
+  remaining mismatch is the token inside the n8n credential. Paste
+  `.local/n8n-hosted-automation-credential.json` into it (replace only the
+  bypass placeholder).
