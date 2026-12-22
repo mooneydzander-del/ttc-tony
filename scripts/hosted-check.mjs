@@ -44,8 +44,8 @@ mark('health answers', health.status === 200, `HTTP ${health.status}`);
 const env = health.json?.environment;
 mark('health says demo (never live)', env === 'demo', `environment=${env}`);
 mark('database reachable', health.json?.ok === true && health.json?.database === 'connected', String(health.json?.database));
-const LATEST = '20261220001100';
-mark(`database at migration ${LATEST} (commission settlement)`, health.json?.schemaVersion === LATEST, `schemaVersion=${health.json?.schemaVersion}`);
+const LATEST = '20261222001200';
+mark(`database at migration ${LATEST} (instant booking)`, health.json?.schemaVersion === LATEST, `schemaVersion=${health.json?.schemaVersion}`);
 
 const content = await call('/api/content');
 const pk = content.json?.packages ?? [];
