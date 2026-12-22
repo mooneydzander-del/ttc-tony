@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Install TC Tacos Manager</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#171511">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="TC Tacos">
+  <link rel="manifest" href="/manager/app.webmanifest">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/manager/icon-192.png">
+  <link rel="stylesheet" href="/manager/app.css?v=i1">
+  <link rel="stylesheet" href="/manager/install.css?v=i1">
+</head>
+<body class="inst">
+  <header class="top"><span class="brand"><b>TC</b> Tacos <span>Manager</span></span>
+    <span class="inst-lang" role="group" aria-label="Language / Idioma"><button type="button" data-lang="en">EN</button><button type="button" data-lang="es">ES</button></span></header>
+  <main class="inst-main">
+    <section class="card inst-card" aria-labelledby="inst-title">
+      <img class="inst-icon" src="/manager/icon-512.png" width="112" height="112" alt="TC Tacos Manager app icon">
+      <h1 id="inst-title" data-t="title">Install TC Tacos Manager</h1>
+      <p class="inst-lede" data-t="lede">Requests, bookings, payments and trucks on your phone, one tap from your home screen.</p>
+
+      <div id="inst-ready" hidden>
+        <button type="button" class="btn inst-btn" id="inst-go" data-t="install">Install Manager App</button>
+      </div>
+
+      <div id="inst-ios" hidden>
+        <h2 data-t="iosTitle">On iPhone or iPad</h2>
+        <ol class="inst-steps">
+          <li data-t="ios1">Open this page in Safari.</li>
+          <li data-t="ios2">Tap the Share button (the square with an arrow) at the bottom of the screen.</li>
+          <li data-t="ios3">Scroll down and tap Add to Home Screen, then tap Add.</li>
+          <li data-t="ios4">Open TC Tacos from your home screen and sign in.</li>
+        </ol>
+        <p class="inst-note" id="inst-ios-safari" hidden data-t="iosOther">You are not in Safari. Copy this link and open it in Safari to add the app.</p>
+      </div>
+
+      <div id="inst-manual" hidden>
+        <h2 data-t="manTitle">Install from your browser</h2>
+        <ul class="inst-steps">
+          <li data-t="man1">Android (Chrome): open the menu ⋮, then tap Install app or Add to Home screen.</li>
+          <li data-t="man2">Computer (Chrome or Edge): click the install icon at the right of the address bar, then Install.</li>
+          <li data-t="man3">Firefox does not install web apps. Use Chrome, Edge or Safari, or simply bookmark the Manager.</li>
+        </ul>
+      </div>
+
+      <div id="inst-done" hidden>
+        <h2 data-t="doneTitle">The app is installed</h2>
+        <p data-t="doneBody">Open TC Tacos from your home screen or app list and sign in with your Manager email and password.</p>
+      </div>
+
+      <p class="inst-actions"><a class="btn quiet inst-signin" href="/manager" id="inst-signin" data-t="signin">Go to Manager sign-in</a></p>
+      <p class="inst-note" data-t="secure">You sign in inside the app. This page never asks for your password.</p>
+    </section>
+
+    <section class="card inst-qr" aria-labelledby="inst-qr-title">
+      <h2 id="inst-qr-title" data-t="qrTitle">Install on your phone</h2>
+      <img src="/manager/install-qr.svg" width="180" height="180" alt="QR code that opens this install page" data-t-alt="qrAlt">
+      <p class="inst-note" data-t="qrBody">Scan with your phone camera to open this page there.</p>
+    </section>
+  </main>
+  <script src="/manager/install.js?v=i1" defer></script>
+</body>
+</html>

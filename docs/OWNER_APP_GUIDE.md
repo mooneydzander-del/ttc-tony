@@ -1,6 +1,8 @@
 # TC Tacos Manager: guide
 
 ## Install
+Easiest: open **`/install`** (or scan the QR code in `docs/install-qr.png`). It shows an **Install Manager App** button on Android and computers, the Add to Home Screen steps on iPhone, and then the Manager sign-in. Sign-in stays inside the app.
+
 - **iPhone:** open `/manager` in Safari → Share → Add to Home Screen.
 - **Android:** open it in Chrome → Install app.
 - **Computer:** Chrome or Edge → install icon in the address bar.

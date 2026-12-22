@@ -881,3 +881,7 @@ Migration 0012 (`booking_policy.instant_booking`, `bookings.booked_instantly`),
 shows total / deposit today / balance and "Reserve my date", portal shows the hold
 time, new `customer.instant_booking` message, Manager toggle (EN/ES). On in the demo,
 off in live (no approved guest pricing). Tests 129/129, role test 39/39.
+
+
+### 2026-12-22 — Manager install page
+`/install` redirects to `/manager/install` (inside the app scope, so Chrome/Edge offer the install prompt there). Install button (Android, desktop), Add to Home Screen steps (iPhone, with an "open in Safari" note for other iPhone browsers), then the Manager sign-in; opened inside the installed app it goes straight to `/manager`. EN/ES. QR code: `manager/install-qr.svg` and `docs/install-qr.png` point to the platform preview URL (regenerate with segno for the production domain). Chrome installability check: no errors. Authentication and deployment protection unchanged.

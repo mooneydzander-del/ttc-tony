@@ -1,0 +1,22 @@
+/* Install page for TC Tacos Manager (/install → /manager/install). */
+.inst-lang { display: inline-flex; gap: 2px; }
+.inst-lang button { background: transparent; color: #f5ecdd; border: 1px solid transparent; border-radius: var(--r); min-height: 36px; min-width: 40px; font-weight: 600; cursor: pointer; }
+.inst-lang button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.inst-main { max-width: 560px; padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+.inst-card { justify-items: center; text-align: center; padding: 28px 22px; }
+.inst-icon { width: 112px; height: 112px; border-radius: 24px; box-shadow: 0 1px 0 var(--line), 0 6px 18px rgba(23, 21, 17, .18); }
+.inst-card h1 { margin: 4px 0 0; }
+.inst-lede { margin: 0; color: var(--soft); max-width: 34ch; }
+.inst-card > div { width: 100%; }
+.inst-card h2 { margin: 6px 0 4px; }
+.inst-btn { width: 100%; max-width: 320px; min-height: 54px; font-size: 1.08rem; }
+.inst-steps { text-align: left; margin: 0 auto; padding-left: 1.4em; max-width: 40ch; display: grid; gap: 8px; }
+.inst-actions { margin: 4px 0 0; width: 100%; }
+.inst-signin { width: 100%; max-width: 320px; }
+.inst-note { margin: 0; font-size: .88rem; color: var(--soft); max-width: 40ch; }
+.inst-qr { justify-items: center; text-align: center; }
+.inst-qr h2 { margin: 0; }
+.inst-qr img { width: 180px; height: 180px; background: #fff; padding: 8px; border: 1px solid var(--line); border-radius: var(--r); }
+@media (display-mode: standalone) { .inst-qr { display: none; } }
+@media (max-width: 720px) and (pointer: coarse) { .inst-qr { display: none; } }
+ol.inst-steps { list-style: decimal; } ul.inst-steps { list-style: disc; } .inst-steps li::marker { color: var(--red); font-weight: 700; }
