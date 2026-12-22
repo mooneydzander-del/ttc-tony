@@ -5436,7 +5436,7 @@ __export(outbound_exports, {
   signEvent: () => signEvent,
   syncCalendarEvent: () => syncCalendarEvent
 });
-import { createHash as createHash4, createHmac, sign } from "node:crypto";
+import { createHash as createHash5, createHmac as createHmac2, sign } from "node:crypto";
 async function sendEmail(i, m) {
   const r = await call("https://api.resend.com/emails", {
     method: "POST",
@@ -5489,9 +5489,9 @@ var init_outbound = __esm({
   "server/integrations/outbound.ts"() {
     "use strict";
     init_registry();
-    signEvent = (body, timestamp) => createHmac("sha256", env("N8N_WEBHOOK_SECRET")).update(`${timestamp}.${body}`).digest("hex");
+    signEvent = (body, timestamp) => createHmac2("sha256", env("N8N_WEBHOOK_SECRET")).update(`${timestamp}.${body}`).digest("hex");
     b64 = (s) => Buffer.from(s).toString("base64url");
-    calendarEventId = (bookingId) => `tct${createHash4("sha256").update(bookingId).digest("hex").slice(0, 40)}`;
+    calendarEventId = (bookingId) => `tct${createHash5("sha256").update(bookingId).digest("hex").slice(0, 40)}`;
   }
 });
 
@@ -6984,14 +6984,14 @@ ${body}`).digest("hex");
 function demoPlatformSql() {
   return `do $platform$ begin
   if app.current_environment() is distinct from 'demo' then raise exception 'Demo settings can only be loaded in the demo environment' using errcode = '42501'; end if;
-update app.booking_policy set requests_enabled = true, one_event_per_truck_day = true, default_event_minutes = 180, setup_minutes = 60, teardown_minutes = 60, min_notice_days = 3, max_advance_days = 365,
+update app.booking_policy set requests_enabled = true, instant_booking = true, one_event_per_truck_day = true, default_event_minutes = 180, setup_minutes = 60, teardown_minutes = 60, min_notice_days = 3, max_advance_days = 365,
   min_guests = 20, max_guests = 400, quote_valid_days = 14, balance_due_days = 7, deposit_refund_days = 14, require_agreement = true, reminder_days = '{7,1}', followup_days = 2,
   cancellation_policy_en = ${lit(CANCEL.en)}, cancellation_policy_es = ${lit(CANCEL.es)} where id;
 update app.integration_settings set mode = 'simulated' where provider in ('payments','email','sms','web_push','google_calendar','n8n');
 update app.commission_terms set is_active = true, amount_cents = 5000, agency_name = 'Demo Agency', agreed_at = coalesce(agreed_at, now()) where id;
 delete from app.pricing_rules;
 insert into app.pricing_rules (name, rule_type, label_en, label_es, amount_cents, percent_bps, min_guests, conditions, priority, is_active) values
-  ('Demo: guests above 100', 'guest_count', 'Guests above 100 (demo rule)', 'Invitados arriba de 100 (regla demo)', 800, null, 101, '{"per_guest_over": 100}', 10, true),
+  ('Demo: guests above 100', 'guest_count', 'Guests above 100 (demo rule)', 'Invitados arriba de 100 (regla demo)', 800, null, null, '{"per_guest_over": 100}', 10, true),
   ('Demo: travel Richland', 'travel', 'Travel (demo rule)', 'Traslado (regla demo)', 7500, null, null, '{"cities": ["Richland"]}', 20, true),
   ('Demo: weekend', 'day_of_week', 'Saturday (demo rule)', 'Sábado (regla demo)', null, 500, null, '{"days": [6]}', 30, true);
 delete from app.promotions;
@@ -7631,537 +7631,8 @@ ${context}`
   return text4 ? text4.slice(0, 1200) : null;
 }
 
-// server/domain/requests.ts
-import { createHash as createHash3 } from "node:crypto";
-
-// server/messaging/templates.ts
-var TOPICS = ["requests", "quotes", "bookings", "payments", "messages", "reminders", "account", "marketing"];
-var c = (topic, subject, body, sms) => ({ audience: "customer", topic, subject, body, sms });
-var t = (topic, subject, body, link) => ({ audience: "team", topic, subject, body, link });
-var TEMPLATES = {
-  "customer.request_received": c(
-    "requests",
-    { en: "We got your event request", es: "Recibimos tu solicitud" },
-    {
-      en: "Hi {first},\n\nThanks for your request for {date}. Tony reviews every event personally and will prepare your quote.\n\nYour request number is {no}. You can follow it, add details or send a message here:\n{portal_link}\n\nYour date is not reserved yet. It is reserved once you accept your quote and pay the deposit.",
-      es: "Hola {first}:\n\nGracias por tu solicitud para el {date}. Tony revisa cada evento personalmente y preparará tu cotización.\n\nTu número de solicitud es {no}. Aquí puedes ver su estado, agregar detalles o enviar un mensaje:\n{portal_link}\n\nTu fecha todavía no está apartada. Se aparta cuando aceptas la cotización y pagas el depósito."
-    },
-    { en: "TC Tacos Catering: we got your request {no} for {date}. Follow it here: {portal_link}", es: "TC Tacos Catering: recibimos tu solicitud {no} para el {date}. Síguela aquí: {portal_link}" }
-  ),
-  "customer.portal_link": c(
-    "account",
-    { en: "Your private TC Tacos link", es: "Tu enlace privado de TC Tacos" },
-    {
-      en: "Hi {first},\n\nOpen your events, quotes and messages here:\n{portal_link}\n\nThe link is private and works for 7 days. If you did not ask for it, you can ignore this email.",
-      es: "Hola {first}:\n\nAbre tus eventos, cotizaciones y mensajes aquí:\n{portal_link}\n\nEl enlace es privado y funciona por 7 días. Si no lo pediste, puedes ignorar este correo."
-    }
-  ),
-  "customer.quote_sent": c(
-    "quotes",
-    { en: "Your catering quote for {date}", es: "Tu cotización de catering para el {date}" },
-    {
-      en: "Hi {first},\n\nYour quote is ready. The total is {total}, and a {deposit} deposit reserves your date.\n\n{message}\n\nSee every detail, accept it and reserve your date here:\n{portal_link}",
-      es: "Hola {first}:\n\nTu cotización está lista. El total es {total}, y un depósito de {deposit} aparta tu fecha.\n\n{message}\n\nMira todos los detalles, acéptala y aparta tu fecha aquí:\n{portal_link}"
-    },
-    { en: "TC Tacos Catering: your quote for {date} is ready: {portal_link}", es: "TC Tacos Catering: tu cotización para el {date} está lista: {portal_link}" }
-  ),
-  "customer.payment_received": c(
-    "payments",
-    { en: "Payment received: {amount}", es: "Pago recibido: {amount}" },
-    {
-      en: "Hi {first},\n\nWe received your payment of {amount} for booking {no} ({date}). Remaining balance: {balance}.\n\nYour receipt and booking are here:\n{portal_link}",
-      es: "Hola {first}:\n\nRecibimos tu pago de {amount} para la reserva {no} ({date}). Saldo restante: {balance}.\n\nTu recibo y tu reserva están aquí:\n{portal_link}"
-    }
-  ),
-  "customer.payment_failed": c(
-    "payments",
-    { en: "Your payment did not go through", es: "Tu pago no se completó" },
-    {
-      en: "Hi {first},\n\nYour payment of {amount} for {date} did not go through, so nothing was charged. You can try again here:\n{portal_link}",
-      es: "Hola {first}:\n\nTu pago de {amount} para el {date} no se completó, así que no se cobró nada. Puedes intentarlo de nuevo aquí:\n{portal_link}"
-    }
-  ),
-  "customer.booking_confirmed": c(
-    "bookings",
-    { en: "Confirmed: TC Tacos on {date}", es: "Confirmado: TC Tacos el {date}" },
-    {
-      en: "Hi {first},\n\nYour date is reserved. TC Tacos will be at your event on {date} at {time}.\n\nBooking {no}. Total {total}, paid so far {amount}, remaining {balance}.\n\nEverything about your event is here:\n{portal_link}",
-      es: "Hola {first}:\n\nTu fecha está apartada. TC Tacos estará en tu evento el {date} a las {time}.\n\nReserva {no}. Total {total}, pagado hasta ahora {amount}, restante {balance}.\n\nTodo sobre tu evento está aquí:\n{portal_link}"
-    },
-    { en: "TC Tacos Catering: your date is reserved! {date}, {time}. Details: {portal_link}", es: "TC Tacos Catering: ¡tu fecha está apartada! {date}, {time}. Detalles: {portal_link}" }
-  ),
-  "customer.booking_rescheduled": c(
-    "bookings",
-    { en: "Your event has a new date: {date}", es: "Tu evento tiene nueva fecha: {date}" },
-    { en: "Hi {first},\n\nBooking {no} is now on {date} at {time}.\n\nDetails:\n{portal_link}", es: "Hola {first}:\n\nLa reserva {no} ahora es el {date} a las {time}.\n\nDetalles:\n{portal_link}" }
-  ),
-  "customer.booking_cancelled": c(
-    "bookings",
-    { en: "Booking {no} is cancelled", es: "La reserva {no} está cancelada" },
-    { en: "Hi {first},\n\nBooking {no} for {date} has been cancelled. If you have questions, reply here:\n{portal_link}", es: "Hola {first}:\n\nLa reserva {no} para el {date} fue cancelada. Si tienes preguntas, responde aquí:\n{portal_link}" }
-  ),
-  "customer.payment_refunded": c(
-    "payments",
-    { en: "Refund of {amount}", es: "Reembolso de {amount}" },
-    { en: "Hi {first},\n\nWe refunded {amount} for booking {no}. Your bank decides when it appears on your statement.\n\n{portal_link}", es: "Hola {first}:\n\nReembolsamos {amount} de la reserva {no}. Tu banco decide cuándo aparece en tu estado de cuenta.\n\n{portal_link}" }
-  ),
-  "customer.message": c(
-    "messages",
-    { en: "New message from TC Tacos", es: "Nuevo mensaje de TC Tacos" },
-    { en: "Hi {first},\n\n{message}\n\nReply here:\n{portal_link}", es: "Hola {first}:\n\n{message}\n\nResponde aquí:\n{portal_link}" }
-  ),
-  "customer.event_reminder": c(
-    "reminders",
-    { en: "Your event is coming up: {date}", es: "Tu evento se acerca: {date}" },
-    {
-      en: "Hi {first},\n\nA reminder that TC Tacos will be at your event on {date} at {time}. Please check that the address and guest count are still right:\n{portal_link}",
-      es: "Hola {first}:\n\nTe recordamos que TC Tacos estará en tu evento el {date} a las {time}. Revisa que la dirección y el número de invitados sigan siendo correctos:\n{portal_link}"
-    },
-    { en: "TC Tacos Catering: see you {date} at {time}. Check your details: {portal_link}", es: "TC Tacos Catering: nos vemos el {date} a las {time}. Revisa tus detalles: {portal_link}" }
-  ),
-  "customer.balance_reminder": c(
-    "payments",
-    { en: "Balance due {due}: {balance}", es: "Saldo a pagar el {due}: {balance}" },
-    { en: "Hi {first},\n\nThe remaining balance for booking {no} is {balance}, due {due}.\n\n{portal_link}", es: "Hola {first}:\n\nEl saldo restante de la reserva {no} es {balance}, con fecha límite {due}.\n\n{portal_link}" }
-  ),
-  "customer.thank_you": c(
-    "reminders",
-    { en: "Thank you from TC Tacos", es: "Gracias de parte de TC Tacos" },
-    { en: "Hi {first},\n\nThank you for having TC Tacos at your event. If anything could have been better, tell Tony here:\n{portal_link}", es: "Hola {first}:\n\nGracias por invitar a TC Tacos a tu evento. Si algo pudo haber sido mejor, díselo a Tony aquí:\n{portal_link}" }
-  ),
-  "team.request_received": t("requests", { en: "New request: {date}", es: "Nueva solicitud: {date}" }, { en: "{name} · {event} · request {no}", es: "{name} · {event} · solicitud {no}" }, "/manager#/requests/{request}"),
-  "team.quote_accepted": t("quotes", { en: "Quote accepted: {date}", es: "Cotización aceptada: {date}" }, { en: "{name} accepted {total}. Waiting for the deposit.", es: "{name} aceptó {total}. Falta el depósito." }, "/manager#/bookings/{booking}"),
-  "team.quote_declined": t("quotes", { en: "Quote declined: {date}", es: "Cotización rechazada: {date}" }, { en: "{name} declined the quote. {message}", es: "{name} rechazó la cotización. {message}" }, "/manager#/requests/{request}"),
-  "team.booking_confirmed": t("bookings", { en: "Booked: {date}, {time}", es: "Reservado: {date}, {time}" }, { en: "{name} paid {amount}. The date is reserved.", es: "{name} pagó {amount}. La fecha está apartada." }, "/manager#/bookings/{booking}"),
-  "team.booking_attention": t("bookings", { en: "Needs you: booking {no}", es: "Te necesita: reserva {no}" }, { en: "{message}", es: "{message}" }, "/manager#/bookings/{booking}"),
-  "team.payment_failed": t("payments", { en: "Payment failed: {amount}", es: "Pago fallido: {amount}" }, { en: "{name} · {date}", es: "{name} · {date}" }, "/manager#/bookings/{booking}"),
-  "team.payment_received": t("payments", { en: "Payment received: {amount}", es: "Pago recibido: {amount}" }, { en: "{name} · {date} · remaining {balance}", es: "{name} · {date} · restante {balance}" }, "/manager#/bookings/{booking}"),
-  "team.message_received": t("messages", { en: "Message from {name}", es: "Mensaje de {name}" }, { en: "{message}", es: "{message}" }, "/manager#/messages/{customer}"),
-  "team.weekly_report": t("reminders", { en: "Your week: {received} received", es: "Tu semana: {received} recibidos" }, { en: "Requests {requests}, quotes sent {quotes}, dates booked {booked}, cancelled {cancelled}. Still to collect: {outstanding}.", es: "Solicitudes {requests}, cotizaciones enviadas {quotes}, fechas reservadas {booked}, canceladas {cancelled}. Por cobrar: {outstanding}." }, "/manager#/reports"),
-  "team.automation_alert": t("account", { en: "Automatic messages need a look", es: "Los mensajes automáticos necesitan revisión" }, { en: "{message}", es: "{message}" }, "/manager#/sent")
-};
-var render = (text4, data) => text4.replace(/\{([a-z_]+)\}/g, (all, k) => k === "portal_link" ? all : data[k] ?? "").replace(/\n{3,}/g, "\n\n").trim();
-
-// server/messaging/queue.ts
-var DEFAULTS = {
-  customer: { email: (t2) => t2 !== "marketing", sms: () => false },
-  team: { push: () => true, email: () => false, sms: () => false }
-};
-async function preferences(tx, p) {
-  return tx.query("select topic, channel, enabled from app.notification_preferences where customer_id is not distinct from $1::uuid and user_id is not distinct from $2::uuid", [p.customerId ?? null, p.userId ?? null]);
-}
-function wants(prefs, audience, channel, topic) {
-  if (channel === "in_app") return audience === "team";
-  if (topic === "account") return channel === "email";
-  return prefs.find((x) => x.topic === topic && x.channel === channel)?.enabled ?? DEFAULTS[audience][channel]?.(topic) ?? false;
-}
-async function wording(tx, key) {
-  const base = TEMPLATES[key];
-  const [o] = await tx.query("select * from app.message_templates where key = $1", [key]);
-  return o ? { ...base, subject: { en: o.subject_en, es: o.subject_es }, body: { en: o.body_en, es: o.body_es }, enabled: o.is_enabled } : { ...base, enabled: true };
-}
-async function queueMessage(tx, key, to, o) {
-  const t2 = await wording(tx, key);
-  if (!t2.enabled) return 0;
-  const prefs = await preferences(tx, to);
-  const audience = t2.audience, lang = to.language;
-  const channels = ["in_app", "email", "sms", "push"].filter((ch) => wants(prefs, audience, ch, t2.topic) && (ch !== "email" || to.email) && (ch !== "sms" || to.phone && (t2.sms || audience === "team")));
-  let n = 0;
-  for (const ch of channels) {
-    if (ch === "push") {
-      const [s] = await tx.query("select 1 from app.push_subscriptions where user_id = $1 limit 1", [to.userId]);
-      if (!s) continue;
-    }
-    const body = ch === "sms" && t2.sms ? t2.sms[lang] : t2.body[lang];
-    const link = t2.link?.replace(/\{(request|booking|customer)\}/g, (_, k) => o.ids?.[k] ?? "") ?? null;
-    const rows = await tx.query(
-      `insert into app.notifications (recipient_type, user_id, customer_id, channel, template, topic, language, to_address, subject, body, link, booking_id, request_id, scheduled_for, dedupe_key)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, coalesce($14::timestamptz, now()), $15)
-       on conflict (dedupe_key) do nothing returning id`,
-      [
-        audience === "team" ? "user" : "customer",
-        to.userId ?? null,
-        to.customerId ?? null,
-        ch,
-        key,
-        t2.topic,
-        lang,
-        ch === "email" ? to.email : ch === "sms" ? to.phone : null,
-        render(t2.subject[lang], o.data).slice(0, 300),
-        render(body, o.data),
-        link,
-        o.bookingId ?? null,
-        o.requestId ?? null,
-        o.scheduledFor ?? null,
-        `${key}:${o.dedupe}:${to.customerId ?? to.userId}:${ch}`
-      ]
-    );
-    n += rows.length;
-  }
-  return n;
-}
-async function teamMembers(tx) {
-  const rows = await tx.query(
-    `select u.id, u.email, u.phone, s.default_language as lang from app.users u cross join app.business_settings s where u.role_code in ('owner','admin') and u.is_active`
-  );
-  return rows.map((r) => ({ userId: r.id, email: r.email, phone: r.phone, language: r.lang }));
-}
-async function cancelScheduled(tx, bookingId) {
-  await tx.query(`update app.notifications set status = 'cancelled', dedupe_key = dedupe_key || ':x' || left(id::text, 8)
-    where booking_id = $1 and status = 'pending' and scheduled_for > now()`, [bookingId]);
-}
-
-// server/domain/events.ts
-async function emit(tx, type3, aggregate, id2, payload = {}, key = `${type3}:${id2}`) {
-  await tx.query(
-    `insert into app.automation_events (event_type, aggregate_type, aggregate_id, payload, idempotency_key)
-     values ($1, $2, $3, $4::jsonb, $5) on conflict (idempotency_key) do nothing`,
-    [type3, aggregate, id2, JSON.stringify(payload), key]
-  );
-}
-
-// server/domain/pricing.ts
-var matches = (r, i, packageId) => {
-  if (r.package_id && r.package_id !== packageId) return false;
-  if (r.min_guests !== null && (i.guestCount ?? 0) < r.min_guests) return false;
-  if (r.max_guests !== null && (i.guestCount ?? 0) > r.max_guests) return false;
-  if ((r.valid_from || r.valid_to) && !i.eventDate) return false;
-  if (r.valid_from && i.eventDate < r.valid_from) return false;
-  if (r.valid_to && i.eventDate > r.valid_to) return false;
-  const c2 = r.conditions;
-  if (Array.isArray(c2.days) && (!i.eventDate || !c2.days.includes(weekday(i.eventDate)))) return false;
-  if (Array.isArray(c2.cities) && !c2.cities.some((x) => String(x).toLowerCase() === (i.city ?? "").trim().toLowerCase())) return false;
-  return true;
-};
-var valueOf = (r, base) => Math.abs(r.amount_cents ?? Math.round(base * (r.percent_bps ?? 0) / 1e4));
-var label = (r) => ({ en: r.label_en ?? r.name, es: r.label_es ?? r.label_en ?? r.name });
-function promotionProblem(p, today2, subtotal, packageId, used = 0) {
-  if (!p || !p.is_active) return "not_found";
-  if (p.starts_on && today2 < p.starts_on) return "not_started";
-  if (p.ends_on && today2 > p.ends_on) return "ended";
-  if (p.package_id && p.package_id !== packageId) return "other_package";
-  if (p.min_subtotal_cents !== null && subtotal < p.min_subtotal_cents) return "below_minimum";
-  if (p.max_redemptions !== null && used >= p.max_redemptions) return "used_up";
-  return null;
-}
-function priceEvent(input, catalog, today2, promoUses = {}) {
-  const open = /* @__PURE__ */ new Set(["review"]);
-  const lines = [];
-  const add = (kind, description, cents2, quantity = 1, extra = {}) => {
-    if (cents2 > 0 && quantity > 0) lines.push({ kind, description, quantity, unitPriceCents: cents2, lineTotalCents: cents2 * quantity, ...extra });
-  };
-  const sum = (...kinds) => lines.filter((l) => kinds.includes(l.kind)).reduce((a, l) => a + l.lineTotalCents, 0);
-  const pack = catalog.packages.find((p) => p.slug === input.packageSlug && p.is_active) ?? null;
-  const rules = catalog.rules.filter((r) => r.is_active && matches(r, input, pack?.id ?? null)).sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
-  const of = (...types2) => rules.filter((r) => types2.includes(r.rule_type));
-  if (pack) {
-    const override2 = of("package_base").find((r) => r.amount_cents !== null && r.package_id === pack.id);
-    add("package", { en: pack.name_en, es: pack.name_es }, override2?.amount_cents ?? pack.starting_price_cents, 1, { packageId: pack.id });
-  }
-  const guestRules = of("guest_count");
-  if (!guestRules.length) open.add("guests");
-  for (const r of guestRules) {
-    const over = Number(r.conditions.per_guest_over);
-    if (Number.isInteger(over) && over >= 0) add("guests", label(r), r.amount_cents ?? 0, Math.max(0, (input.guestCount ?? 0) - over));
-    else add("guests", label(r), valueOf(r, sum("package")));
-  }
-  for (const r of of("date", "day_of_week")) add("surcharge", label(r), valueOf(r, sum("package", "guests")));
-  for (const slug2 of new Set(input.addOns)) {
-    const a = catalog.addOns.find((x) => x.slug === slug2 && x.is_approved && x.is_active);
-    if (!a) continue;
-    if (a.price_cents === null) {
-      open.add("add_ons");
-      continue;
-    }
-    const qty = a.pricing_unit === "per_guest" ? input.guestCount ?? 0 : a.pricing_unit === "per_hour" ? Math.ceil((input.durationMinutes ?? 0) / 60) : 1;
-    if (!qty) {
-      open.add("add_ons");
-      continue;
-    }
-    add("add_on", { en: a.name_en, es: a.name_es }, a.price_cents, qty, { addOnId: a.id });
-  }
-  const subtotal = sum("package", "guests", "surcharge", "add_on");
-  let left = subtotal;
-  const discount = (d, cents2) => {
-    const v2 = Math.min(left, cents2);
-    left -= v2;
-    add("discount", d, v2);
-  };
-  for (const r of of("discount")) discount(label(r), valueOf(r, subtotal));
-  let promotionId = null;
-  if (input.promoCode) {
-    const p = catalog.promotions.find((x) => x.code === input.promoCode.trim().toUpperCase());
-    if (promotionProblem(p, today2, subtotal, pack?.id ?? null, p ? promoUses[p.id] ?? 0 : 0)) open.add("promo");
-    else {
-      discount({ en: p.name_en, es: p.name_es }, valueOf(p, subtotal));
-      promotionId = p.id;
-    }
-  }
-  const discountCents = sum("discount");
-  for (const r of of("travel")) add("travel", label(r), valueOf(r, subtotal - discountCents));
-  for (const r of of("fee")) add("fee", label(r), valueOf(r, subtotal - discountCents));
-  const feeCents = sum("travel", "fee");
-  for (const r of of("tax")) add("tax", label(r), valueOf(r, subtotal - discountCents + feeCents));
-  const taxCents = sum("tax");
-  const totalCents = subtotal - discountCents + feeCents + taxCents;
-  return { lines, subtotalCents: subtotal, discountCents, feeCents, taxCents, totalCents, depositCents: Math.min(catalog.depositCents, totalCents), promotionId, open: [...open] };
-}
-function totalLines(lines, depositCents) {
-  const sum = (kinds) => lines.filter((l) => kinds.includes(l.kind)).reduce((a, l) => a + l.quantity * l.unitPriceCents, 0);
-  const subtotalCents = sum(["package", "guests", "surcharge", "add_on", "adjustment"]);
-  const discountCents = sum(["discount"]), feeCents = sum(["travel", "fee"]), taxCents = sum(["tax"]);
-  const totalCents = subtotalCents - discountCents + feeCents + taxCents;
-  return { subtotalCents, discountCents, feeCents, taxCents, totalCents, depositCents: Math.min(depositCents, Math.max(0, totalCents)) };
-}
-async function loadCatalog(tx) {
-  const [{ deposit_cents }] = await tx.query("select deposit_cents from app.business_settings where id");
-  return {
-    packages: await tx.query("select * from app.packages order by sort_order"),
-    addOns: await tx.query("select * from app.add_ons order by sort_order"),
-    rules: await tx.query("select * from app.pricing_rules where is_active order by priority"),
-    promotions: await tx.query("select * from app.promotions where is_active"),
-    depositCents: deposit_cents
-  };
-}
-async function promotionUses(tx) {
-  const rows = await tx.query(`select promotion_id as id, count(*)::int as n from app.quotes where status = 'accepted' and promotion_id is not null group by 1`);
-  return Object.fromEntries(rows.map((r) => [r.id, r.n]));
-}
-
-// server/domain/requests.ts
-var EVENT_KINDS = ["wedding", "birthday", "graduation", "corporate", "private", "other"];
-var TIME2 = v.string({ pattern: /^([01]\d|2[0-3]):[0-5]\d$/ });
-var slugs = v.array(v.string({ min: 1, max: 80, pattern: /^[a-z0-9-]+$/ }), { max: 40 });
-var short = v.optional(v.string({ max: 255 }));
-var eventShape = {
-  type: v.oneOf(EVENT_KINDS),
-  date: v.date(),
-  startTime: TIME2,
-  durationMinutes: v.optional(v.nullable(v.integer({ min: 30, max: 1440 }))),
-  guests: v.integer({ min: 1, max: 5e3 }),
-  city: v.string({ min: 2, max: 80 }),
-  address: v.optional(v.string({ max: 240 })),
-  venueName: v.optional(v.string({ max: 160 }))
-};
-var choicesShape = { packageId: v.optional(v.nullable(v.string({ max: 80, pattern: /^[a-z0-9-]+$/ }))), menuItems: v.optional(slugs), addOns: v.optional(slugs), promoCode: v.optional(v.string({ max: 20 })) };
-var estimateInput = v.object({
-  ...choicesShape,
-  date: v.optional(v.nullable(v.date())),
-  guests: v.optional(v.nullable(v.integer({ min: 1, max: 5e3 }))),
-  city: v.optional(v.string({ max: 80 })),
-  durationMinutes: v.optional(v.nullable(v.integer({ min: 30, max: 1440 })))
-});
-var requestInput = v.object({
-  submissionKey: v.string({ min: 16, max: 80, pattern: /^[A-Za-z0-9-]+$/ }),
-  contact: v.object({ name: v.string({ min: 2, max: 120 }), email: v.email(), phone: v.phone(), language: v.oneOf(["en", "es"]), textsOk: v.boolean() }),
-  event: v.object(eventShape),
-  ...choicesShape,
-  dietary: v.optional(v.string({ max: 1e3 })),
-  message: v.optional(v.string({ max: 3e3 })),
-  attribution: v.optional(v.object({ utmSource: short, utmMedium: short, utmCampaign: short, utmContent: short, utmTerm: short })),
-  website: v.optional(v.string({ max: 200 }))
-  // honeypot: people never see this field
-});
-async function limitRate(db, action, who, max, minutes) {
-  const bucket = `${action}:${createHash3("sha256").update(who ?? "unknown").digest("hex").slice(0, 32)}`;
-  const [r] = await db.query(
-    `insert into app.rate_counters (bucket, window_start) values ($1, date_bin(make_interval(mins => $2), now(), 'epoch'::timestamptz))
-     on conflict (bucket, window_start) do update set hits = app.rate_counters.hits + 1 returning hits`,
-    [bucket, minutes]
-  );
-  if (r.hits > max) throw new ApiError("RATE_LIMITED", "Too many tries. Please wait a little and try again.", void 0, "too_many_requests");
-  if (r.hits === 1) await db.query(`delete from app.rate_counters where window_start < now() - interval '2 days'`);
-}
-async function estimate(tx, input) {
-  const r = priceEvent(input, await loadCatalog(tx), today(), await promotionUses(tx));
-  const { promotionId, ...out } = r;
-  return { ...out, promoApplied: promotionId !== null, lines: r.lines.map(({ packageId: _p, addOnId: _a, ...l }) => l) };
-}
-var DATE_ERRORS = { full: "is fully booked", closed: "is not available", too_soon: "is too soon to book online", too_far: "is too far ahead", past: "has already passed" };
-async function insertRequest(tx, input, customer, source, compare) {
-  const rules = await loadRules(tx);
-  const e = input.event;
-  const est = await estimate(tx, { packageSlug: input.packageId ?? null, guestCount: e.guests, eventDate: e.date, city: e.city, durationMinutes: e.durationMinutes ?? null, addOns: input.addOns ?? [], promoCode: input.promoCode || null });
-  const items = await tx.query("select slug, name_en, name_es from app.menu_items where slug = any($1::text[]) and is_active order by sort_order", [input.menuItems ?? []]);
-  const addOns = await tx.query("select slug, name_en, name_es from app.add_ons where slug = any($1::text[]) and is_approved and is_active order by sort_order", [input.addOns ?? []]);
-  const named = (l) => l.map((x) => ({ id: x.slug, en: x.name_en, es: x.name_es }));
-  const inArea = rules.settings.service_area.some((c2) => c2.toLowerCase() === e.city.toLowerCase());
-  const differs = compare && (customer.full_name !== input.contact.name || (customer.phone ?? "").replace(/\D/g, "") !== input.contact.phone.replace(/\D/g, ""));
-  const [r] = await tx.query(
-    `insert into app.customer_requests (customer_id, source, event_type, event_date, start_time, duration_minutes, guest_count, package_id, venue_name, venue_address, venue_city,
-       message, dietary_notes, promo_code, language, selections, estimate, attribution, submission_key, manager_notes)
-     values ($1, $2, $3, $4, $5, $6, $7, (select id from app.packages where slug = $8 and is_active), $9, $10, $11, $12, $13, $14, $15, $16::jsonb, $17::jsonb, $18::jsonb, $19, $20)
-     returning id, request_no`,
-    [
-      customer.id,
-      source,
-      e.type,
-      e.date,
-      e.startTime,
-      e.durationMinutes ?? null,
-      e.guests,
-      input.packageId ?? null,
-      e.venueName || null,
-      e.address || null,
-      e.city,
-      input.message || null,
-      input.dietary || null,
-      input.promoCode?.trim().toUpperCase() || null,
-      input.contact.language,
-      JSON.stringify({ menuItems: named(items), addOns: named(addOns), outsideArea: !inArea }),
-      JSON.stringify(est),
-      JSON.stringify(input.attribution ?? {}),
-      input.submissionKey,
-      differs ? `Sent as ${input.contact.name}, ${input.contact.phone}. The saved contact details were not changed.` : null
-    ]
-  );
-  await emit(tx, "request.received", "request", r.id, { request_no: r.request_no, event_date: e.date, source });
-  return { requestId: r.id, requestNo: r.request_no, customerId: customer.id, duplicate: false };
-}
-async function submitRequest(db, raw, meta) {
-  const input = parse(requestInput, raw);
-  if (input.website) throw new ApiError("VALIDATION_ERROR", "Some details need fixing.", [{ field: "website", issue: "must be empty" }]);
-  await limitRate(db, "request", meta.ip, readAppEnv() === "demo" ? 60 : 8, 60);
-  return db.transaction(async (tx) => {
-    const [dup] = await tx.query("select id, request_no, customer_id from app.customer_requests where submission_key = $1", [input.submissionKey]);
-    if (dup) return { requestId: dup.id, requestNo: dup.request_no, customerId: dup.customer_id, duplicate: true };
-    const rules = await loadRules(tx), { policy: policy2 } = rules, e = input.event;
-    if (!policy2.requests_enabled) throw new ApiError("SERVICE_UNAVAILABLE", "Online requests are not open yet. Please chat with us.", void 0, "requests_disabled");
-    const issues = [];
-    const day = e.date < today() || e.date > addDays(today(), 1095) ? null : (await availability(tx, e.date, e.date, rules))[0];
-    if (!day) issues.push({ field: "event.date", issue: "is not available" });
-    else if (DATE_ERRORS[day.state]) issues.push({ field: "event.date", issue: DATE_ERRORS[day.state] });
-    if (policy2.min_guests !== null && e.guests < policy2.min_guests) issues.push({ field: "event.guests", issue: `must be at least ${policy2.min_guests}` });
-    if (policy2.max_guests !== null && e.guests > policy2.max_guests) issues.push({ field: "event.guests", issue: `must be at most ${policy2.max_guests}` });
-    if (issues.length) throw new ApiError("VALIDATION_ERROR", "Some details need fixing.", issues);
-    const c2 = input.contact;
-    const [found] = await tx.query("select id, full_name, phone from app.customers where lower(email) = $1", [c2.email]);
-    const customer = found ?? (await tx.query("insert into app.customers (full_name, email, phone, preferred_language) values ($1, $2, $3, $4) returning id, full_name, phone", [c2.name, c2.email, c2.phone, c2.language]))[0];
-    if (c2.textsOk && !found) {
-      for (const topic of ["requests", "quotes", "bookings", "reminders"]) {
-        await tx.query(`insert into app.notification_preferences (customer_id, topic, channel, enabled) values ($1, $2, 'sms', true) on conflict do nothing`, [customer.id, topic]);
-      }
-    }
-    return insertRequest(tx, input, customer, "website", !!found);
-  }, { actorType: "system", requestId: meta.requestId });
-}
-var enteredInput = v.object({
-  customerId: v.optional(v.uuid()),
-  source: v.oneOf(["phone", "email", "chat", "manager"]),
-  contact: v.optional(v.object({ name: v.string({ min: 2, max: 120 }), email: v.optional(v.nullable(v.email())), phone: v.optional(v.nullable(v.phone())), language: v.oneOf(["en", "es"]) })),
-  event: v.object(eventShape),
-  ...choicesShape,
-  dietary: v.optional(v.string({ max: 1e3 })),
-  message: v.optional(v.string({ max: 3e3 }))
-});
-function enterRequest(db, p, raw, requestId) {
-  const { customerId, source, contact: c2, ...input } = parse(enteredInput, raw);
-  return withPrincipal(db, p, async (tx) => {
-    const pick = "id, full_name, phone, preferred_language as language";
-    let customer;
-    if (customerId) {
-      [customer] = await tx.query(`select ${pick} from app.customers where id = $1`, [customerId]);
-      if (!customer) throw new ApiError("NOT_FOUND", "That customer was not found.");
-    } else {
-      if (!c2 || !c2.email && !c2.phone) throw new ApiError("VALIDATION_ERROR", "Some details need fixing.", [{ field: "contact", issue: "needs a name and an email or phone number" }]);
-      if (c2.email) [customer] = await tx.query(`select ${pick} from app.customers where lower(email) = $1`, [c2.email]);
-      if (!customer) [customer] = await tx.query(`insert into app.customers (full_name, email, phone, preferred_language) values ($1, $2, $3, $4) returning ${pick}`, [c2.name, c2.email ?? null, c2.phone ?? null, c2.language]);
-    }
-    return insertRequest(tx, { ...input, submissionKey: `manager-${newToken()}`, contact: { name: customer.full_name, email: "", phone: customer.phone ?? "", language: customer.language, textsOk: false } }, customer, source, false);
-  }, requestId);
-}
-var LINK_DAYS = 7;
-async function createPortalLink(tx, customerId, createdBy = null) {
-  const token = newToken();
-  await tx.query(`insert into app.portal_links (customer_id, token_hash, expires_at, created_by) values ($1, $2, now() + make_interval(days => $3), $4)`, [customerId, hashToken(token), LINK_DAYS, createdBy]);
-  return `/portal#t=${token}`;
-}
-async function openPortalLink(db, token, meta) {
-  await limitRate(db, "portal-link", meta.ip ?? null, 40, 15);
-  const invalid = () => new ApiError("UNAUTHORIZED", "This link has expired. Ask for a new one.", void 0, "link_invalid");
-  const [link] = /^[A-Za-z0-9_-]{43}$/.test(token) ? await db.query(
-    `select id, customer_id from app.portal_links where token_hash = $1 and revoked_at is null and expires_at > now()`,
-    [hashToken(token)]
-  ) : [];
-  if (!link) {
-    await db.query(`insert into app.auth_events (event, ip, request_id) values ('portal_link_failed', $1, $2)`, [validIp(meta.ip), meta.requestId]);
-    throw invalid();
-  }
-  return db.transaction(async (tx) => {
-    const [c2] = await tx.query("select id, full_name, email, phone from app.customers where id = $1 for update", [link.customer_id]);
-    let [u] = await tx.query("select id, is_active from app.users where customer_id = $1", [c2.id]);
-    if (!u) {
-      const taken = !c2.email || (await tx.query("select 1 from app.users where lower(email) = lower($1)", [c2.email])).length > 0;
-      [u] = await tx.query(
-        `insert into app.users (email, full_name, phone, role_code, customer_id) values ($1, $2, $3, 'customer', $4) returning id, is_active`,
-        [taken ? `customer-${c2.id}@portal.invalid` : c2.email, c2.full_name, c2.phone, c2.id]
-      );
-    }
-    if (!u.is_active) throw invalid();
-    await tx.query("update app.portal_links set last_used_at = now() where id = $1", [link.id]);
-    await tx.query(`insert into app.auth_events (event, user_id, ip, request_id) values ('portal_link_used', $1, $2, $3)`, [u.id, validIp(meta.ip), meta.requestId]);
-    return createSession(tx, u.id, "customer", meta);
-  }, { actorType: "customer", requestId: meta.requestId });
-}
-async function requestPortalLink(db, email2, meta) {
-  await limitRate(db, "link-email", meta.ip, 10, 60);
-  await limitRate(db, "link-email-to", email2, 4, 60);
-  await db.transaction(async (tx) => {
-    const [c2] = await tx.query("select id, full_name, email, phone, preferred_language from app.customers where lower(email) = $1", [email2]);
-    if (c2) await queueMessage(tx, "customer.portal_link", customerPerson(c2), { data: { first: firstName(c2.full_name) }, dedupe: meta.requestId });
-  }, { actorType: "system", requestId: meta.requestId });
-}
-var firstName = (full) => full.trim().split(/\s+/)[0];
-var customerPerson = (c2) => ({ customerId: c2.id, email: c2.email, phone: c2.phone, language: c2.preferred_language === "es" ? "es" : "en" });
-
-// server/messaging/jobs.ts
-init_registry();
-init_outbound();
-
-// server/integrations/push.ts
-init_registry();
-import { createCipheriv, createECDH, createPrivateKey, hkdfSync, randomBytes as randomBytes3, sign as sign2 } from "node:crypto";
-var b642 = (b) => Buffer.from(b).toString("base64url");
-function encryptPayload(payload, sub, opts = {}) {
-  const receiver = Buffer.from(sub.p256dh, "base64url"), secret = Buffer.from(sub.auth, "base64url");
-  const ecdh = createECDH("prime256v1");
-  if (opts.privateKey) ecdh.setPrivateKey(opts.privateKey);
-  else ecdh.generateKeys();
-  const sender = ecdh.getPublicKey(), salt = opts.salt ?? randomBytes3(16);
-  const ikm = Buffer.from(hkdfSync("sha256", ecdh.computeSecret(receiver), secret, Buffer.concat([Buffer.from("WebPush: info\0"), receiver, sender]), 32));
-  const key = Buffer.from(hkdfSync("sha256", ikm, salt, Buffer.from("Content-Encoding: aes128gcm\0"), 16));
-  const nonce = Buffer.from(hkdfSync("sha256", ikm, salt, Buffer.from("Content-Encoding: nonce\0"), 12));
-  const cipher = createCipheriv("aes-128-gcm", key, nonce);
-  const data = Buffer.concat([cipher.update(Buffer.concat([Buffer.from(payload, "utf8"), Buffer.from([2])])), cipher.final(), cipher.getAuthTag()]);
-  const size = Buffer.alloc(4);
-  size.writeUInt32BE(4096);
-  return Buffer.concat([salt, size, Buffer.from([sender.length]), sender, data]);
-}
-function vapidHeader(endpoint2, keys, now = Date.now()) {
-  const pub = Buffer.from(keys.publicKey, "base64url");
-  const key = createPrivateKey({ format: "jwk", key: { kty: "EC", crv: "P-256", d: keys.privateKey, x: b642(pub.subarray(1, 33)), y: b642(pub.subarray(33, 65)) } });
-  const head = `${b642(JSON.stringify({ typ: "JWT", alg: "ES256" }))}.${b642(JSON.stringify({ aud: new URL(endpoint2).origin, exp: Math.floor(now / 1e3) + 12 * 3600, sub: keys.subject }))}`;
-  return `vapid t=${head}.${b642(sign2("sha256", Buffer.from(head), { key, dsaEncoding: "ieee-p1363" }))}, k=${keys.publicKey}`;
-}
-var PUSH_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)\//;
-var isPushEndpoint = (url) => PUSH_HOSTS.test(url);
-async function sendPush(sub, payload, send = fetch) {
-  if (!isPushEndpoint(sub.endpoint)) return "gone";
-  const keys = { publicKey: env("VAPID_PUBLIC_KEY"), privateKey: env("VAPID_PRIVATE_KEY"), subject: env("VAPID_SUBJECT") };
-  const res = await send(sub.endpoint, {
-    method: "POST",
-    body: new Uint8Array(encryptPayload(JSON.stringify(payload), sub)),
-    signal: AbortSignal.timeout(8e3),
-    headers: { Authorization: vapidHeader(sub.endpoint, keys), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "86400", Urgency: "high" }
-  });
-  return res.status < 300 ? "sent" : res.status === 404 || res.status === 410 ? "gone" : "failed";
-}
-
-// server/domain/bookings.ts
-import { createHash as createHash5 } from "node:crypto";
-
 // server/integrations/payments.ts
-import { createHmac as createHmac2, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
+import { createHmac, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
 
 // server/sandbox.ts
 var paypalSandbox = (environment) => process.env.PAYPAL_FORCE_SANDBOX === "1" || environment !== "live";
@@ -8176,7 +7647,7 @@ function verifyStripeSignature(raw, header, secret, now = Date.now()) {
   const parts = header.split(",").map((p) => p.split("=", 2));
   const t2 = Number(parts.find(([k]) => k === "t")?.[1]);
   if (!Number.isFinite(t2) || Math.abs(now / 1e3 - t2) > 300) return false;
-  const expected = createHmac2("sha256", secret).update(`${t2}.${raw}`).digest();
+  const expected = createHmac("sha256", secret).update(`${t2}.${raw}`).digest();
   return parts.some(([k, v2]) => {
     if (k !== "v1" || !/^[0-9a-f]{64}$/.test(v2)) return false;
     return timingSafeEqual2(Buffer.from(v2, "hex"), expected);
@@ -8360,6 +7831,204 @@ async function paymentsReady(tx) {
   }
 }
 
+// server/domain/bookings.ts
+import { createHash as createHash3 } from "node:crypto";
+
+// server/messaging/templates.ts
+var TOPICS = ["requests", "quotes", "bookings", "payments", "messages", "reminders", "account", "marketing"];
+var c = (topic, subject, body, sms) => ({ audience: "customer", topic, subject, body, sms });
+var t = (topic, subject, body, link) => ({ audience: "team", topic, subject, body, link });
+var TEMPLATES = {
+  "customer.request_received": c(
+    "requests",
+    { en: "We got your event request", es: "Recibimos tu solicitud" },
+    {
+      en: "Hi {first},\n\nThanks for your request for {date}. Tony reviews every event personally and will prepare your quote.\n\nYour request number is {no}. You can follow it, add details or send a message here:\n{portal_link}\n\nYour date is not reserved yet. It is reserved once you accept your quote and pay the deposit.",
+      es: "Hola {first}:\n\nGracias por tu solicitud para el {date}. Tony revisa cada evento personalmente y preparará tu cotización.\n\nTu número de solicitud es {no}. Aquí puedes ver su estado, agregar detalles o enviar un mensaje:\n{portal_link}\n\nTu fecha todavía no está apartada. Se aparta cuando aceptas la cotización y pagas el depósito."
+    },
+    { en: "TC Tacos Catering: we got your request {no} for {date}. Follow it here: {portal_link}", es: "TC Tacos Catering: recibimos tu solicitud {no} para el {date}. Síguela aquí: {portal_link}" }
+  ),
+  "customer.instant_booking": c(
+    "bookings",
+    { en: "Your date is held: finish your booking", es: "Tu fecha está apartada: termina tu reserva" },
+    {
+      en: "Hi {first},\n\nGreat news: {date} is held for your event. Your total is {total}.\n\nSign the agreement and pay the {deposit} deposit here to lock in your date:\n{portal_link}\n\nThe hold is temporary. Your booking is confirmed the moment your deposit goes through.",
+      es: "Hola {first}:\n\nBuenas noticias: el {date} está apartado para tu evento. Tu total es {total}.\n\nFirma el acuerdo y paga el depósito de {deposit} aquí para asegurar tu fecha:\n{portal_link}\n\nEl apartado es temporal. Tu reserva queda confirmada en cuanto se procesa tu depósito."
+    },
+    { en: "TC Tacos Catering: {date} is held for you. Sign and pay the {deposit} deposit to lock it in: {portal_link}", es: "TC Tacos Catering: el {date} está apartado para ti. Firma y paga el depósito de {deposit} para asegurarlo: {portal_link}" }
+  ),
+  "customer.portal_link": c(
+    "account",
+    { en: "Your private TC Tacos link", es: "Tu enlace privado de TC Tacos" },
+    {
+      en: "Hi {first},\n\nOpen your events, quotes and messages here:\n{portal_link}\n\nThe link is private and works for 7 days. If you did not ask for it, you can ignore this email.",
+      es: "Hola {first}:\n\nAbre tus eventos, cotizaciones y mensajes aquí:\n{portal_link}\n\nEl enlace es privado y funciona por 7 días. Si no lo pediste, puedes ignorar este correo."
+    }
+  ),
+  "customer.quote_sent": c(
+    "quotes",
+    { en: "Your catering quote for {date}", es: "Tu cotización de catering para el {date}" },
+    {
+      en: "Hi {first},\n\nYour quote is ready. The total is {total}, and a {deposit} deposit reserves your date.\n\n{message}\n\nSee every detail, accept it and reserve your date here:\n{portal_link}",
+      es: "Hola {first}:\n\nTu cotización está lista. El total es {total}, y un depósito de {deposit} aparta tu fecha.\n\n{message}\n\nMira todos los detalles, acéptala y aparta tu fecha aquí:\n{portal_link}"
+    },
+    { en: "TC Tacos Catering: your quote for {date} is ready: {portal_link}", es: "TC Tacos Catering: tu cotización para el {date} está lista: {portal_link}" }
+  ),
+  "customer.payment_received": c(
+    "payments",
+    { en: "Payment received: {amount}", es: "Pago recibido: {amount}" },
+    {
+      en: "Hi {first},\n\nWe received your payment of {amount} for booking {no} ({date}). Remaining balance: {balance}.\n\nYour receipt and booking are here:\n{portal_link}",
+      es: "Hola {first}:\n\nRecibimos tu pago de {amount} para la reserva {no} ({date}). Saldo restante: {balance}.\n\nTu recibo y tu reserva están aquí:\n{portal_link}"
+    }
+  ),
+  "customer.payment_failed": c(
+    "payments",
+    { en: "Your payment did not go through", es: "Tu pago no se completó" },
+    {
+      en: "Hi {first},\n\nYour payment of {amount} for {date} did not go through, so nothing was charged. You can try again here:\n{portal_link}",
+      es: "Hola {first}:\n\nTu pago de {amount} para el {date} no se completó, así que no se cobró nada. Puedes intentarlo de nuevo aquí:\n{portal_link}"
+    }
+  ),
+  "customer.booking_confirmed": c(
+    "bookings",
+    { en: "Confirmed: TC Tacos on {date}", es: "Confirmado: TC Tacos el {date}" },
+    {
+      en: "Hi {first},\n\nYour date is reserved. TC Tacos will be at your event on {date} at {time}.\n\nBooking {no}. Total {total}, paid so far {amount}, remaining {balance}.\n\nEverything about your event is here:\n{portal_link}",
+      es: "Hola {first}:\n\nTu fecha está apartada. TC Tacos estará en tu evento el {date} a las {time}.\n\nReserva {no}. Total {total}, pagado hasta ahora {amount}, restante {balance}.\n\nTodo sobre tu evento está aquí:\n{portal_link}"
+    },
+    { en: "TC Tacos Catering: your date is reserved! {date}, {time}. Details: {portal_link}", es: "TC Tacos Catering: ¡tu fecha está apartada! {date}, {time}. Detalles: {portal_link}" }
+  ),
+  "customer.booking_rescheduled": c(
+    "bookings",
+    { en: "Your event has a new date: {date}", es: "Tu evento tiene nueva fecha: {date}" },
+    { en: "Hi {first},\n\nBooking {no} is now on {date} at {time}.\n\nDetails:\n{portal_link}", es: "Hola {first}:\n\nLa reserva {no} ahora es el {date} a las {time}.\n\nDetalles:\n{portal_link}" }
+  ),
+  "customer.booking_cancelled": c(
+    "bookings",
+    { en: "Booking {no} is cancelled", es: "La reserva {no} está cancelada" },
+    { en: "Hi {first},\n\nBooking {no} for {date} has been cancelled. If you have questions, reply here:\n{portal_link}", es: "Hola {first}:\n\nLa reserva {no} para el {date} fue cancelada. Si tienes preguntas, responde aquí:\n{portal_link}" }
+  ),
+  "customer.payment_refunded": c(
+    "payments",
+    { en: "Refund of {amount}", es: "Reembolso de {amount}" },
+    { en: "Hi {first},\n\nWe refunded {amount} for booking {no}. Your bank decides when it appears on your statement.\n\n{portal_link}", es: "Hola {first}:\n\nReembolsamos {amount} de la reserva {no}. Tu banco decide cuándo aparece en tu estado de cuenta.\n\n{portal_link}" }
+  ),
+  "customer.message": c(
+    "messages",
+    { en: "New message from TC Tacos", es: "Nuevo mensaje de TC Tacos" },
+    { en: "Hi {first},\n\n{message}\n\nReply here:\n{portal_link}", es: "Hola {first}:\n\n{message}\n\nResponde aquí:\n{portal_link}" }
+  ),
+  "customer.event_reminder": c(
+    "reminders",
+    { en: "Your event is coming up: {date}", es: "Tu evento se acerca: {date}" },
+    {
+      en: "Hi {first},\n\nA reminder that TC Tacos will be at your event on {date} at {time}. Please check that the address and guest count are still right:\n{portal_link}",
+      es: "Hola {first}:\n\nTe recordamos que TC Tacos estará en tu evento el {date} a las {time}. Revisa que la dirección y el número de invitados sigan siendo correctos:\n{portal_link}"
+    },
+    { en: "TC Tacos Catering: see you {date} at {time}. Check your details: {portal_link}", es: "TC Tacos Catering: nos vemos el {date} a las {time}. Revisa tus detalles: {portal_link}" }
+  ),
+  "customer.balance_reminder": c(
+    "payments",
+    { en: "Balance due {due}: {balance}", es: "Saldo a pagar el {due}: {balance}" },
+    { en: "Hi {first},\n\nThe remaining balance for booking {no} is {balance}, due {due}.\n\n{portal_link}", es: "Hola {first}:\n\nEl saldo restante de la reserva {no} es {balance}, con fecha límite {due}.\n\n{portal_link}" }
+  ),
+  "customer.thank_you": c(
+    "reminders",
+    { en: "Thank you from TC Tacos", es: "Gracias de parte de TC Tacos" },
+    { en: "Hi {first},\n\nThank you for having TC Tacos at your event. If anything could have been better, tell Tony here:\n{portal_link}", es: "Hola {first}:\n\nGracias por invitar a TC Tacos a tu evento. Si algo pudo haber sido mejor, díselo a Tony aquí:\n{portal_link}" }
+  ),
+  "team.request_received": t("requests", { en: "New request: {date}", es: "Nueva solicitud: {date}" }, { en: "{name} · {event} · request {no}", es: "{name} · {event} · solicitud {no}" }, "/manager#/requests/{request}"),
+  "team.quote_accepted": t("quotes", { en: "Quote accepted: {date}", es: "Cotización aceptada: {date}" }, { en: "{name} accepted {total}. Waiting for the deposit.", es: "{name} aceptó {total}. Falta el depósito." }, "/manager#/bookings/{booking}"),
+  "team.quote_declined": t("quotes", { en: "Quote declined: {date}", es: "Cotización rechazada: {date}" }, { en: "{name} declined the quote. {message}", es: "{name} rechazó la cotización. {message}" }, "/manager#/requests/{request}"),
+  "team.booking_confirmed": t("bookings", { en: "Booked: {date}, {time}", es: "Reservado: {date}, {time}" }, { en: "{name} paid {amount}. The date is reserved.", es: "{name} pagó {amount}. La fecha está apartada." }, "/manager#/bookings/{booking}"),
+  "team.booking_attention": t("bookings", { en: "Needs you: booking {no}", es: "Te necesita: reserva {no}" }, { en: "{message}", es: "{message}" }, "/manager#/bookings/{booking}"),
+  "team.payment_failed": t("payments", { en: "Payment failed: {amount}", es: "Pago fallido: {amount}" }, { en: "{name} · {date}", es: "{name} · {date}" }, "/manager#/bookings/{booking}"),
+  "team.payment_received": t("payments", { en: "Payment received: {amount}", es: "Pago recibido: {amount}" }, { en: "{name} · {date} · remaining {balance}", es: "{name} · {date} · restante {balance}" }, "/manager#/bookings/{booking}"),
+  "team.message_received": t("messages", { en: "Message from {name}", es: "Mensaje de {name}" }, { en: "{message}", es: "{message}" }, "/manager#/messages/{customer}"),
+  "team.weekly_report": t("reminders", { en: "Your week: {received} received", es: "Tu semana: {received} recibidos" }, { en: "Requests {requests}, quotes sent {quotes}, dates booked {booked}, cancelled {cancelled}. Still to collect: {outstanding}.", es: "Solicitudes {requests}, cotizaciones enviadas {quotes}, fechas reservadas {booked}, canceladas {cancelled}. Por cobrar: {outstanding}." }, "/manager#/reports"),
+  "team.automation_alert": t("account", { en: "Automatic messages need a look", es: "Los mensajes automáticos necesitan revisión" }, { en: "{message}", es: "{message}" }, "/manager#/sent")
+};
+var render = (text4, data) => text4.replace(/\{([a-z_]+)\}/g, (all, k) => k === "portal_link" ? all : data[k] ?? "").replace(/\n{3,}/g, "\n\n").trim();
+
+// server/messaging/queue.ts
+var DEFAULTS = {
+  customer: { email: (t2) => t2 !== "marketing", sms: () => false },
+  team: { push: () => true, email: () => false, sms: () => false }
+};
+async function preferences(tx, p) {
+  return tx.query("select topic, channel, enabled from app.notification_preferences where customer_id is not distinct from $1::uuid and user_id is not distinct from $2::uuid", [p.customerId ?? null, p.userId ?? null]);
+}
+function wants(prefs, audience, channel, topic) {
+  if (channel === "in_app") return audience === "team";
+  if (topic === "account") return channel === "email";
+  return prefs.find((x) => x.topic === topic && x.channel === channel)?.enabled ?? DEFAULTS[audience][channel]?.(topic) ?? false;
+}
+async function wording(tx, key) {
+  const base = TEMPLATES[key];
+  const [o] = await tx.query("select * from app.message_templates where key = $1", [key]);
+  return o ? { ...base, subject: { en: o.subject_en, es: o.subject_es }, body: { en: o.body_en, es: o.body_es }, enabled: o.is_enabled } : { ...base, enabled: true };
+}
+async function queueMessage(tx, key, to, o) {
+  const t2 = await wording(tx, key);
+  if (!t2.enabled) return 0;
+  const prefs = await preferences(tx, to);
+  const audience = t2.audience, lang = to.language;
+  const channels = ["in_app", "email", "sms", "push"].filter((ch) => wants(prefs, audience, ch, t2.topic) && (ch !== "email" || to.email) && (ch !== "sms" || to.phone && (t2.sms || audience === "team")));
+  let n = 0;
+  for (const ch of channels) {
+    if (ch === "push") {
+      const [s] = await tx.query("select 1 from app.push_subscriptions where user_id = $1 limit 1", [to.userId]);
+      if (!s) continue;
+    }
+    const body = ch === "sms" && t2.sms ? t2.sms[lang] : t2.body[lang];
+    const link = t2.link?.replace(/\{(request|booking|customer)\}/g, (_, k) => o.ids?.[k] ?? "") ?? null;
+    const rows = await tx.query(
+      `insert into app.notifications (recipient_type, user_id, customer_id, channel, template, topic, language, to_address, subject, body, link, booking_id, request_id, scheduled_for, dedupe_key)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, coalesce($14::timestamptz, now()), $15)
+       on conflict (dedupe_key) do nothing returning id`,
+      [
+        audience === "team" ? "user" : "customer",
+        to.userId ?? null,
+        to.customerId ?? null,
+        ch,
+        key,
+        t2.topic,
+        lang,
+        ch === "email" ? to.email : ch === "sms" ? to.phone : null,
+        render(t2.subject[lang], o.data).slice(0, 300),
+        render(body, o.data),
+        link,
+        o.bookingId ?? null,
+        o.requestId ?? null,
+        o.scheduledFor ?? null,
+        `${key}:${o.dedupe}:${to.customerId ?? to.userId}:${ch}`
+      ]
+    );
+    n += rows.length;
+  }
+  return n;
+}
+async function teamMembers(tx) {
+  const rows = await tx.query(
+    `select u.id, u.email, u.phone, s.default_language as lang from app.users u cross join app.business_settings s where u.role_code in ('owner','admin') and u.is_active`
+  );
+  return rows.map((r) => ({ userId: r.id, email: r.email, phone: r.phone, language: r.lang }));
+}
+async function cancelScheduled(tx, bookingId) {
+  await tx.query(`update app.notifications set status = 'cancelled', dedupe_key = dedupe_key || ':x' || left(id::text, 8)
+    where booking_id = $1 and status = 'pending' and scheduled_for > now()`, [bookingId]);
+}
+
+// server/domain/events.ts
+async function emit(tx, type3, aggregate, id2, payload = {}, key = `${type3}:${id2}`) {
+  await tx.query(
+    `insert into app.automation_events (event_type, aggregate_type, aggregate_id, payload, idempotency_key)
+     values ($1, $2, $3, $4::jsonb, $5) on conflict (idempotency_key) do nothing`,
+    [type3, aggregate, id2, JSON.stringify(payload), key]
+  );
+}
+
 // server/domain/commission.ts
 async function commissionTerms(tx) {
   return (await tx.query("select * from app.commission_terms where id"))[0];
@@ -8537,7 +8206,7 @@ async function createContract(tx, b, lang, customerName) {
   const title = lang === "es" ? t2.title_es : t2.title_en;
   await tx.query(
     `insert into app.contracts (booking_id, template_id, status, language, title, body, document_sha256, sent_at) values ($1, $2, 'sent', $3, $4, $5, $6, now())`,
-    [b.id, t2.id, lang, title, body, createHash5("sha256").update(`${title}
+    [b.id, t2.id, lang, title, body, createHash3("sha256").update(`${title}
 
 ${body}`).digest("hex")]
   );
@@ -8554,22 +8223,26 @@ function acceptQuote(db, p, quoteId, requestId) {
     if (q.valid_until && Date.parse(q.valid_until) < Date.now()) throw conflict("This quote has expired. Ask Tony for a new one.", "quote_expired");
     if (!q.event_starts_at || !q.event_ends_at || !q.event_date) throw conflict("Tony still has to set the event time.", "quote_incomplete");
     const [c2] = await tx.query("select full_name from app.customers where id = $1", [q.customer_id]);
-    await tx.query(`update app.quotes set status = 'accepted', accepted_at = now() where id = $1`, [q.id]);
-    const [b] = await tx.query(
-      `insert into app.bookings (customer_id, request_id, quote_id, package_id, status, event_type, event_date, event_starts_at, event_ends_at, guest_count,
-         venue_name, venue_address, venue_city, total_cents, deposit_cents, balance_due_on)
-       values ($1, $2, $3, $4, 'pending_review', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) returning *`,
-      [q.customer_id, q.request_id, q.id, q.package_id, q.event_type, q.event_date, q.event_starts_at, q.event_ends_at, q.guest_count, q.venue_name, q.venue_address, q.venue_city, q.total_cents, q.deposit_cents, q.balance_due_on]
-    );
-    await holdDate(tx, b);
-    await createContract(tx, b, q.language === "es" ? "es" : "en", c2.full_name);
-    if (!await paymentsReady(tx)) {
-      await tx.query(`update app.bookings set attention = 'Quote accepted. Online payment is off: collect the deposit and record it here to reserve the date.' where id = $1`, [b.id]);
-    }
-    await emit(tx, "quote.accepted", "quote", q.id, { booking_id: b.id, booking_no: b.booking_no, total_cents: q.total_cents });
-    await emit(tx, "booking.created", "booking", b.id, { booking_no: b.booking_no, event_date: b.event_date });
+    const b = await bookFromQuote(tx, q, c2.full_name);
     return { bookingId: b.id };
   });
+}
+async function bookFromQuote(tx, q, customerName, instant2 = false) {
+  await tx.query(`update app.quotes set status = 'accepted', accepted_at = now() where id = $1`, [q.id]);
+  const [b] = await tx.query(
+    `insert into app.bookings (customer_id, request_id, quote_id, package_id, status, event_type, event_date, event_starts_at, event_ends_at, guest_count,
+       venue_name, venue_address, venue_city, total_cents, deposit_cents, balance_due_on, booked_instantly)
+     values ($1, $2, $3, $4, 'pending_review', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) returning *`,
+    [q.customer_id, q.request_id, q.id, q.package_id, q.event_type, q.event_date, q.event_starts_at, q.event_ends_at, q.guest_count, q.venue_name, q.venue_address, q.venue_city, q.total_cents, q.deposit_cents, q.balance_due_on, instant2]
+  );
+  await holdDate(tx, b);
+  await createContract(tx, b, q.language === "es" ? "es" : "en", customerName);
+  if (!await paymentsReady(tx)) {
+    await tx.query(`update app.bookings set attention = 'Quote accepted. Online payment is off: collect the deposit and record it here to reserve the date.' where id = $1`, [b.id]);
+  }
+  if (!instant2) await emit(tx, "quote.accepted", "quote", q.id, { booking_id: b.id, booking_no: b.booking_no, total_cents: q.total_cents });
+  await emit(tx, "booking.created", "booking", b.id, { booking_no: b.booking_no, event_date: b.event_date });
+  return b;
 }
 function declineQuote(db, p, quoteId, reason, requestId) {
   return asCustomer(db, p, requestId, quoteOf(quoteId), async (tx, q) => {
@@ -8633,7 +8306,7 @@ async function confirmBooking(tx, bookingId, opts = {}) {
 }
 async function flag(tx, bookingId, text4) {
   await tx.query("update app.bookings set attention = $2 where id = $1", [bookingId, text4.slice(0, 500)]);
-  await emit(tx, "booking.attention", "booking", bookingId, {}, `booking.attention:${bookingId}:${createHash5("sha256").update(text4).digest("hex").slice(0, 12)}`);
+  await emit(tx, "booking.attention", "booking", bookingId, {}, `booking.attention:${bookingId}:${createHash3("sha256").update(text4).digest("hex").slice(0, 12)}`);
 }
 var text2 = (max) => v.optional(v.nullable(v.string({ max })));
 var INPUT = {
@@ -8757,6 +8430,424 @@ async function changeBooking(db, p, id2, action, raw, requestId) {
       }
     }
   }, requestId);
+}
+
+// server/domain/pricing.ts
+var matches = (r, i, packageId) => {
+  if (r.package_id && r.package_id !== packageId) return false;
+  if (r.min_guests !== null && (i.guestCount ?? 0) < r.min_guests) return false;
+  if (r.max_guests !== null && (i.guestCount ?? 0) > r.max_guests) return false;
+  if ((r.valid_from || r.valid_to) && !i.eventDate) return false;
+  if (r.valid_from && i.eventDate < r.valid_from) return false;
+  if (r.valid_to && i.eventDate > r.valid_to) return false;
+  const c2 = r.conditions;
+  if (Array.isArray(c2.days) && (!i.eventDate || !c2.days.includes(weekday(i.eventDate)))) return false;
+  if (Array.isArray(c2.cities) && !c2.cities.some((x) => String(x).toLowerCase() === (i.city ?? "").trim().toLowerCase())) return false;
+  return true;
+};
+var valueOf = (r, base) => Math.abs(r.amount_cents ?? Math.round(base * (r.percent_bps ?? 0) / 1e4));
+var label = (r) => ({ en: r.label_en ?? r.name, es: r.label_es ?? r.label_en ?? r.name });
+function promotionProblem(p, today2, subtotal, packageId, used = 0) {
+  if (!p || !p.is_active) return "not_found";
+  if (p.starts_on && today2 < p.starts_on) return "not_started";
+  if (p.ends_on && today2 > p.ends_on) return "ended";
+  if (p.package_id && p.package_id !== packageId) return "other_package";
+  if (p.min_subtotal_cents !== null && subtotal < p.min_subtotal_cents) return "below_minimum";
+  if (p.max_redemptions !== null && used >= p.max_redemptions) return "used_up";
+  return null;
+}
+function priceEvent(input, catalog, today2, promoUses = {}) {
+  const open = /* @__PURE__ */ new Set(["review"]);
+  const lines = [];
+  const add = (kind, description, cents2, quantity = 1, extra = {}) => {
+    if (cents2 > 0 && quantity > 0) lines.push({ kind, description, quantity, unitPriceCents: cents2, lineTotalCents: cents2 * quantity, ...extra });
+  };
+  const sum = (...kinds) => lines.filter((l) => kinds.includes(l.kind)).reduce((a, l) => a + l.lineTotalCents, 0);
+  const pack = catalog.packages.find((p) => p.slug === input.packageSlug && p.is_active) ?? null;
+  const rules = catalog.rules.filter((r) => r.is_active && matches(r, input, pack?.id ?? null)).sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
+  const of = (...types2) => rules.filter((r) => types2.includes(r.rule_type));
+  if (pack) {
+    const override2 = of("package_base").find((r) => r.amount_cents !== null && r.package_id === pack.id);
+    add("package", { en: pack.name_en, es: pack.name_es }, override2?.amount_cents ?? pack.starting_price_cents, 1, { packageId: pack.id });
+  }
+  const guestRules = of("guest_count");
+  if (!guestRules.length) open.add("guests");
+  for (const r of guestRules) {
+    const over = Number(r.conditions.per_guest_over);
+    if (Number.isInteger(over) && over >= 0) add("guests", label(r), r.amount_cents ?? 0, Math.max(0, (input.guestCount ?? 0) - over));
+    else add("guests", label(r), valueOf(r, sum("package")));
+  }
+  for (const r of of("date", "day_of_week")) add("surcharge", label(r), valueOf(r, sum("package", "guests")));
+  for (const slug2 of new Set(input.addOns)) {
+    const a = catalog.addOns.find((x) => x.slug === slug2 && x.is_approved && x.is_active);
+    if (!a) continue;
+    if (a.price_cents === null) {
+      open.add("add_ons");
+      continue;
+    }
+    const qty = a.pricing_unit === "per_guest" ? input.guestCount ?? 0 : a.pricing_unit === "per_hour" ? Math.ceil((input.durationMinutes ?? 0) / 60) : 1;
+    if (!qty) {
+      open.add("add_ons");
+      continue;
+    }
+    add("add_on", { en: a.name_en, es: a.name_es }, a.price_cents, qty, { addOnId: a.id });
+  }
+  const subtotal = sum("package", "guests", "surcharge", "add_on");
+  let left = subtotal;
+  const discount = (d, cents2) => {
+    const v2 = Math.min(left, cents2);
+    left -= v2;
+    add("discount", d, v2);
+  };
+  for (const r of of("discount")) discount(label(r), valueOf(r, subtotal));
+  let promotionId = null;
+  if (input.promoCode) {
+    const p = catalog.promotions.find((x) => x.code === input.promoCode.trim().toUpperCase());
+    if (promotionProblem(p, today2, subtotal, pack?.id ?? null, p ? promoUses[p.id] ?? 0 : 0)) open.add("promo");
+    else {
+      discount({ en: p.name_en, es: p.name_es }, valueOf(p, subtotal));
+      promotionId = p.id;
+    }
+  }
+  const discountCents = sum("discount");
+  for (const r of of("travel")) add("travel", label(r), valueOf(r, subtotal - discountCents));
+  for (const r of of("fee")) add("fee", label(r), valueOf(r, subtotal - discountCents));
+  const feeCents = sum("travel", "fee");
+  for (const r of of("tax")) add("tax", label(r), valueOf(r, subtotal - discountCents + feeCents));
+  const taxCents = sum("tax");
+  const totalCents = subtotal - discountCents + feeCents + taxCents;
+  return { lines, subtotalCents: subtotal, discountCents, feeCents, taxCents, totalCents, depositCents: Math.min(catalog.depositCents, totalCents), promotionId, open: [...open] };
+}
+function totalLines(lines, depositCents) {
+  const sum = (kinds) => lines.filter((l) => kinds.includes(l.kind)).reduce((a, l) => a + l.quantity * l.unitPriceCents, 0);
+  const subtotalCents = sum(["package", "guests", "surcharge", "add_on", "adjustment"]);
+  const discountCents = sum(["discount"]), feeCents = sum(["travel", "fee"]), taxCents = sum(["tax"]);
+  const totalCents = subtotalCents - discountCents + feeCents + taxCents;
+  return { subtotalCents, discountCents, feeCents, taxCents, totalCents, depositCents: Math.min(depositCents, Math.max(0, totalCents)) };
+}
+async function loadCatalog(tx) {
+  const [{ deposit_cents }] = await tx.query("select deposit_cents from app.business_settings where id");
+  return {
+    packages: await tx.query("select * from app.packages order by sort_order"),
+    addOns: await tx.query("select * from app.add_ons order by sort_order"),
+    rules: await tx.query("select * from app.pricing_rules where is_active order by priority"),
+    promotions: await tx.query("select * from app.promotions where is_active"),
+    depositCents: deposit_cents
+  };
+}
+async function promotionUses(tx) {
+  const rows = await tx.query(`select promotion_id as id, count(*)::int as n from app.quotes where status = 'accepted' and promotion_id is not null group by 1`);
+  return Object.fromEntries(rows.map((r) => [r.id, r.n]));
+}
+
+// server/domain/instant.ts
+async function instantReady(tx, rules) {
+  const { policy: policy2 } = rules ?? await loadRules(tx);
+  if (!policy2.instant_booking || !policy2.requests_enabled) return false;
+  if (!await paymentsReady(tx)) return false;
+  if (policy2.require_agreement && !(await tx.query(`select 1 from app.contract_templates where status = 'approved'`)).length) return false;
+  return true;
+}
+async function instantBlocker(tx, price2, input, rules) {
+  const r = rules ?? await loadRules(tx);
+  if (!r.policy.instant_booking) return "off";
+  if (!input.packageSlug || price2.totalCents <= 0) return "no_package";
+  if (price2.open.some((o) => o !== "review")) return "needs_review";
+  if (!r.settings.service_area.some((c2) => c2.toLowerCase() === (input.city ?? "").trim().toLowerCase())) return "outside_area";
+  if (!await instantReady(tx, r)) return await paymentsReady(tx) ? "agreement_not_ready" : "payments_off";
+  return null;
+}
+var dateTaken = () => new ApiError("VALIDATION_ERROR", "Some details need fixing.", [{ field: "event.date", issue: "is fully booked" }]);
+async function bookInstantly(tx, requestId) {
+  const rules = await loadRules(tx);
+  const [r] = await tx.query("select * from app.customer_requests where id = $1", [requestId]);
+  if (!r?.event_date || !r.start_time || !r.package_id) return null;
+  const [pack] = await tx.query("select slug from app.packages where id = $1", [r.package_id]);
+  const minutes = r.duration_minutes ?? rules.policy.default_event_minutes ?? 180;
+  const addOns = (r.selections.addOns ?? []).map((a) => a.id);
+  const input = { packageSlug: pack?.slug ?? null, guestCount: r.guest_count, eventDate: r.event_date, city: r.venue_city, durationMinutes: minutes, addOns, promoCode: r.promo_code };
+  const price2 = priceEvent(input, await loadCatalog(tx), today(), await promotionUses(tx));
+  if (await instantBlocker(tx, price2, input, rules)) return null;
+  const lang = r.language === "es" ? "es" : "en";
+  const w = eventWindow(r.event_date, r.start_time.slice(0, 5), minutes);
+  const balanceDueOn = rules.policy.balance_due_days !== null ? addDays(r.event_date, -rules.policy.balance_due_days) : null;
+  const [q] = await tx.query(
+    `insert into app.quotes (customer_id, request_id, package_id, status, event_date, guest_count, event_type, event_starts_at, event_ends_at, venue_name, venue_address, venue_city,
+       subtotal_cents, discount_cents, fee_cents, tax_cents, total_cents, deposit_cents, balance_due_on, language, promotion_id, sent_at, valid_until, notes)
+     values ($1, $2, $3, 'sent', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, now(), now() + interval '1 day', 'Instant booking: priced by your rules, no manual quote.')
+     returning *`,
+    [
+      r.customer_id,
+      r.id,
+      r.package_id,
+      r.event_date,
+      r.guest_count,
+      r.event_type,
+      w.startsAt,
+      w.endsAt,
+      r.venue_name,
+      r.venue_address,
+      r.venue_city,
+      price2.subtotalCents,
+      price2.discountCents,
+      price2.feeCents,
+      price2.taxCents,
+      price2.totalCents,
+      price2.depositCents,
+      balanceDueOn && balanceDueOn < r.event_date ? balanceDueOn : r.event_date,
+      lang,
+      price2.promotionId
+    ]
+  );
+  for (const [k, l] of price2.lines.entries()) {
+    await tx.query(
+      "insert into app.quote_lines (quote_id, kind, package_id, description, quantity, unit_price_cents, line_total_cents, sort_order) values ($1, $2, $3, $4, $5, $6, $7, $8)",
+      [q.id, l.kind, l.packageId ?? null, l.description[lang], l.quantity, l.unitPriceCents, l.lineTotalCents, k + 1]
+    );
+  }
+  await tx.query(`update app.customer_requests set status = 'quoted' where id = $1`, [r.id]);
+  const [c2] = await tx.query("select full_name from app.customers where id = $1", [r.customer_id]);
+  try {
+    return await bookFromQuote(tx, q, c2.full_name, true);
+  } catch (err) {
+    if (err instanceof ApiError && err.code === "CONFLICT") throw dateTaken();
+    throw err;
+  }
+}
+
+// server/domain/requests.ts
+import { createHash as createHash4 } from "node:crypto";
+var EVENT_KINDS = ["wedding", "birthday", "graduation", "corporate", "private", "other"];
+var TIME2 = v.string({ pattern: /^([01]\d|2[0-3]):[0-5]\d$/ });
+var slugs = v.array(v.string({ min: 1, max: 80, pattern: /^[a-z0-9-]+$/ }), { max: 40 });
+var short = v.optional(v.string({ max: 255 }));
+var eventShape = {
+  type: v.oneOf(EVENT_KINDS),
+  date: v.date(),
+  startTime: TIME2,
+  durationMinutes: v.optional(v.nullable(v.integer({ min: 30, max: 1440 }))),
+  guests: v.integer({ min: 1, max: 5e3 }),
+  city: v.string({ min: 2, max: 80 }),
+  address: v.optional(v.string({ max: 240 })),
+  venueName: v.optional(v.string({ max: 160 }))
+};
+var choicesShape = { packageId: v.optional(v.nullable(v.string({ max: 80, pattern: /^[a-z0-9-]+$/ }))), menuItems: v.optional(slugs), addOns: v.optional(slugs), promoCode: v.optional(v.string({ max: 20 })) };
+var estimateInput = v.object({
+  ...choicesShape,
+  date: v.optional(v.nullable(v.date())),
+  guests: v.optional(v.nullable(v.integer({ min: 1, max: 5e3 }))),
+  city: v.optional(v.string({ max: 80 })),
+  durationMinutes: v.optional(v.nullable(v.integer({ min: 30, max: 1440 })))
+});
+var requestInput = v.object({
+  submissionKey: v.string({ min: 16, max: 80, pattern: /^[A-Za-z0-9-]+$/ }),
+  contact: v.object({ name: v.string({ min: 2, max: 120 }), email: v.email(), phone: v.phone(), language: v.oneOf(["en", "es"]), textsOk: v.boolean() }),
+  event: v.object(eventShape),
+  ...choicesShape,
+  dietary: v.optional(v.string({ max: 1e3 })),
+  message: v.optional(v.string({ max: 3e3 })),
+  attribution: v.optional(v.object({ utmSource: short, utmMedium: short, utmCampaign: short, utmContent: short, utmTerm: short })),
+  website: v.optional(v.string({ max: 200 }))
+  // honeypot: people never see this field
+});
+async function limitRate(db, action, who, max, minutes) {
+  const bucket = `${action}:${createHash4("sha256").update(who ?? "unknown").digest("hex").slice(0, 32)}`;
+  const [r] = await db.query(
+    `insert into app.rate_counters (bucket, window_start) values ($1, date_bin(make_interval(mins => $2), now(), 'epoch'::timestamptz))
+     on conflict (bucket, window_start) do update set hits = app.rate_counters.hits + 1 returning hits`,
+    [bucket, minutes]
+  );
+  if (r.hits > max) throw new ApiError("RATE_LIMITED", "Too many tries. Please wait a little and try again.", void 0, "too_many_requests");
+  if (r.hits === 1) await db.query(`delete from app.rate_counters where window_start < now() - interval '2 days'`);
+}
+async function estimate(tx, input) {
+  const r = priceEvent(input, await loadCatalog(tx), today(), await promotionUses(tx));
+  const { promotionId, ...out } = r;
+  return { ...out, promoApplied: promotionId !== null, lines: r.lines.map(({ packageId: _p, addOnId: _a, ...l }) => l) };
+}
+var DATE_ERRORS = { full: "is fully booked", closed: "is not available", too_soon: "is too soon to book online", too_far: "is too far ahead", past: "has already passed" };
+async function insertRequest(tx, input, customer, source, compare) {
+  const rules = await loadRules(tx);
+  const e = input.event;
+  const est = await estimate(tx, { packageSlug: input.packageId ?? null, guestCount: e.guests, eventDate: e.date, city: e.city, durationMinutes: e.durationMinutes ?? null, addOns: input.addOns ?? [], promoCode: input.promoCode || null });
+  const items = await tx.query("select slug, name_en, name_es from app.menu_items where slug = any($1::text[]) and is_active order by sort_order", [input.menuItems ?? []]);
+  const addOns = await tx.query("select slug, name_en, name_es from app.add_ons where slug = any($1::text[]) and is_approved and is_active order by sort_order", [input.addOns ?? []]);
+  const named = (l) => l.map((x) => ({ id: x.slug, en: x.name_en, es: x.name_es }));
+  const inArea = rules.settings.service_area.some((c2) => c2.toLowerCase() === e.city.toLowerCase());
+  const differs = compare && (customer.full_name !== input.contact.name || (customer.phone ?? "").replace(/\D/g, "") !== input.contact.phone.replace(/\D/g, ""));
+  const [r] = await tx.query(
+    `insert into app.customer_requests (customer_id, source, event_type, event_date, start_time, duration_minutes, guest_count, package_id, venue_name, venue_address, venue_city,
+       message, dietary_notes, promo_code, language, selections, estimate, attribution, submission_key, manager_notes)
+     values ($1, $2, $3, $4, $5, $6, $7, (select id from app.packages where slug = $8 and is_active), $9, $10, $11, $12, $13, $14, $15, $16::jsonb, $17::jsonb, $18::jsonb, $19, $20)
+     returning id, request_no`,
+    [
+      customer.id,
+      source,
+      e.type,
+      e.date,
+      e.startTime,
+      e.durationMinutes ?? null,
+      e.guests,
+      input.packageId ?? null,
+      e.venueName || null,
+      e.address || null,
+      e.city,
+      input.message || null,
+      input.dietary || null,
+      input.promoCode?.trim().toUpperCase() || null,
+      input.contact.language,
+      JSON.stringify({ menuItems: named(items), addOns: named(addOns), outsideArea: !inArea }),
+      JSON.stringify(est),
+      JSON.stringify(input.attribution ?? {}),
+      input.submissionKey,
+      differs ? `Sent as ${input.contact.name}, ${input.contact.phone}. The saved contact details were not changed.` : null
+    ]
+  );
+  await emit(tx, "request.received", "request", r.id, { request_no: r.request_no, event_date: e.date, source });
+  return { requestId: r.id, requestNo: r.request_no, customerId: customer.id, duplicate: false };
+}
+async function submitRequest(db, raw, meta) {
+  const input = parse(requestInput, raw);
+  if (input.website) throw new ApiError("VALIDATION_ERROR", "Some details need fixing.", [{ field: "website", issue: "must be empty" }]);
+  await limitRate(db, "request", meta.ip, readAppEnv() === "demo" ? 60 : 8, 60);
+  return db.transaction(async (tx) => {
+    const [dup] = await tx.query("select id, request_no, customer_id from app.customer_requests where submission_key = $1", [input.submissionKey]);
+    if (dup) {
+      const [b] = await tx.query("select id, booking_no from app.bookings where request_id = $1 and booked_instantly", [dup.id]);
+      return { requestId: dup.id, requestNo: dup.request_no, customerId: dup.customer_id, duplicate: true, bookingId: b?.id ?? null, bookingNo: b?.booking_no ?? null, newCustomer: false };
+    }
+    const rules = await loadRules(tx), { policy: policy2 } = rules, e = input.event;
+    if (!policy2.requests_enabled) throw new ApiError("SERVICE_UNAVAILABLE", "Online requests are not open yet. Please chat with us.", void 0, "requests_disabled");
+    const issues = [];
+    const day = e.date < today() || e.date > addDays(today(), 1095) ? null : (await availability(tx, e.date, e.date, rules))[0];
+    if (!day) issues.push({ field: "event.date", issue: "is not available" });
+    else if (DATE_ERRORS[day.state]) issues.push({ field: "event.date", issue: DATE_ERRORS[day.state] });
+    if (policy2.min_guests !== null && e.guests < policy2.min_guests) issues.push({ field: "event.guests", issue: `must be at least ${policy2.min_guests}` });
+    if (policy2.max_guests !== null && e.guests > policy2.max_guests) issues.push({ field: "event.guests", issue: `must be at most ${policy2.max_guests}` });
+    if (issues.length) throw new ApiError("VALIDATION_ERROR", "Some details need fixing.", issues);
+    const c2 = input.contact;
+    const [found] = await tx.query("select id, full_name, phone from app.customers where lower(email) = $1", [c2.email]);
+    const customer = found ?? (await tx.query("insert into app.customers (full_name, email, phone, preferred_language) values ($1, $2, $3, $4) returning id, full_name, phone", [c2.name, c2.email, c2.phone, c2.language]))[0];
+    if (c2.textsOk && !found) {
+      for (const topic of ["requests", "quotes", "bookings", "reminders"]) {
+        await tx.query(`insert into app.notification_preferences (customer_id, topic, channel, enabled) values ($1, $2, 'sms', true) on conflict do nothing`, [customer.id, topic]);
+      }
+    }
+    const saved = await insertRequest(tx, input, customer, "website", !!found);
+    const booking = await bookInstantly(tx, saved.requestId);
+    return { ...saved, bookingId: booking?.id ?? null, bookingNo: booking?.booking_no ?? null, newCustomer: !found };
+  }, { actorType: "system", requestId: meta.requestId });
+}
+var enteredInput = v.object({
+  customerId: v.optional(v.uuid()),
+  source: v.oneOf(["phone", "email", "chat", "manager"]),
+  contact: v.optional(v.object({ name: v.string({ min: 2, max: 120 }), email: v.optional(v.nullable(v.email())), phone: v.optional(v.nullable(v.phone())), language: v.oneOf(["en", "es"]) })),
+  event: v.object(eventShape),
+  ...choicesShape,
+  dietary: v.optional(v.string({ max: 1e3 })),
+  message: v.optional(v.string({ max: 3e3 }))
+});
+function enterRequest(db, p, raw, requestId) {
+  const { customerId, source, contact: c2, ...input } = parse(enteredInput, raw);
+  return withPrincipal(db, p, async (tx) => {
+    const pick = "id, full_name, phone, preferred_language as language";
+    let customer;
+    if (customerId) {
+      [customer] = await tx.query(`select ${pick} from app.customers where id = $1`, [customerId]);
+      if (!customer) throw new ApiError("NOT_FOUND", "That customer was not found.");
+    } else {
+      if (!c2 || !c2.email && !c2.phone) throw new ApiError("VALIDATION_ERROR", "Some details need fixing.", [{ field: "contact", issue: "needs a name and an email or phone number" }]);
+      if (c2.email) [customer] = await tx.query(`select ${pick} from app.customers where lower(email) = $1`, [c2.email]);
+      if (!customer) [customer] = await tx.query(`insert into app.customers (full_name, email, phone, preferred_language) values ($1, $2, $3, $4) returning ${pick}`, [c2.name, c2.email ?? null, c2.phone ?? null, c2.language]);
+    }
+    return insertRequest(tx, { ...input, submissionKey: `manager-${newToken()}`, contact: { name: customer.full_name, email: "", phone: customer.phone ?? "", language: customer.language, textsOk: false } }, customer, source, false);
+  }, requestId);
+}
+var LINK_DAYS = 7;
+async function createPortalLink(tx, customerId, createdBy = null) {
+  const token = newToken();
+  await tx.query(`insert into app.portal_links (customer_id, token_hash, expires_at, created_by) values ($1, $2, now() + make_interval(days => $3), $4)`, [customerId, hashToken(token), LINK_DAYS, createdBy]);
+  return `/portal#t=${token}`;
+}
+async function openPortalLink(db, token, meta) {
+  await limitRate(db, "portal-link", meta.ip ?? null, 40, 15);
+  const invalid = () => new ApiError("UNAUTHORIZED", "This link has expired. Ask for a new one.", void 0, "link_invalid");
+  const [link] = /^[A-Za-z0-9_-]{43}$/.test(token) ? await db.query(
+    `select id, customer_id from app.portal_links where token_hash = $1 and revoked_at is null and expires_at > now()`,
+    [hashToken(token)]
+  ) : [];
+  if (!link) {
+    await db.query(`insert into app.auth_events (event, ip, request_id) values ('portal_link_failed', $1, $2)`, [validIp(meta.ip), meta.requestId]);
+    throw invalid();
+  }
+  return db.transaction(async (tx) => {
+    const [c2] = await tx.query("select id, full_name, email, phone from app.customers where id = $1 for update", [link.customer_id]);
+    let [u] = await tx.query("select id, is_active from app.users where customer_id = $1", [c2.id]);
+    if (!u) {
+      const taken = !c2.email || (await tx.query("select 1 from app.users where lower(email) = lower($1)", [c2.email])).length > 0;
+      [u] = await tx.query(
+        `insert into app.users (email, full_name, phone, role_code, customer_id) values ($1, $2, $3, 'customer', $4) returning id, is_active`,
+        [taken ? `customer-${c2.id}@portal.invalid` : c2.email, c2.full_name, c2.phone, c2.id]
+      );
+    }
+    if (!u.is_active) throw invalid();
+    await tx.query("update app.portal_links set last_used_at = now() where id = $1", [link.id]);
+    await tx.query(`insert into app.auth_events (event, user_id, ip, request_id) values ('portal_link_used', $1, $2, $3)`, [u.id, validIp(meta.ip), meta.requestId]);
+    return createSession(tx, u.id, "customer", meta);
+  }, { actorType: "customer", requestId: meta.requestId });
+}
+async function requestPortalLink(db, email2, meta) {
+  await limitRate(db, "link-email", meta.ip, 10, 60);
+  await limitRate(db, "link-email-to", email2, 4, 60);
+  await db.transaction(async (tx) => {
+    const [c2] = await tx.query("select id, full_name, email, phone, preferred_language from app.customers where lower(email) = $1", [email2]);
+    if (c2) await queueMessage(tx, "customer.portal_link", customerPerson(c2), { data: { first: firstName(c2.full_name) }, dedupe: meta.requestId });
+  }, { actorType: "system", requestId: meta.requestId });
+}
+var firstName = (full) => full.trim().split(/\s+/)[0];
+var customerPerson = (c2) => ({ customerId: c2.id, email: c2.email, phone: c2.phone, language: c2.preferred_language === "es" ? "es" : "en" });
+
+// server/messaging/jobs.ts
+init_registry();
+init_outbound();
+
+// server/integrations/push.ts
+init_registry();
+import { createCipheriv, createECDH, createPrivateKey, hkdfSync, randomBytes as randomBytes3, sign as sign2 } from "node:crypto";
+var b642 = (b) => Buffer.from(b).toString("base64url");
+function encryptPayload(payload, sub, opts = {}) {
+  const receiver = Buffer.from(sub.p256dh, "base64url"), secret = Buffer.from(sub.auth, "base64url");
+  const ecdh = createECDH("prime256v1");
+  if (opts.privateKey) ecdh.setPrivateKey(opts.privateKey);
+  else ecdh.generateKeys();
+  const sender = ecdh.getPublicKey(), salt = opts.salt ?? randomBytes3(16);
+  const ikm = Buffer.from(hkdfSync("sha256", ecdh.computeSecret(receiver), secret, Buffer.concat([Buffer.from("WebPush: info\0"), receiver, sender]), 32));
+  const key = Buffer.from(hkdfSync("sha256", ikm, salt, Buffer.from("Content-Encoding: aes128gcm\0"), 16));
+  const nonce = Buffer.from(hkdfSync("sha256", ikm, salt, Buffer.from("Content-Encoding: nonce\0"), 12));
+  const cipher = createCipheriv("aes-128-gcm", key, nonce);
+  const data = Buffer.concat([cipher.update(Buffer.concat([Buffer.from(payload, "utf8"), Buffer.from([2])])), cipher.final(), cipher.getAuthTag()]);
+  const size = Buffer.alloc(4);
+  size.writeUInt32BE(4096);
+  return Buffer.concat([salt, size, Buffer.from([sender.length]), sender, data]);
+}
+function vapidHeader(endpoint2, keys, now = Date.now()) {
+  const pub = Buffer.from(keys.publicKey, "base64url");
+  const key = createPrivateKey({ format: "jwk", key: { kty: "EC", crv: "P-256", d: keys.privateKey, x: b642(pub.subarray(1, 33)), y: b642(pub.subarray(33, 65)) } });
+  const head = `${b642(JSON.stringify({ typ: "JWT", alg: "ES256" }))}.${b642(JSON.stringify({ aud: new URL(endpoint2).origin, exp: Math.floor(now / 1e3) + 12 * 3600, sub: keys.subject }))}`;
+  return `vapid t=${head}.${b642(sign2("sha256", Buffer.from(head), { key, dsaEncoding: "ieee-p1363" }))}, k=${keys.publicKey}`;
+}
+var PUSH_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)\//;
+var isPushEndpoint = (url) => PUSH_HOSTS.test(url);
+async function sendPush(sub, payload, send = fetch) {
+  if (!isPushEndpoint(sub.endpoint)) return "gone";
+  const keys = { publicKey: env("VAPID_PUBLIC_KEY"), privateKey: env("VAPID_PRIVATE_KEY"), subject: env("VAPID_SUBJECT") };
+  const res = await send(sub.endpoint, {
+    method: "POST",
+    body: new Uint8Array(encryptPayload(JSON.stringify(payload), sub)),
+    signal: AbortSignal.timeout(8e3),
+    headers: { Authorization: vapidHeader(sub.endpoint, keys), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "86400", Urgency: "high" }
+  });
+  return res.status < 300 ? "sent" : res.status === 404 || res.status === 410 ? "gone" : "failed";
 }
 
 // server/domain/reports.ts
@@ -8883,9 +8974,14 @@ async function handle(tx, e) {
   const s = await load2(tx, e);
   if (!s) return null;
   switch (e.event_type) {
-    case "request.received":
-      if (s.request.source === "website") await tell(tx, "customer.request_received", s, e.id);
+    case "request.received": {
+      const [instant2] = await tx.query("select 1 from app.bookings where request_id = $1 and booked_instantly", [s.request.id]);
+      if (s.request.source === "website" && !instant2) await tell(tx, "customer.request_received", s, e.id);
       await tell(tx, "team.request_received", s, e.id);
+      return null;
+    }
+    case "booking.created":
+      if (s.booking?.booked_instantly) await tell(tx, "customer.instant_booking", s, e.id);
       return null;
     case "quote.sent":
       await tell(tx, "customer.quote_sent", { ...s, text: s.quote.message_to_customer ?? "" }, e.id);
@@ -9054,6 +9150,13 @@ async function dispatch(db, limit = 50) {
 async function upkeep(db) {
   return db.transaction(async (tx) => {
     const holdsExpired = await expireHolds(tx);
+    for (const b of await tx.query(
+      `select b.id from app.bookings b where b.booked_instantly and b.status = 'pending_review' and b.attention is null
+         and not exists (select 1 from app.reservation_holds h where h.booking_id = b.id and h.status = 'active')
+         and not exists (select 1 from app.payments p where p.booking_id = b.id and p.status in ('pending','succeeded') and p.kind = 'deposit' and (p.status = 'succeeded' or p.checkout_expires_at > now()))`
+    )) {
+      await flag(tx, b.id, "Instant booking not paid in time. The truck hold was released; the customer can still pay while a truck is free, or cancel it.");
+    }
     const quotes2 = await tx.query(`update app.quotes set status = 'expired' where status = 'sent' and valid_until < now() returning id`);
     await tx.query(`delete from app.portal_links where expires_at < now() - interval '30 days'`);
     let balanceReminders = 0;
@@ -9113,7 +9216,7 @@ var getAvailability = apiHandler(["GET"], async (ctx) => {
     body: {
       today: today(),
       days: days.map((d) => ({ date: d.date, state: d.state })),
-      rules: { requestsEnabled: p.requests_enabled, minGuests: p.min_guests, maxGuests: p.max_guests, minNoticeDays: p.min_notice_days, maxAdvanceDays: p.max_advance_days },
+      rules: { requestsEnabled: p.requests_enabled, minGuests: p.min_guests, maxGuests: p.max_guests, minNoticeDays: p.min_notice_days, maxAdvanceDays: p.max_advance_days, instantBooking: await instantReady(db, rules) },
       ads: await adTags(db),
       environment: ctx.environment
     },
@@ -9122,14 +9225,18 @@ var getAvailability = apiHandler(["GET"], async (ctx) => {
 });
 var postEstimate = apiHandler(["POST"], async (ctx) => {
   const i = parse(estimateInput, await ctx.json()), db = await ctx.db();
-  return { body: { estimate: await estimate(db, { packageSlug: i.packageId ?? null, guestCount: i.guests ?? null, eventDate: i.date ?? null, city: i.city || null, durationMinutes: i.durationMinutes ?? null, addOns: i.addOns ?? [], promoCode: i.promoCode || null }) } };
+  const input = { packageSlug: i.packageId ?? null, guestCount: i.guests ?? null, eventDate: i.date ?? null, city: i.city || null, durationMinutes: i.durationMinutes ?? null, addOns: i.addOns ?? [], promoCode: i.promoCode || null };
+  const price2 = priceEvent(input, await loadCatalog(db), today(), await promotionUses(db));
+  const instant2 = !!input.guestCount && !await instantBlocker(db, price2, input);
+  return { body: { estimate: await estimate(db, input), instant: instant2 } };
 });
 var postRequest = apiHandler(["POST"], async (ctx) => {
   const db = await ctx.db();
   const r = await submitRequest(db, await ctx.json(), { ip: ctx.ip, requestId: ctx.requestId });
   const demoLink = ctx.environment === "demo" ? await createPortalLink(db, r.customerId) : void 0;
+  const next = r.bookingId && r.newCustomer && !r.duplicate ? demoLink ?? await createPortalLink(db, r.customerId) : void 0;
   if (!r.duplicate) await processNow(db);
-  return { status: r.duplicate ? 200 : 201, body: { requestNo: r.requestNo, demoLink } };
+  return { status: r.duplicate ? 200 : 201, body: { requestNo: r.requestNo, bookingNo: r.bookingNo ?? void 0, demoLink, instant: !!r.bookingId, next } };
 });
 var postPortalLink = apiHandler(["POST"], async (ctx) => {
   const { token } = parse(v.object({ token: v.string({ min: 1, max: 100 }) }), await ctx.json());
@@ -9425,6 +9532,7 @@ async function overview(ctx) {
   const bookings2 = [];
   for (const b of rows) {
     const paid = await paidCents(db, b.id);
+    const [hold] = b.status === "pending_review" ? await db.query(`select expires_at from app.reservation_holds where booking_id = $1 and status = 'active' and expires_at > now()`, [b.id]) : [];
     bookings2.push({
       id: b.id,
       no: b.booking_no,
@@ -9444,7 +9552,9 @@ async function overview(ctx) {
       balanceCents: b.total_cents === null ? null : Math.max(0, b.total_cents - paid),
       balanceDueOn: b.balance_due_on,
       depositBlocker: await depositBlocker(db, b),
-      payOnline: online
+      payOnline: online,
+      instant: b.booked_instantly,
+      heldUntil: hold?.expires_at ?? null
     });
   }
   await markRead(db, p.customerId);
@@ -9777,6 +9887,7 @@ function approveAgreement(db, p, id2, requestId) {
 }
 var POLICY = {
   requestsEnabled: ["requests_enabled", v.boolean()],
+  instantBooking: ["instant_booking", v.boolean()],
   oneEventPerTruckDay: ["one_event_per_truck_day", v.boolean()],
   defaultEventMinutes: ["default_event_minutes", num(30, 1440)],
   setupMinutes: ["setup_minutes", num(0, 720)],

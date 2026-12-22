@@ -46,10 +46,12 @@ async function overview(ctx: ApiContext) {
   const bookings = [];
   for (const b of rows) {
     const paid = await paidCents(db, b.id);
+    const [hold] = b.status === 'pending_review' ? await db.query<{ expires_at: string }>(`select expires_at from app.reservation_holds where booking_id = $1 and status = 'active' and expires_at > now()`, [b.id]) : [];
     bookings.push({
       id: b.id, no: b.booking_no, requestId: b.request_id, status: b.status, eventType: b.event_type, eventDate: b.event_date, startsAt: b.event_starts_at, endsAt: b.event_ends_at, guests: b.guest_count,
       venueName: b.venue_name, address: b.venue_address, city: b.venue_city, totalCents: b.total_cents, depositCents: b.deposit_cents, paidCents: paid,
       balanceCents: b.total_cents === null ? null : Math.max(0, b.total_cents - paid), balanceDueOn: b.balance_due_on, depositBlocker: await depositBlocker(db, b), payOnline: online,
+      instant: b.booked_instantly, heldUntil: hold?.expires_at ?? null,
     });
   }
   await markRead(db, p.customerId!);

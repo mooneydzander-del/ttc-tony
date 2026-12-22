@@ -171,3 +171,5 @@ textarea.fl-input { resize: vertical; line-height: 1.5; }
 /* Private pages have no dark hero behind the navigation */
 body:has(.flow-portal) .site-header { background: var(--charcoal); }
 body:has(.flow-portal) .site-header::before { opacity: 0; }
+.pt-held { margin: -.25rem 0 1rem; padding-left: .75rem; border-left: 3px solid var(--terracotta); font-weight: 600; }
+.tk-badge { display: inline-block; margin-top: 8px; padding: 2px 10px; border: 1px solid var(--olive); color: var(--olive); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }

@@ -54,6 +54,14 @@ Screen: **Check Your Date & Get a Quote** (or the Booking planner link).
 - **Expected:** a confirmation with a link to the customer's private page.
 - **Say:** "The calendar only offers dates when a truck is free. The customer gets an
   estimate, not a final price: you always review and confirm."
+- **Instant booking (demo has it switched on):** with a package and a Tri-Cities city the
+  ticket shows **Instant booking**, "Your total", "Deposit today" and the balance, and the
+  button reads **Reserve my date**. After sending: "Your date is held" → **Sign and pay
+  now** → sign → **Simulate a successful payment** → "Your date is reserved". Choose
+  **No package yet** to show the special-event path: it stays a request for Tony.
+- **Say:** "Standard events book themselves when your prices cover everything. The date
+  is only confirmed when the deposit really arrives. Anything unusual still comes to you."
+  (Instant booking is a setting: Manager → Settings → Online requests.)
 
 ### 3. Tony manages the request from his phone (3 min)
 Screen: Manager on your phone (installed app).

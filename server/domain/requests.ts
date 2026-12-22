@@ -8,6 +8,7 @@ import { withPrincipal, type Principal } from '../auth/authz.ts';
 import { readAppEnv } from '../env.ts';
 import { queueMessage, type Person } from '../messaging/queue.ts';
 import { availability } from './availability.ts';
+import { bookInstantly } from './instant.ts';
 import { emit } from './events.ts';
 import { loadRules } from './policy.ts';
 import { loadCatalog, priceEvent, promotionUses, type PriceInput } from './pricing.ts';
@@ -55,7 +56,7 @@ export async function estimate(tx: Queryable, input: PriceInput) {
 
 const DATE_ERRORS: Record<string, string> = { full: 'is fully booked', closed: 'is not available', too_soon: 'is too soon to book online', too_far: 'is too far ahead', past: 'has already passed' };
 
-export interface SubmittedRequest { requestId: string; requestNo: number; customerId: string; duplicate: boolean }
+export interface SubmittedRequest { requestId: string; requestNo: number; customerId: string; duplicate: boolean; bookingId?: string | null; bookingNo?: number | null; newCustomer?: boolean }
 interface KnownCustomer { id: string; full_name: string; phone: string | null }
 
 async function insertRequest(tx: Queryable, input: Omit<RequestInput, 'website' | 'attribution'> & Partial<Pick<RequestInput, 'attribution'>>, customer: KnownCustomer, source: string, compare: boolean): Promise<SubmittedRequest> {
@@ -88,7 +89,10 @@ export async function submitRequest(db: Db, raw: unknown, meta: { ip: string | n
   await limitRate(db, 'request', meta.ip, readAppEnv() === 'demo' ? 60 : 8, 60);
   return db.transaction(async (tx) => {
     const [dup] = await tx.query<{ id: string; request_no: number; customer_id: string }>('select id, request_no, customer_id from app.customer_requests where submission_key = $1', [input.submissionKey]);
-    if (dup) return { requestId: dup.id, requestNo: dup.request_no, customerId: dup.customer_id, duplicate: true };
+    if (dup) {
+      const [b] = await tx.query<{ id: string; booking_no: number }>('select id, booking_no from app.bookings where request_id = $1 and booked_instantly', [dup.id]);
+      return { requestId: dup.id, requestNo: dup.request_no, customerId: dup.customer_id, duplicate: true, bookingId: b?.id ?? null, bookingNo: b?.booking_no ?? null, newCustomer: false };
+    }
     const rules = await loadRules(tx), { policy } = rules, e = input.event;
     if (!policy.requests_enabled) throw new ApiError('SERVICE_UNAVAILABLE', 'Online requests are not open yet. Please chat with us.', undefined, 'requests_disabled');
     const issues: FieldIssue[] = [];
@@ -107,7 +111,9 @@ export async function submitRequest(db: Db, raw: unknown, meta: { ip: string | n
         await tx.query(`insert into app.notification_preferences (customer_id, topic, channel, enabled) values ($1, $2, 'sms', true) on conflict do nothing`, [customer.id, topic]);
       }
     }
-    return insertRequest(tx, input, customer, 'website', !!found);
+    const saved = await insertRequest(tx, input, customer, 'website', !!found);
+    const booking = await bookInstantly(tx, saved.requestId);         // standard events: reserved now, confirmed by the deposit
+    return { ...saved, bookingId: booking?.id ?? null, bookingNo: booking?.booking_no ?? null, newCustomer: !found };
   }, { actorType: 'system', requestId: meta.requestId });
 }
 

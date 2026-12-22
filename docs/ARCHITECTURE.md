@@ -203,3 +203,22 @@ queued. If no truck is free at payment time the money is recorded and the bookin
 is flagged for attention. Changes write their event in the same transaction;
 `server/messaging/jobs.ts` turns events into messages and can run any number of
 times. The agency role reads only `app.commission_statement`.
+
+**Instant booking (2026-12-22, migration 0012).** `server/domain/instant.ts`. When
+`booking_policy.instant_booking` is on and a website request is fully priced
+(`priceEvent` leaves nothing open except the usual `review`: a package is chosen,
+guest-count rules cover the guests, every add-on has a price, any promo code is
+valid), the city is in the service area, online payment is ready and an agreement
+template is approved, `submitRequest` writes and accepts the quote itself and calls
+`bookFromQuote` (the same step a customer acceptance uses): booking
+`pending_review` with `booked_instantly`, truck held for `hold_duration_minutes`,
+agreement issued, `booking.created` → `customer.instant_booking` message. It all
+runs in the request transaction: if a simultaneous checkout took the last truck,
+the request is rolled back and the customer is asked for another date. Nothing new
+confirms a booking: only a verified deposit does (`settle` → `confirmBooking`), with
+the one commission from `startCheckout`. `upkeep` expires holds and flags unpaid
+instant bookings once. A brand-new customer continues straight to the portal; a
+returning email gets the link by email only. `/api/estimate` returns `instant` so the
+planner shows total, deposit today and balance; everything else stays a request
+for Tony. Live keeps it off: it has no approved guest pricing, so no event is ever
+fully priced there.

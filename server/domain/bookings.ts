@@ -87,21 +87,27 @@ export function acceptQuote(db: Db, p: Principal, quoteId: string, requestId: st
     if (q.valid_until && Date.parse(q.valid_until) < Date.now()) throw conflict('This quote has expired. Ask Tony for a new one.', 'quote_expired');
     if (!q.event_starts_at || !q.event_ends_at || !q.event_date) throw conflict('Tony still has to set the event time.', 'quote_incomplete');
     const [c] = await tx.query<{ full_name: string }>('select full_name from app.customers where id = $1', [q.customer_id]);
-    await tx.query(`update app.quotes set status = 'accepted', accepted_at = now() where id = $1`, [q.id]);
-    const [b] = await tx.query<Booking>(
-      `insert into app.bookings (customer_id, request_id, quote_id, package_id, status, event_type, event_date, event_starts_at, event_ends_at, guest_count,
-         venue_name, venue_address, venue_city, total_cents, deposit_cents, balance_due_on)
-       values ($1, $2, $3, $4, 'pending_review', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) returning *`,
-      [q.customer_id, q.request_id, q.id, q.package_id, q.event_type, q.event_date, q.event_starts_at, q.event_ends_at, q.guest_count, q.venue_name, q.venue_address, q.venue_city, q.total_cents, q.deposit_cents, q.balance_due_on]);
-    await holdDate(tx, b);
-    await createContract(tx, b, q.language === 'es' ? 'es' : 'en', c.full_name);
-    if (!(await paymentsReady(tx))) {
-      await tx.query(`update app.bookings set attention = 'Quote accepted. Online payment is off: collect the deposit and record it here to reserve the date.' where id = $1`, [b.id]);
-    }
-    await emit(tx, 'quote.accepted', 'quote', q.id, { booking_id: b.id, booking_no: b.booking_no, total_cents: q.total_cents });
-    await emit(tx, 'booking.created', 'booking', b.id, { booking_no: b.booking_no, event_date: b.event_date });
+    const b = await bookFromQuote(tx, q, c.full_name);
     return { bookingId: b.id };
   });
+}
+
+/** An accepted quote becomes a booking: truck held, agreement issued, the team told. Shared by quote acceptance and instant booking. */
+export async function bookFromQuote(tx: Queryable, q: Row<'quotes'>, customerName: string, instant = false): Promise<Booking> {
+  await tx.query(`update app.quotes set status = 'accepted', accepted_at = now() where id = $1`, [q.id]);
+  const [b] = await tx.query<Booking>(
+    `insert into app.bookings (customer_id, request_id, quote_id, package_id, status, event_type, event_date, event_starts_at, event_ends_at, guest_count,
+       venue_name, venue_address, venue_city, total_cents, deposit_cents, balance_due_on, booked_instantly)
+     values ($1, $2, $3, $4, 'pending_review', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) returning *`,
+    [q.customer_id, q.request_id, q.id, q.package_id, q.event_type, q.event_date, q.event_starts_at, q.event_ends_at, q.guest_count, q.venue_name, q.venue_address, q.venue_city, q.total_cents, q.deposit_cents, q.balance_due_on, instant]);
+  await holdDate(tx, b);
+  await createContract(tx, b, q.language === 'es' ? 'es' : 'en', customerName);
+  if (!(await paymentsReady(tx))) {
+    await tx.query(`update app.bookings set attention = 'Quote accepted. Online payment is off: collect the deposit and record it here to reserve the date.' where id = $1`, [b.id]);
+  }
+  if (!instant) await emit(tx, 'quote.accepted', 'quote', q.id, { booking_id: b.id, booking_no: b.booking_no, total_cents: q.total_cents });
+  await emit(tx, 'booking.created', 'booking', b.id, { booking_no: b.booking_no, event_date: b.event_date });
+  return b;
 }
 
 export function declineQuote(db: Db, p: Principal, quoteId: string, reason: string | null, requestId: string): Promise<void> {

@@ -112,7 +112,7 @@ export function approveAgreement(db: Db, p: Principal, id: string, requestId: st
 
 // ------------------------------------------------------------ booking rules
 const POLICY: Fields = {
-  requestsEnabled: ['requests_enabled', v.boolean()], oneEventPerTruckDay: ['one_event_per_truck_day', v.boolean()], defaultEventMinutes: ['default_event_minutes', num(30, 1440)], setupMinutes: ['setup_minutes', num(0, 720)], teardownMinutes: ['teardown_minutes', num(0, 720)],
+  requestsEnabled: ['requests_enabled', v.boolean()], instantBooking: ['instant_booking', v.boolean()], oneEventPerTruckDay: ['one_event_per_truck_day', v.boolean()], defaultEventMinutes: ['default_event_minutes', num(30, 1440)], setupMinutes: ['setup_minutes', num(0, 720)], teardownMinutes: ['teardown_minutes', num(0, 720)],
   minNoticeDays: ['min_notice_days', num(0, 365)], maxAdvanceDays: ['max_advance_days', num(1, 1095)], minGuests: ['min_guests', num(1, 5000)], maxGuests: ['max_guests', num(1, 5000)], quoteValidDays: ['quote_valid_days', num(1, 365)],
   balanceDueDays: ['balance_due_days', num(0, 365)], depositRefundDays: ['deposit_refund_days', num(0, 365)], requireAgreement: ['require_agreement', v.boolean()], reminderDays: ['reminder_days', v.array(v.integer({ min: 0, max: 60 }), { max: 5 })], followupDays: ['followup_days', num(1, 60)],
   cancellationPolicyEn: ['cancellation_policy_en', maybe(4000)], cancellationPolicyEs: ['cancellation_policy_es', maybe(4000)],

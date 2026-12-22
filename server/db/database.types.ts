@@ -272,6 +272,7 @@ export type Database = {
           deposit_refund_days: number | null
           followup_days: number | null
           id: boolean
+          instant_booking: boolean
           max_advance_days: number | null
           max_guests: number | null
           min_guests: number | null
@@ -293,6 +294,7 @@ export type Database = {
           deposit_refund_days?: number | null
           followup_days?: number | null
           id?: boolean
+          instant_booking?: boolean
           max_advance_days?: number | null
           max_guests?: number | null
           min_guests?: number | null
@@ -314,6 +316,7 @@ export type Database = {
           deposit_refund_days?: number | null
           followup_days?: number | null
           id?: boolean
+          instant_booking?: boolean
           max_advance_days?: number | null
           max_guests?: number | null
           min_guests?: number | null
@@ -332,6 +335,7 @@ export type Database = {
         Row: {
           attention: string | null
           balance_due_on: string | null
+          booked_instantly: boolean
           booking_no: number
           cancel_reason: string | null
           cancelled_at: string | null
@@ -362,6 +366,7 @@ export type Database = {
         Insert: {
           attention?: string | null
           balance_due_on?: string | null
+          booked_instantly?: boolean
           booking_no?: never
           cancel_reason?: string | null
           cancelled_at?: string | null
@@ -392,6 +397,7 @@ export type Database = {
         Update: {
           attention?: string | null
           balance_due_on?: string | null
+          booked_instantly?: boolean
           booking_no?: never
           cancel_reason?: string | null
           cancelled_at?: string | null

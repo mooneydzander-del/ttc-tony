@@ -7,7 +7,9 @@ import { sessionCookie } from '../../auth/session.ts';
 import { readAppEnv } from '../../env.ts';
 import { availability } from '../../domain/availability.ts';
 import { reply } from '../../domain/assistant.ts';
+import { instantBlocker, instantReady } from '../../domain/instant.ts';
 import { loadRules } from '../../domain/policy.ts';
+import { loadCatalog, priceEvent, promotionUses } from '../../domain/pricing.ts';
 import { createPortalLink, estimate, estimateInput, limitRate, openPortalLink, requestPortalLink, submitRequest } from '../../domain/requests.ts';
 import { addDays, today } from '../../domain/time.ts';
 import { processNow } from '../../messaging/jobs.ts';
@@ -23,27 +25,33 @@ export const getAvailability = apiHandler(['GET'], async (ctx) => {
   return {
     body: {
       today: today(), days: days.map((d) => ({ date: d.date, state: d.state })),
-      rules: { requestsEnabled: p.requests_enabled, minGuests: p.min_guests, maxGuests: p.max_guests, minNoticeDays: p.min_notice_days, maxAdvanceDays: p.max_advance_days },
+      rules: { requestsEnabled: p.requests_enabled, minGuests: p.min_guests, maxGuests: p.max_guests, minNoticeDays: p.min_notice_days, maxAdvanceDays: p.max_advance_days, instantBooking: await instantReady(db, rules) },
       ads: await adTags(db), environment: ctx.environment,
     },
     headers: { 'Cache-Control': 'public, max-age=0, s-maxage=10' },
   };
 });
 
-/** POST /api/estimate — price preview. The final total always comes from Tony. */
+/** POST /api/estimate — price preview. `instant`: these details can be reserved and paid now (the price is final); otherwise Tony sends the total. */
 export const postEstimate = apiHandler(['POST'], async (ctx) => {
   const i = parse(estimateInput, await ctx.json()), db = await ctx.db();
-  return { body: { estimate: await estimate(db, { packageSlug: i.packageId ?? null, guestCount: i.guests ?? null, eventDate: i.date ?? null, city: i.city || null, durationMinutes: i.durationMinutes ?? null, addOns: i.addOns ?? [], promoCode: i.promoCode || null }) } };
+  const input = { packageSlug: i.packageId ?? null, guestCount: i.guests ?? null, eventDate: i.date ?? null, city: i.city || null, durationMinutes: i.durationMinutes ?? null, addOns: i.addOns ?? [], promoCode: i.promoCode || null };
+  const price = priceEvent(input, await loadCatalog(db), today(), await promotionUses(db));
+  const instant = !!input.guestCount && !(await instantBlocker(db, price, input));
+  return { body: { estimate: await estimate(db, input), instant } };
 });
 
-/** POST /api/requests — nothing is reserved yet. */
+/** POST /api/requests — a request for Tony, or (instant booking) a held reservation the customer finishes by signing and paying. */
 export const postRequest = apiHandler(['POST'], async (ctx) => {
   const db = await ctx.db();
   const r = await submitRequest(db, await ctx.json(), { ip: ctx.ip, requestId: ctx.requestId });
   // Demo emails are simulated, so the link the email would carry is shown on screen instead.
   const demoLink = ctx.environment === 'demo' ? await createPortalLink(db, r.customerId) : undefined;
+  // Instant booking: a brand-new customer goes straight on to sign and pay. A returning email gets the link by
+  // email instead, so typing someone else's address never opens their events.
+  const next = r.bookingId && r.newCustomer && !r.duplicate ? demoLink ?? await createPortalLink(db, r.customerId) : undefined;
   if (!r.duplicate) await processNow(db);
-  return { status: r.duplicate ? 200 : 201, body: { requestNo: r.requestNo, demoLink } };
+  return { status: r.duplicate ? 200 : 201, body: { requestNo: r.requestNo, bookingNo: r.bookingNo ?? undefined, demoLink, instant: !!r.bookingId, next } };
 });
 
 /** POST /api/portal/link { token } → customer session. */

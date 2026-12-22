@@ -9,7 +9,15 @@ through the real forms), hosted checks repeated, n8n running unattended
 (257 scheduled runs in the first day, none failed), a simulated hand settlement
 added to the hosted demo, stale secret files removed.
 
-Checks on the final commit: `npm test` 126/126, `npm run typecheck` clean,
+**Instant booking (2026-12-22):** standard, fully priced website requests are reserved
+without a manual quote, held during checkout, confirmed only by a verified deposit,
+with one $50 commission; holds expire on their own; special events stay manual.
+On in the demo (local and hosted, migration 0012 applied to `tc-tacos-demo` only),
+off in live. Tested: success, declined card, expired hold, two customers racing for
+the last truck, duplicate payment notice, refund reversal, commission, returning
+email, live stays off; mobile planner and portal checked in the browser.
+
+Checks on the final commit: `npm test` 129/129, `npm run typecheck` clean,
 `node --check` on every tracked JS file, Spanish texts complete. On the hosted
 **preview** (2026-12-21, demo database `tc-tacos-demo`, migration 0011):
 `scripts/hosted-check.mjs` 11/11, 16/16 pages, public booking cycle 14/14, and

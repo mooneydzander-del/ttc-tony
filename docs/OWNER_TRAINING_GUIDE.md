@@ -40,6 +40,7 @@ Open `/manager`, enter the owner email and password.
 | Pause website booking | Home → "Website bookings" → **Pause or change** | `/book` shows "Online booking opens soon"; requests answer 503 |
 | Record cash/Zelle/check | Bookings → booking → Record a payment | Balance goes down; the same click twice counts once |
 | Refund | Bookings → booking → Refund | Cannot exceed what was paid; a full refund reverses the $50 commission and asks for a decision |
+| Instant booking on/off | Settings → Online requests → **Instant booking for standard events** | On: fully priced standard events are reserved and paid online without a quote; holds expire on their own; unpaid ones show under attention. Off: every request comes to you |
 | Mark the event done | Bookings → booking → **Mark completed** | Status "Completed" |
 
 ![Bookings](screenshots/05-bookings.png)

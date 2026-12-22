@@ -42,6 +42,7 @@
       topics: { requests: 'My requests', quotes: 'Quotes', bookings: 'Bookings', payments: 'Payments', messages: 'Messages from Tony', reminders: 'Event reminders', marketing: 'News and offers' },
       demoStamp: 'DEMO: not a real agreement. Invented people and events, for demonstration only.', demoTag: 'Demo', demoBar: 'Demo page with invented people and events. No real money or messages.',
       dpTitle: 'Demo payment', dpBody: 'This page stands in for the card payment page. No card is asked for and no money moves.', dpOk: 'Simulate a successful payment', dpBad: 'Simulate a declined card', dpBack: 'Go back without paying',
+      held: function (t) { return 'Your date is held for you until ' + t + '. Sign and pay the deposit to lock it in.'; }, heldGone: 'Your hold ran out, but you can still pay while a truck is free that day.',
       okTitle: 'Your date is reserved', okBody: 'We have your deposit. Everything about your event is on this page.', okBal: 'Payment received', okWait: 'We are confirming your payment. This usually takes a few seconds.', okReview: 'We have your payment. Tony will confirm the last details with you shortly.', okSlow: 'Your payment is still being confirmed. You can close this page; we will email you.', badTitle: 'The payment did not go through', badBody: 'You were not charged. You can try again.', back: 'Back to my event'
     },
     es: {
@@ -68,6 +69,7 @@
       topics: { requests: 'Mis solicitudes', quotes: 'Cotizaciones', bookings: 'Reservas', payments: 'Pagos', messages: 'Mensajes de Tony', reminders: 'Recordatorios del evento', marketing: 'Noticias y ofertas' },
       demoStamp: 'DEMO: no es un acuerdo real. Personas y eventos inventados, solo para demostración.', demoTag: 'Demo', demoBar: 'Página de demostración con personas y eventos inventados. Sin dinero ni mensajes reales.',
       dpTitle: 'Pago de demostración', dpBody: 'Esta página ocupa el lugar de la página de pago con tarjeta. No se pide tarjeta y no se mueve dinero.', dpOk: 'Simular un pago exitoso', dpBad: 'Simular una tarjeta rechazada', dpBack: 'Volver sin pagar',
+      held: function (t) { return 'Tu fecha está apartada para ti hasta las ' + t + '. Firma y paga el depósito para asegurarla.'; }, heldGone: 'Tu apartado venció, pero todavía puedes pagar mientras haya un camión libre ese día.',
       okTitle: 'Tu fecha está apartada', okBody: 'Ya tenemos tu depósito. Todo sobre tu evento está en esta página.', okBal: 'Pago recibido', okWait: 'Estamos confirmando tu pago. Normalmente toma unos segundos.', okReview: 'Ya tenemos tu pago. Tony confirmará los últimos detalles contigo en breve.', okSlow: 'Tu pago todavía se está confirmando. Puedes cerrar esta página; te avisaremos por correo.', badTitle: 'El pago no se completó', badBody: 'No se te cobró. Puedes intentar de nuevo.', back: 'Volver a mi evento'
     }
   };
@@ -216,6 +218,7 @@
       card.appendChild(ol);
     }
     card.appendChild(el('p', 'pt-say', e.state === 'deposit' && !e.b.payOnline ? u().d.offline : u().d[e.state]));
+    if (e.b && e.b.instant && (e.state === 'sign' || e.state === 'deposit')) card.appendChild(el('p', 'pt-held', e.b.heldUntil ? u().held(time(e.b.heldUntil)) : u().heldGone));
     if (e.q && ['quote', 'expired'].indexOf(e.state) >= 0) card.appendChild(quote(e.q, e.state === 'quote'));
     if (e.state === 'sign') card.appendChild(agreement(e.c));
     if (e.b && e.state === 'deposit' && e.b.payOnline) card.appendChild(add(el('p', 'cal-actions'), button(u().pay(money(Math.max(0, e.b.depositCents - e.b.paidCents))), 'btn-primary btn-lg', function () { pay(e.b.id, 'deposit'); })));

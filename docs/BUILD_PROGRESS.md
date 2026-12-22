@@ -873,3 +873,11 @@ push subscriptions move to whoever turned alerts on last on a shared phone;
 phones failing 10 times in a row are removed; demo agreements carry a
 bilingual "DEMO" stamp on screen and in print. Classification of every
 integration: FINAL_ACCEPTANCE_REPORT.md → "Integration status".
+
+
+### 2026-12-22 — Instant self-service booking
+Migration 0012 (`booking_policy.instant_booking`, `bookings.booked_instantly`),
+`server/domain/instant.ts`, `bookFromQuote` shared with quote acceptance, planner
+shows total / deposit today / balance and "Reserve my date", portal shows the hold
+time, new `customer.instant_booking` message, Manager toggle (EN/ES). On in the demo,
+off in live (no approved guest pricing). Tests 129/129, role test 39/39.

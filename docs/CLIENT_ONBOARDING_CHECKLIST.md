@@ -29,6 +29,8 @@ put on the live site until Tony confirms it.
 - [ ] Which emails/texts customers receive and in which language (defaults: confirmation, quote, deposit and balance reminders, event reminder)
 - [ ] Who else uses the Manager (staff names, roles: admin or staff)
 - [ ] Keep online booking requests, or chat-only at first?
+- [ ] **Instant booking** (customers reserve and pay the deposit without a quote): only after Tony approves per-guest pricing rules, add-on prices and the agreement text. Until then it stays off in live and every request comes to him.
+- [ ] Minutes a date is held while a customer signs and pays (default 60): ______
 - [ ] **$50 commission arrangement** (below): confirmed in writing by Tony and the agency
 
 ### The $50 commission: four different things

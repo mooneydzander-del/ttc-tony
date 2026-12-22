@@ -48,14 +48,14 @@ function contract(email: string, name: string, facts: Record<string, string>, si
 export function demoPlatformSql(): string {
   return `do $platform$ begin
   if app.current_environment() is distinct from 'demo' then raise exception 'Demo settings can only be loaded in the demo environment' using errcode = '42501'; end if;
-update app.booking_policy set requests_enabled = true, one_event_per_truck_day = true, default_event_minutes = 180, setup_minutes = 60, teardown_minutes = 60, min_notice_days = 3, max_advance_days = 365,
+update app.booking_policy set requests_enabled = true, instant_booking = true, one_event_per_truck_day = true, default_event_minutes = 180, setup_minutes = 60, teardown_minutes = 60, min_notice_days = 3, max_advance_days = 365,
   min_guests = 20, max_guests = 400, quote_valid_days = 14, balance_due_days = 7, deposit_refund_days = 14, require_agreement = true, reminder_days = '{7,1}', followup_days = 2,
   cancellation_policy_en = ${lit(CANCEL.en)}, cancellation_policy_es = ${lit(CANCEL.es)} where id;
 update app.integration_settings set mode = 'simulated' where provider in ('payments','email','sms','web_push','google_calendar','n8n');
 update app.commission_terms set is_active = true, amount_cents = 5000, agency_name = 'Demo Agency', agreed_at = coalesce(agreed_at, now()) where id;
 delete from app.pricing_rules;
 insert into app.pricing_rules (name, rule_type, label_en, label_es, amount_cents, percent_bps, min_guests, conditions, priority, is_active) values
-  ('Demo: guests above 100', 'guest_count', 'Guests above 100 (demo rule)', 'Invitados arriba de 100 (regla demo)', 800, null, 101, '{"per_guest_over": 100}', 10, true),
+  ('Demo: guests above 100', 'guest_count', 'Guests above 100 (demo rule)', 'Invitados arriba de 100 (regla demo)', 800, null, null, '{"per_guest_over": 100}', 10, true),
   ('Demo: travel Richland', 'travel', 'Travel (demo rule)', 'Traslado (regla demo)', 7500, null, null, '{"cities": ["Richland"]}', 20, true),
   ('Demo: weekend', 'day_of_week', 'Saturday (demo rule)', 'Sábado (regla demo)', null, 500, null, '{"days": [6]}', 30, true);
 delete from app.promotions;

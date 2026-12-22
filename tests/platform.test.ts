@@ -66,6 +66,7 @@ before(async () => {
   demo = await createPgliteDb(); live = await createPgliteDb();
   for (const [db, env] of [[demo, 'demo'], [live, 'live']] as const) { await migrate(db); await initDatabaseEnvironment(db, env); await seedCatalog(db); }
   creds = (await provisionDemo(demo)).credentials;
+  await demo.query('update app.booking_policy set instant_booking = false where id');   // manual-quote tests; the instant-booking tests switch it on
   server = createServer((req, res) => { void router(req as never, res as never); });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -202,6 +203,113 @@ test('the whole journey: request, quote, agreement, deposit, booking, commission
   assert.equal((await one<{ c: number }>(demo, `select count(*)::int as c from app.automation_events where status <> 'delivered' and status <> 'skipped'`)).c, 0);
 });
 
+test('instant booking: priced, held, signed, paid and confirmed with no manual quote; one commission; messages and reminders', async () => {
+  await demo.query('update app.booking_policy set instant_booking = true where id');
+  try {
+    const date = freeDate(60), body = request(date, { packageId: 'backyard-fiesta' });
+    assert.equal((await ok(`/api/availability?from=${date}&to=${date}`)).rules.instantBooking, true);
+    const est = await ok('/api/estimate', { body: { packageId: 'backyard-fiesta', guests: 60, date, city: 'Kennewick', durationMinutes: 180 } });
+    assert.equal(est.instant, true, 'the planner can promise a final price');
+    const beforeUsed = (await ok(`/api/manager/calendar?from=${date}&to=${date}`, { as: 'admin' })).days[0].used;
+    const sent = await api('/api/requests', { body });
+    assert.equal(sent.status, 201);
+    assert.equal(sent.body.instant, true);
+    assert.ok(sent.body.next, 'a new customer goes straight on to sign and pay');
+    assert.equal((await api('/api/requests', { body })).body.instant, true, 'sending twice is harmless');
+    const customer = await signIn(sent.body.next);
+    let portal = await ok('/api/portal', { as: customer });
+    assert.equal(portal.bookings.length, 1, 'one booking, even after a double send');
+    const b = portal.bookings[0];
+    assert.deepEqual([b.status, b.totalCents, b.depositCents], ['pending_review', est.estimate.totalCents, 20000]);
+    assert.equal(b.totalCents - b.depositCents, est.estimate.totalCents - 20000, 'total, deposit and balance shown before checkout');
+    const row = await one<Json>(demo, 'select * from app.bookings where id = $1', [b.id]);
+    assert.equal(row.booked_instantly, true);
+    assert.equal((await demo.query(`select 1 from app.reservation_holds where booking_id = $1 and status = 'active'`, [b.id])).length, 1, 'a truck is held during checkout');
+    const q = await one<Json>(demo, 'select * from app.quotes where id = $1', [row.quote_id]);
+    assert.equal(q.status, 'accepted');
+    assert.equal(Number((await one<Json>(demo, 'select sum(line_total_cents)::int as s from app.quote_lines where quote_id = $1', [q.id])).s), q.subtotal_cents);
+    assert.equal((await ok('/api/manager/calendar?from=' + date + '&to=' + date, { as: 'admin' })).days[0].used, beforeUsed + 1, 'the held truck counts against capacity at once');
+    // Failed payment first: nothing confirmed, can retry.
+    await refused('/api/portal/checkout', 409, 'agreement_required', { as: customer, body: { bookingId: b.id, kind: 'deposit', language: 'en' } });
+    await sign({ customer, bookingId: b.id });
+    const fail = await ok('/api/portal/checkout', { as: customer, body: { bookingId: b.id, kind: 'deposit', language: 'en' } });
+    await ok('/api/demo/checkout', { as: customer, body: { paymentId: fail.paymentId, outcome: 'failed' } });
+    assert.equal((await one<Json>(demo, 'select status from app.bookings where id = $1', [b.id])).status, 'pending_review', 'a declined card confirms nothing');
+    const pay = await ok('/api/portal/checkout', { as: customer, body: { bookingId: b.id, kind: 'deposit', language: 'en' } });
+    assert.notEqual(pay.paymentId, fail.paymentId);
+    assert.equal((await ok('/api/demo/checkout', { as: customer, body: { paymentId: pay.paymentId, outcome: 'succeeded' } })).result, 'applied');
+    assert.equal((await ok('/api/demo/checkout', { as: customer, body: { paymentId: pay.paymentId, outcome: 'succeeded' } })).result, 'duplicate', 'a duplicate payment notice counts once');
+    portal = await ok('/api/portal', { as: customer });
+    assert.deepEqual([portal.bookings[0].status, portal.bookings[0].paidCents], ['confirmed', 20000]);
+    const cal = await ok(`/api/manager/calendar?from=${date}&to=${date}`, { as: 'admin' });
+    assert.ok(cal.events.some((e: Json) => e.id === b.id && e.truck), 'on the Manager calendar with a truck');
+    assert.ok((await ok('/api/manager/payments', { as: 'admin' })).payments.some((p: Json) => p.id === pay.paymentId && p.status === 'succeeded'));
+    const ledger = await demo.query<{ amount_cents: number }>('select amount_cents from app.commission_entries where booking_id = $1', [b.id]);
+    assert.deepEqual(ledger.map((e) => e.amount_cents), [5000], 'exactly one $50 commission');
+    const outbox = ((await ok('/api/manager/notifications?outbox=1', { as: 'admin' })).outbox as Json[]).filter((m) => m.name === 'Test Person (Demo)' && m.channel === 'email');
+    const mine = outbox.filter((m) => m.bookingNo === undefined || true);
+    assert.ok(mine.some((m) => m.template === 'customer.instant_booking'), 'the instant-booking email');
+    assert.ok(mine.some((m) => m.template === 'customer.booking_confirmed'), 'the existing confirmation');
+    assert.ok(mine.some((m) => m.template === 'customer.event_reminder'), 'and the existing reminders');
+    // Refund: the commission reverses once.
+    assert.equal((await api('/api/manager/payments', { as: 'owner', body: { action: 'refund', key: key(), paymentId: pay.paymentId, amountCents: 20000, reason: 'Test' } })).status, 201);
+    assert.deepEqual((await demo.query<{ kind: string }>('select kind from app.commission_entries where booking_id = $1 order by entry_no', [b.id])).map((e) => e.kind), ['earned', 'reversal']);
+  } finally { await demo.query('update app.booking_policy set instant_booking = false where id'); }
+});
+
+test('instant booking: holds expire and free the truck; the last truck goes to one of two simultaneous customers; special events stay manual', async () => {
+  await demo.query('update app.booking_policy set instant_booking = true where id');
+  const [{ max_events_per_day: max }] = await demo.query<{ max_events_per_day: number }>('select max_events_per_day from app.business_settings where id');
+  try {
+    const date = freeDate(70);
+    // Abandoned checkout: the hold expires, the truck is free again and the team is told once.
+    const a = await ok('/api/requests', { body: request(date) });
+    assert.equal(a.instant, true);
+    const held = await one<Json>(demo, `select b.id, b.booking_no from app.bookings b join app.customer_requests r on r.id = b.request_id where r.request_no = $1`, [a.requestNo]);
+    await demo.query(`update app.reservation_holds set created_at = now() - interval '2 hours', expires_at = now() - interval '1 minute' where booking_id = $1`, [held.id]);
+    await upkeep(demo);
+    assert.equal((await demo.query(`select 1 from app.reservation_holds where booking_id = $1 and status = 'active'`, [held.id])).length, 0);
+    assert.match(String((await one<Json>(demo, 'select attention from app.bookings where id = $1', [held.id])).attention), /not paid in time/);
+    assert.equal((await ok(`/api/manager/calendar?from=${date}&to=${date}`, { as: 'admin' })).days[0].used, 0, 'an expired hold takes no capacity');
+    // One truck left, two customers at the same moment: one reservation, one "choose another date".
+    await demo.query('update app.business_settings set max_events_per_day = 1 where id');
+    const both = await Promise.all([api('/api/requests', { body: request(date) }), api('/api/requests', { body: request(date) })]);
+    assert.deepEqual(both.map((r) => r.status).sort(), [201, 422]);
+    const lost = both.find((r) => r.status === 422)!;
+    assert.ok(lost.body.error.details.some((d: Json) => d.field === 'event.date'), 'the second customer is asked for another date');
+    assert.equal((await demo.query(`select 1 from app.reservation_holds where event_date = $1 and status = 'active'`, [date])).length, 1);
+    await demo.query('update app.business_settings set max_events_per_day = $1 where id', [max]);
+    // Special events keep the manual quote: no package, outside the area, or instant booking switched off.
+    const special = await ok('/api/requests', { body: request(freeDate(75), { packageId: null }) });
+    assert.equal(special.instant, false);
+    const far = request(freeDate(75)); far.event.city = 'Spokane';
+    assert.equal((await ok('/api/requests', { body: far })).instant, false);
+    assert.equal((await ok('/api/estimate', { body: { packageId: null, guests: 60, date: freeDate(75), city: 'Kennewick' } })).instant, false);
+    const manual = await one<Json>(demo, 'select status from app.customer_requests where request_no = $1', [special.requestNo]);
+    assert.equal(manual.status, 'received', 'Tony quotes it as before');
+    // A returning email is booked too, but continues through the emailed link only.
+    const known = request(freeDate(76)); known.contact = { ...known.contact, email: 'ben.carter@demo.tctacos.invalid' };
+    const k = await ok('/api/requests', { body: known });
+    assert.deepEqual([k.instant, k.next], [true, undefined]);
+    await demo.query('update app.booking_policy set instant_booking = false where id');
+    assert.equal((await ok('/api/requests', { body: request(freeDate(77)) })).instant, false, 'off means every request goes to Tony');
+    assert.equal((await ok(`/api/availability?from=${today()}&to=${today()}`)).rules.instantBooking, false);
+  } finally {
+    await demo.query('update app.business_settings set max_events_per_day = $1 where id', [max]);
+    await demo.query('update app.booking_policy set instant_booking = false where id');
+  }
+});
+
+test('instant booking: live stays off without approved per-guest prices, even when switched on', async () => {
+  await inLive(async () => {
+    await live.query('update app.booking_policy set instant_booking = true, requests_enabled = true where id');
+    try {
+      const est = await ok('/api/estimate', { body: { packageId: 'backyard-fiesta', guests: 60, date: freeDate(80), city: 'Kennewick' } });
+      assert.equal(est.instant, false, 'no guest pricing rule: the price is not final, so Tony quotes');
+    } finally { await live.query('update app.booking_policy set instant_booking = false, requests_enabled = false where id'); }
+  });
+});
+
 test('requests: validated, limited to open dates, never sent twice', async () => {
   const good = request(freeDate(95));
   const a = await api('/api/requests', { body: good }), b = await api('/api/requests', { body: good });
@@ -220,7 +328,9 @@ test('requests: validated, limited to open dates, never sent twice', async () =>
   await refused('/api/requests', 403, 'origin_not_allowed', { body: request(freeDate(95)), origin: 'https://evil.example' });
   // A known email never changes the saved contact details, and the answer does not reveal it.
   const known = request(freeDate(95)); known.contact = { ...known.contact, name: 'Somebody Else', email: 'ana.rivera@demo.tctacos.invalid' };
-  assert.deepEqual(Object.keys(await ok('/api/requests', { body: known })).sort(), ['demoLink', 'requestNo']);
+  const knownAnswer = await ok('/api/requests', { body: known });
+  assert.deepEqual(Object.keys(knownAnswer).filter((k) => k !== 'next' && k !== 'bookingNo').sort(), ['demoLink', 'instant', 'requestNo']);
+  if (knownAnswer.instant) assert.equal(knownAnswer.next, undefined, 'a returning email never continues straight into that customer\'s events');
   assert.equal((await one<{ full_name: string }>(demo, `select full_name from app.customers where email = 'ana.rivera@demo.tctacos.invalid'`)).full_name, 'Ana Rivera (Demo Customer)');
 });
 

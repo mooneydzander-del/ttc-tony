@@ -32,6 +32,9 @@
       ticket: 'Your event', tDate: 'Date', tTime: 'Time', tEvent: 'Event', tGuests: 'Guests', tPlace: 'Place', tPack: 'Package', tMenu: 'Menu', blank: '—',
       est: 'Estimate', estNote: 'This is an estimate, not your bill. Tony reviews every event and sends your final total.', deposit: 'Deposit to reserve', noPay: 'Nothing to pay today.',
       estWait: 'Pick a package to see an estimate.', change: 'Change',
+      iTotal: 'Your total', iDep: 'Deposit today', iBal: 'Balance, due before the event', iNote: 'This is your price. Reserve now: sign the agreement and pay the deposit in the next step, and your date is confirmed the moment your deposit goes through.', iToday: function (d) { return 'Today: ' + d + ' deposit to lock in your date.'; }, iSend: 'Reserve my date', iBadge: 'Instant booking', iLede: 'Four short steps. Standard events get their price right away and can be reserved online in minutes; special requests go to Tony for a custom quote.',
+      iEyebrow: function (n) { return 'Reservation no. ' + n; }, iTitle: 'Your date is held.', iBody: function (d) { return 'We are holding ' + d + ' for you while you sign the agreement and pay the deposit. Your booking is confirmed the moment your deposit goes through.'; },
+      iNext: 'Two minutes to finish', i1: 'Read and sign the agreement online.', i2: 'Pay the deposit by card.', i3: 'Get your confirmation. The truck is yours for the day.', iGo: 'Sign and pay now', iMail: 'We emailed you a private link to sign and pay. Open it soon: your hold is temporary. If you don’t see it, check your spam folder.',
       e: { date: 'Choose an open date on the calendar.', time: 'Choose when serving starts.', type: 'Choose the kind of event.', guests: 'Enter the number of guests.', min: function (n) { return 'Online requests start at ' + n + ' guests. For fewer, ask us in the chat.'; }, max: function (n) { return 'Online requests go up to ' + n + ' guests. For more, ask us in the chat.'; },
         city: 'Enter the city.', name: 'Enter your name.', email: 'Enter an email like name@example.com.', phone: 'Enter a phone number with at least 10 digits.' },
       failTitle: 'Your request was not sent', fail: 'Nothing was lost. Check your connection and try again, or ask us in the chat.', busy: 'Too many tries in a short time. Please wait a few minutes and send it again.', off: 'Online requests are not open yet. Tell us your date in the chat and we will help you there.', dateGone: 'That date was just taken. Please choose another one.', fix: 'Please check the highlighted answers.',
@@ -53,6 +56,9 @@
       ticket: 'Tu evento', tDate: 'Fecha', tTime: 'Hora', tEvent: 'Evento', tGuests: 'Invitados', tPlace: 'Lugar', tPack: 'Paquete', tMenu: 'Menú', blank: '—',
       est: 'Estimado', estNote: 'Es un estimado, no tu cuenta. Tony revisa cada evento y te envía el total final.', deposit: 'Depósito para apartar', noPay: 'Hoy no pagas nada.',
       estWait: 'Elige un paquete para ver un estimado.', change: 'Cambiar',
+      iTotal: 'Tu total', iDep: 'Depósito hoy', iBal: 'Saldo, antes del evento', iNote: 'Este es tu precio. Reserva ya: firma el acuerdo y paga el depósito en el siguiente paso, y tu fecha queda confirmada en cuanto se procesa tu depósito.', iToday: function (d) { return 'Hoy: depósito de ' + d + ' para asegurar tu fecha.'; }, iSend: 'Reservar mi fecha', iBadge: 'Reserva inmediata', iLede: 'Cuatro pasos cortos. Los eventos estándar reciben su precio al instante y se reservan en línea en minutos; las solicitudes especiales van con Tony para una cotización a la medida.',
+      iEyebrow: function (n) { return 'Reserva n.º ' + n; }, iTitle: 'Tu fecha está apartada.', iBody: function (d) { return 'Apartamos el ' + d + ' para ti mientras firmas el acuerdo y pagas el depósito. Tu reserva queda confirmada en cuanto se procesa tu depósito.'; },
+      iNext: 'Dos minutos para terminar', i1: 'Lee y firma el acuerdo en línea.', i2: 'Paga el depósito con tarjeta.', i3: 'Recibe tu confirmación. El camión es tuyo ese día.', iGo: 'Firmar y pagar ahora', iMail: 'Te enviamos por correo un enlace privado para firmar y pagar. Ábrelo pronto: el apartado es temporal. Si no lo ves, revisa el correo no deseado.',
       e: { date: 'Elige una fecha disponible en el calendario.', time: 'Elige a qué hora empezamos a servir.', type: 'Elige el tipo de evento.', guests: 'Escribe el número de invitados.', min: function (n) { return 'Las solicitudes en línea empiezan en ' + n + ' invitados. Si son menos, pregúntanos en el chat.'; }, max: function (n) { return 'Las solicitudes en línea llegan hasta ' + n + ' invitados. Si son más, pregúntanos en el chat.'; },
         city: 'Escribe la ciudad.', name: 'Escribe tu nombre.', email: 'Escribe un correo como nombre@ejemplo.com.', phone: 'Escribe un teléfono de al menos 10 dígitos.' },
       failTitle: 'Tu solicitud no se envió', fail: 'No se perdió nada. Revisa tu conexión e intenta de nuevo, o pregúntanos en el chat.', busy: 'Demasiados intentos en poco tiempo. Espera unos minutos y envíala de nuevo.', off: 'Las solicitudes en línea todavía no están abiertas. Dinos tu fecha en el chat y te ayudamos ahí.', dateGone: 'Esa fecha se acaba de ocupar. Elige otra, por favor.', fix: 'Revisa las respuestas marcadas.',
@@ -70,7 +76,7 @@
   var STORE = 'tc-plan', qs = new URLSearchParams(location.search);
   var a = { date: null, time: '', duration: '', type: '', guests: '', city: '', cityOther: '', address: '', venue: '', pack: null, menu: [], addOns: [], dietary: '', promo: '', name: '', email: '', phone: '', texts: false, message: '', website: '' };
   var PRIVATE = ['name', 'email', 'phone', 'website'];
-  var step = 1, errors = {}, rules = null, est = null, sending = false, failure = null, done = null, key = null;
+  var step = 1, errors = {}, rules = null, est = null, instant = false, sending = false, failure = null, done = null, key = null;
   try {
     var old = JSON.parse(sessionStorage.getItem(STORE) || 'null');
     if (old && old.a) { Object.keys(a).forEach(function (k) { if (typeof old.a[k] === typeof a[k] || k === 'date' || k === 'pack') a[k] = old.a[k]; }); key = old.key; }
@@ -116,10 +122,10 @@
     clearTimeout(estTimer);
     estTimer = setTimeout(function () {
       var mine = ++estNo;
-      if (!a.pack) { est = null; drawTicket(); return; }
+      if (!a.pack) { est = null; instant = false; drawTicket(); drawSend(); return; }
       post('/api/estimate', { packageId: a.pack, guests: /^\d{1,4}$/.test(a.guests) && Number(a.guests) > 0 ? Number(a.guests) : null, date: a.date, city: city(), durationMinutes: a.duration ? Number(a.duration) : null, addOns: a.addOns, promoCode: a.promo.trim() })
-        .then(function (r) { if (mine === estNo) { est = r.estimate; drawTicket(); drawPromo(); } })
-        .catch(function () { if (mine === estNo) { est = null; drawTicket(); drawPromo(); } });
+        .then(function (r) { if (mine === estNo) { est = r.estimate; instant = !!r.instant; drawTicket(); drawPromo(); drawSend(); } })
+        .catch(function () { if (mine === estNo) { est = null; instant = false; drawTicket(); drawPromo(); drawSend(); } });
     }, 250);
   }
   function post(url, body) {
@@ -210,7 +216,7 @@
       value: a.date,
       onPick: function (d) { a.date = d; clear('date'); save(); drawTicket(); estimate(); },
       onReady: function (d) {
-        rules = d.rules; if (window.TCAds) window.TCAds(d.ads);
+        rules = d.rules; if (window.TCAds) window.TCAds(d.ads); lede();
         // A date chosen earlier (or in the link) that is no longer open is not kept
         var s = (d.days.filter(function (x) { return x.date === a.date; })[0] || {}).state;
         if (a.date && s && !window.TCCalendar.free(s)) { a.date = null; save(); drawTicket(); draw(); }
@@ -290,13 +296,15 @@
     [stepDate, stepEvent, stepFood, stepYou][step - 1](body);
     var foot = el('div', 'fl-foot');
     if (step > 1) { var back = el('button', 'btn btn-ghost-dark', u().back); back.type = 'button'; back.addEventListener('click', function () { go(step - 1); }); foot.appendChild(back); }
-    var next = el('button', 'btn btn-primary btn-lg', sending ? u().sending : step === 4 ? u().send : u().next); next.type = 'submit'; next.disabled = sending;
+    var next = el('button', 'btn btn-primary btn-lg', sending ? u().sending : step === 4 ? (instant ? u().iSend : u().send) : u().next); next.type = 'submit'; next.disabled = sending; next.id = 'bk-send';
     foot.appendChild(next); form.appendChild(foot);
     form.addEventListener('submit', function (e) { e.preventDefault(); submit(); });
     if (focus === 'title') { h.focus({ preventScroll: true }); if (root.getBoundingClientRect().top < 0) root.scrollIntoView({ block: 'start' }); }
     if (focus === 'error') { var bad = document.getElementById('bk-' + Object.keys(errors)[0]); if (bad) { bad.focus({ preventScroll: true }); bad.scrollIntoView({ block: 'center' }); } }
     drawTicket();
   }
+  function lede() { var p = document.querySelector('[data-i18n="plan.lede"]'); if (p && rules && rules.instantBooking) p.textContent = u().iLede; }
+  function drawSend() { var b = document.getElementById('bk-send'); if (b && step === 4 && !sending) b.textContent = instant ? u().iSend : u().send; }
   function go(n) { step = n; errors = {}; failure = null; draw('title'); track('booking_step', { step: n }); }
   function submit() {
     if (sending) return;
@@ -331,13 +339,17 @@
   }
   function drawDone() {
     var w = el('div', 'fl-done');
-    w.appendChild(el('p', 'eyebrow', u().okEyebrow(done.requestNo)));
-    var h = el('h2', 'fl-title', u().okTitle); h.tabIndex = -1; w.appendChild(h);
-    w.appendChild(el('p', null, u().okBody(window.TCCalendar.longDate(a.date))));
-    w.appendChild(el('h3', null, u().okNext));
-    var ol = el('ol', 'fl-next'); [u().ok1, u().ok2, u().ok3].forEach(function (x) { ol.appendChild(el('li', null, x)); }); w.appendChild(ol);
+    var I = !!done.instant;
+    w.appendChild(el('p', 'eyebrow', I ? u().iEyebrow(done.bookingNo || done.requestNo) : u().okEyebrow(done.requestNo)));
+    var h = el('h2', 'fl-title', I ? u().iTitle : u().okTitle); h.tabIndex = -1; w.appendChild(h);
+    w.appendChild(el('p', null, (I ? u().iBody : u().okBody)(window.TCCalendar.longDate(a.date))));
+    w.appendChild(el('h3', null, I ? u().iNext : u().okNext));
+    var ol = el('ol', 'fl-next'); (I ? [u().i1, u().i2, u().i3] : [u().ok1, u().ok2, u().ok3]).forEach(function (x) { ol.appendChild(el('li', null, x)); }); w.appendChild(ol);
     var row = el('p', 'cal-actions');
-    if (done.demoLink) {
+    if (I) {
+      if (done.next) { var go2 = el('a', 'btn btn-primary btn-lg', u().iGo); go2.href = done.next; row.appendChild(go2); w.appendChild(row); if (done.demoLink) w.appendChild(el('p', 'fl-hint', u().okDemoNote)); }
+      else { w.appendChild(el('p', null, u().iMail)); var hb = el('a', 'btn btn-primary', u().okHome); hb.href = '/'; row.appendChild(hb); w.appendChild(row); }
+    } else if (done.demoLink) {
       var l = el('a', 'btn btn-primary', u().okDemo); l.href = done.demoLink; row.appendChild(l); w.appendChild(row); w.appendChild(el('p', 'fl-hint', u().okDemoNote));
     } else { w.appendChild(el('p', null, u().okMail)); var b = el('a', 'btn btn-primary', u().okHome); b.href = '/'; row.appendChild(b); w.appendChild(row); }
     root.appendChild(w);
@@ -349,7 +361,7 @@
     if (!ticket) return;
     var t = u(), p = packs().filter(function (x) { return x.id === a.pack; })[0];
     ticket.innerHTML = '';
-    var head = el('div', 'tk-head'); head.appendChild(el('span', 'tk-brand', 'TC Tacos')); head.appendChild(el('h2', 'tk-title', t.ticket)); ticket.appendChild(head);
+    var head = el('div', 'tk-head'); head.appendChild(el('span', 'tk-brand', 'TC Tacos')); head.appendChild(el('h2', 'tk-title', t.ticket)); if (instant && !done) head.appendChild(el('span', 'tk-badge', t.iBadge)); ticket.appendChild(head);
     var dl = el('dl', 'tk-rows');
     function row(k, v) { var d = el('div', v ? '' : 'is-blank'); d.appendChild(el('dt', null, k)); d.appendChild(el('dd', null, v || t.blank)); dl.appendChild(d); }
     row(t.tDate, a.date ? window.TCCalendar.longDate(a.date) : '');
@@ -365,15 +377,17 @@
       var ul = el('ul', 'tk-lines');
       est.lines.forEach(function (l) { var li = el('li'); li.appendChild(el('span', null, tx(l.description) + (l.quantity > 1 ? ' × ' + l.quantity : ''))); li.appendChild(el('span', null, (l.kind === 'discount' ? '−' : '') + money(l.lineTotalCents))); ul.appendChild(li); });
       m.appendChild(ul);
-      var tot = el('p', 'tk-total'); tot.appendChild(el('span', null, t.est)); tot.appendChild(el('strong', null, money(est.totalCents))); m.appendChild(tot);
-      var dep = el('p', 'tk-dep'); dep.appendChild(el('span', null, t.deposit)); dep.appendChild(el('span', null, money(est.depositCents))); m.appendChild(dep);
-      m.appendChild(el('p', 'tk-note', t.estNote));
+      var I = instant || (done && done.instant);
+      var tot = el('p', 'tk-total'); tot.appendChild(el('span', null, I ? t.iTotal : t.est)); tot.appendChild(el('strong', null, money(est.totalCents))); m.appendChild(tot);
+      var dep = el('p', 'tk-dep'); dep.appendChild(el('span', null, I ? t.iDep : t.deposit)); dep.appendChild(el('span', null, money(est.depositCents))); m.appendChild(dep);
+      if (I) { var bal = el('p', 'tk-dep'); bal.appendChild(el('span', null, t.iBal)); bal.appendChild(el('span', null, money(Math.max(0, est.totalCents - est.depositCents)))); m.appendChild(bal); }
+      m.appendChild(el('p', 'tk-note', I ? t.iNote : t.estNote));
     } else m.appendChild(el('p', 'tk-note', t.estWait));
-    if (!done) m.appendChild(el('p', 'tk-today', t.noPay));
+    if (!done) m.appendChild(el('p', 'tk-today', instant && est ? t.iToday(money(est.depositCents)) : t.noPay));
     ticket.appendChild(m);
   }
 
-  document.addEventListener('tc:lang', function () { errors = Object.keys(errors).length ? check(step) : {}; failure = null; draw(); });
+  document.addEventListener('tc:lang', function () { lede(); errors = Object.keys(errors).length ? check(step) : {}; failure = null; draw(); });
   document.addEventListener('tc:content', function () { if (!done && !sending && !root.contains(document.activeElement)) draw(); estimate(); });
   save(); draw(); estimate();
   track('booking_step', { step: 1 });

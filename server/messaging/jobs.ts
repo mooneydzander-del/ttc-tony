@@ -14,7 +14,7 @@ import { sendPush } from '../integrations/push.ts';
 
 const PUSH_MAX_FAILURES = 10;
 import { expireHolds } from '../domain/availability.ts';
-import { paidCents, type Booking } from '../domain/bookings.ts';
+import { flag, paidCents, type Booking } from '../domain/bookings.ts';
 import { reconcileCommission } from '../domain/commission.ts';
 import type { AutomationEvent } from '../domain/events.ts';
 import { businessReport } from '../domain/reports.ts';
@@ -92,9 +92,13 @@ async function handle(tx: Queryable, e: AutomationEvent): Promise<'calendar' | n
   const s = await load(tx, e);
   if (!s) return null;
   switch (e.event_type) {
-    case 'request.received':
-      if (s.request!.source === 'website') await tell(tx, 'customer.request_received', s, e.id);
+    case 'request.received': {
+      // An instant booking gets its own message (booking.created), not the 'Tony will send your quote' one.
+      const [instant] = await tx.query('select 1 from app.bookings where request_id = $1 and booked_instantly', [s.request!.id]);
+      if (s.request!.source === 'website' && !instant) await tell(tx, 'customer.request_received', s, e.id);
       await tell(tx, 'team.request_received', s, e.id); return null;
+    }
+    case 'booking.created': if (s.booking?.booked_instantly) await tell(tx, 'customer.instant_booking', s, e.id); return null;
     case 'quote.sent': await tell(tx, 'customer.quote_sent', { ...s, text: s.quote!.message_to_customer ?? '' }, e.id); return null;
     case 'quote.accepted': await tell(tx, 'team.quote_accepted', s, e.id); return null;
     case 'quote.declined': await tell(tx, 'team.quote_declined', { ...s, text: s.quote!.decline_reason ?? '' }, e.id); return null;
@@ -226,6 +230,13 @@ export async function dispatch(db: Db, limit = 50): Promise<JobResult> {
 export async function upkeep(db: Db): Promise<{ holdsExpired: number; quotesExpired: number; balanceReminders: number }> {
   return db.transaction(async (tx) => {
     const holdsExpired = await expireHolds(tx);
+    // Instant bookings left unpaid: the truck is free again. Tell the team once; the customer can still pay while a truck is free.
+    for (const b of await tx.query<{ id: string }>(
+      `select b.id from app.bookings b where b.booked_instantly and b.status = 'pending_review' and b.attention is null
+         and not exists (select 1 from app.reservation_holds h where h.booking_id = b.id and h.status = 'active')
+         and not exists (select 1 from app.payments p where p.booking_id = b.id and p.status in ('pending','succeeded') and p.kind = 'deposit' and (p.status = 'succeeded' or p.checkout_expires_at > now()))`)) {
+      await flag(tx, b.id, 'Instant booking not paid in time. The truck hold was released; the customer can still pay while a truck is free, or cancel it.');
+    }
     const quotes = await tx.query(`update app.quotes set status = 'expired' where status = 'sent' and valid_until < now() returning id`);
     await tx.query(`delete from app.portal_links where expires_at < now() - interval '30 days'`);
     let balanceReminders = 0;

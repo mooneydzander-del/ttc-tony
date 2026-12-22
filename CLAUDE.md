@@ -44,6 +44,8 @@ rebuilt in a **30-section development project**. Progress lives in
 - Packages (starting prices): Small $1,000, Standard $2,000, Large $3,000.
   Final price depends on guest count, menu, location and event details.
 - $200 deposit reserves a date; Tony reviews each booking and confirms the total.
+  (Instant booking, on `platform`, lets fully priced standard events skip that review;
+  it is off in live until Tony approves guest pricing. Do not claim it on the live site.)
 - Instagram https://www.instagram.com/tctacoscatering/ ·
   Facebook https://www.facebook.com/TCTacosCatering/
 - Unverified — do not state: Tony as owner, package inclusions, deposit payment
