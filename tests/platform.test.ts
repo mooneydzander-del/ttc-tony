@@ -366,7 +366,7 @@ test('commission settlement: owner records a hand payment once; failed and voide
   const xNo = Number((await one(demo, 'select booking_no from app.bookings where id = $1', [x.bookingId])).booking_no);
   const mine = (d0.settlement as Json[]).find((e) => Number(e.bookingNo) === xNo)!;
   assert.equal(mine.settlement, 'outstanding');
-  const entryNo = mine.entryNo as number, today = new Date().toISOString().slice(0, 10);
+  const entryNo = mine.entryNo as number, today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());  // business date, as the Manager sends it
   const pay = (o: Json, as = 'owner') => api('/api/manager/commissions', { as, body: { entryNos: [entryNo], amountCents: 5000, method: 'paypal', reference: 'DEMO-PP-' + entryNo, paidOn: today, ...o } });
   assert.equal((await pay({}, 'admin')).body.error.reason, 'owner_only');
   assert.equal((await pay({ amountCents: 4000 })).body.error.reason, 'amount_mismatch');

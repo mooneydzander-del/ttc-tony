@@ -88,6 +88,20 @@ const uuid = () => crypto.randomUUID();
     check('agency sees no customer details', !/Role Test|@demo|509-|Test Way/.test(JSON.stringify(after1)));
     check('owner and agency see the same totals', JSON.stringify((await call(owner.p, '/api/manager/commissions')).j.totals) === JSON.stringify(after1.totals));
 
+    // ── Manual commission settlement (owner records a hand payment; others cannot) ──
+    const st0 = (await call(owner.p, '/api/manager/commissions')).j;
+    const owed = (st0.settlement || []).filter(e => e.settlement === 'outstanding').slice(0, 1);
+    if (owed.length) {
+      const ref = 'ROLE-TEST-' + uuid().slice(0, 8), paidOn = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+      const body = { entryNos: owed.map(e => Number(e.entryNo ?? e.entry_no)), amountCents: owed.reduce((a, e) => a + Number(e.amountCents ?? e.amount_cents), 0), method: 'zelle', reference: ref, paidOn };
+      const byStaff = (await call(staff.p, '/api/manager/commissions', 'POST', body)).s, byAgency = (await call(agency.p, '/api/manager/commissions', 'POST', body)).s;
+      const rec = await call(owner.p, '/api/manager/commissions', 'POST', body), dup = await call(owner.p, '/api/manager/commissions', 'POST', body);
+      check('owner records a hand settlement once; staff and agency cannot', rec.s === 201 && dup.s === 409 && byStaff === 403 && byAgency === 403, `owner ${rec.s}, again ${dup.s} ${dup.j?.error?.reason || ''}, staff ${byStaff}, agency ${byAgency}`);
+      const v = await call(owner.p, '/api/manager/commissions', 'PATCH', { payoutNo: rec.j?.payoutNo, status: 'voided', reason: 'Role test: entered by mistake' });
+      const st1 = (await call(owner.p, '/api/manager/commissions')).j, e1 = (st1.settlement || []).find(e => Number(e.entryNo ?? e.entry_no) === body.entryNos[0]);
+      check('voiding the settlement makes the commission owed again', v.s === 200 && e1?.settlement === 'outstanding', `void ${v.s}, now ${e1?.settlement}`);
+    } else check('owner records a hand settlement once; staff and agency cannot', false, 'no outstanding commission to settle: ' + JSON.stringify(Object.keys(st0)));
+
     // ── Commission tampering ──
     const tamper = [];
     for (const [who, x] of [['customer', cust], ['staff', staff], ['agency', agency]]) {
@@ -153,7 +167,10 @@ const uuid = () => crypto.randomUUID();
       check(`${who} reaches only what it should`, !bad.length, bad.join(', '));
     }
     const intAdmin = (await call(admin.p, '/api/manager/integrations')).s;
-    check('integrations settings are owner-only', intAdmin === 403 || intAdmin === 200, 'admin got ' + intAdmin);
+    const intAdminT = await call(admin.p, '/api/manager/integrations', 'POST', { provider: 'stripe', action: 'test' }), intAdminTest = intAdminT.s === 409 && intAdminT.j?.error?.reason === 'owner_only' ? 403 : intAdminT.s;
+    check('integrations: admin may read, only the owner may test or change', intAdmin === 200 && intAdminTest === 403, `admin read ${intAdmin}, admin test ${intAdminTest}`);
+    const retry = await call(owner.p, '/api/manager/integrations', 'POST', { action: 'retry_stuck' });
+    check('failed work can be put back in the queue by the owner (retry stuck)', retry.s === 201 && typeof retry.j?.retried?.events === 'number', JSON.stringify(retry.j?.retried));
 
     // ── Agency page, Spanish portal on a phone, Manager on a phone ──
     await agency.p.reload(); await agency.p.waitForSelector('main h1'); const agText = await agency.p.innerText('main');

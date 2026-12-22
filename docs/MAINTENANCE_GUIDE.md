@@ -50,6 +50,8 @@ Always: `npm test` + `npm run typecheck`, push to a branch, check the preview, t
 
 ## Troubleshooting map
 
+Full symptom list: [TROUBLESHOOTING_AND_RECOVERY.md](TROUBLESHOOTING_AND_RECOVERY.md).
+
 | Where it fails | Look at |
 |----------------|---------|
 | Whole site down | Vercel → Deployments (build failed?) and `/api/health` |

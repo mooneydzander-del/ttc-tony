@@ -8,11 +8,13 @@ documents in this order.
 |---|----------|------------------|
 | 1 | [SYSTEM_OVERVIEW.md](SYSTEM_OVERVIEW.md) | First. The parts and how they fit, in plain words. |
 | 2 | [OWNER_TRAINING_GUIDE.md](OWNER_TRAINING_GUIDE.md) | To run, check, fix and update the platform yourself. |
-| 3 | [CLIENT_DEMO_GUIDE.md](CLIENT_DEMO_GUIDE.md) | Before meeting Tony: a 20-minute demo script. |
+| 3 | [CLIENT_DEMO_SCRIPT.md](CLIENT_DEMO_SCRIPT.md) | Before meeting Tony: the 25-minute demo, screen by screen, with a backup plan. |
+| 3b | [CLIENT_ONBOARDING_CHECKLIST.md](CLIENT_ONBOARDING_CHECKLIST.md) | Sitting with Tony: decisions, accounts, credentials, sandbox tests, launch approval. |
 | 4 | [CLIENT_QUICK_START.md](CLIENT_QUICK_START.md) | One page to hand to Tony. |
 | 5 | [INTEGRATION_SETUP_GUIDE.md](INTEGRATION_SETUP_GUIDE.md) | Connecting Stripe, PayPal, email, texts, Google Calendar, phone alerts, OpenAI and n8n. |
 | 6 | [PRODUCTION_LAUNCH_CHECKLIST.md](PRODUCTION_LAUNCH_CHECKLIST.md) | The day it goes live. |
-| 7 | [MAINTENANCE_GUIDE.md](MAINTENANCE_GUIDE.md) | Weekly checks, updates, backups, troubleshooting. |
+| 7 | [MAINTENANCE_GUIDE.md](MAINTENANCE_GUIDE.md) | Weekly checks, updates, backups. |
+| 7b | [TROUBLESHOOTING_AND_RECOVERY.md](TROUBLESHOOTING_AND_RECOVERY.md) | Symptom → check → fix, and recovery after an incident. |
 | 8 | [FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md) | What is proven, what is only simulated, what waits for Tony. |
 
 Older, more technical references (still accurate): [ARCHITECTURE.md](ARCHITECTURE.md),
@@ -42,7 +44,8 @@ people on the Vercel team can open it.
 5. Business facts (prices, policies, agreement text) come from Tony. Demo rules
    say "demo" in their names.
 
-What is left to do lives in one list: **Remaining actions** at the end of
-[FINAL_ACCEPTANCE_REPORT.md](FINAL_ACCEPTANCE_REPORT.md). Hosted demo passwords
-were rotated on 2026-12-20; the current ones are only in
-`.local/demo-credentials.hosted.json`.
+What is left to do lives in one list: [MANUAL_ACTIONS_REQUIRED.md](MANUAL_ACTIONS_REQUIRED.md).
+
+**Demo access:** direct links and every demo sign-in (hosted and local) are in
+the private, git-ignored file `.local/DEMO-ACCESS.md`. It is never copied into
+git or the handover ZIP. Hosted demo passwords were rotated on 2026-12-20.

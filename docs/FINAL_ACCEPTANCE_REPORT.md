@@ -1,7 +1,13 @@
-# Final acceptance report (2026-12-21, branch `platform`)
+# Final acceptance report (updated 2026-12-22, branch `platform`)
 
 Production (`main`, https://ttc-tony.vercel.app) and the live database
 `tc-tacos` were not changed. No real payment, email, text or calendar entry was made.
+
+**Client delivery sprint (2026-12-22):** see "Client delivery check (2026-12-22)"
+below: multi-role browser run 39/39 on the local demo (all five roles signed in
+through the real forms), hosted checks repeated, n8n running unattended
+(257 scheduled runs in the first day, none failed), a simulated hand settlement
+added to the hosted demo, stale secret files removed.
 
 Checks on the final commit: `npm test` 123/123, `npm run typecheck` clean,
 `node --check` on every tracked JS file, Spanish texts complete. On the hosted
@@ -66,22 +72,41 @@ None open. Status of the items reported earlier:
 - The four n8n workflows now run on schedule against the demo (every 5 minutes and daily 8:00). Unpublish them in n8n if the demo should stay quiet.
 - Supabase free-plan backups are short; confirm a backup plan before launch.
 - The agreement and policies are demo text; a lawyer must review Tony's real text.
-- The agency page was checked locally and through role tests, not by an agency person on the hosted preview.
+- The staff, customer and agency screens were exercised by the multi-role browser test on the local demo (same code), not signed in on the hosted preview: the assistant does not type passwords into hosted sites.
 - iPhone push alerts need iOS 16.4+ and the app installed to the home screen; not tried on a physical phone.
 - 17 old per-branch `DATABASE_URL` entries and a duplicate `APP_ORIGINS` remain in Vercel (harmless; tidy later).
-- `.local/demo-credentials.hosted.2026-12-15.json` holds older demo passwords that no longer work; delete it when convenient.
 
-## Remaining actions (the only list)
+## Remaining actions
 
-Yours:
-- [x] Vercel Preview variables, bypass, n8n credential (corrected through the n8n API on 2026-12-21, limited to the preview domain), all four workflows tested and published.
-- [ ] Sign in to the hosted Manager once by hand (owner, password from `.local/demo-credentials.hosted.json`), and the agency account once, to check the staff-side cycle on the hosted demo: send quote → customer accepts, signs, pays the simulated deposit → $50 entry → record a hand payment → refund. The assistant does not type passwords into hosted sites; every step passes in the automated tests on the same code.
-- [ ] Optional: revoke the n8n API key after the training (n8n → Settings → n8n API) and delete `.local/n8n-api-key.txt`; delete the stale `.local/demo-credentials.hosted.2026-12-15.json`.
+The single, current list is [MANUAL_ACTIONS_REQUIRED.md](MANUAL_ACTIONS_REQUIRED.md)
+("Still open"). Work through it with Tony using
+[CLIENT_ONBOARDING_CHECKLIST.md](CLIENT_ONBOARDING_CHECKLIST.md).
 
-Tony's, at or after the training:
-- [ ] Business decisions (CLIENT_QUICK_START): prices, inclusions, booking rules, cancellation text, agreement, commission terms and how the agency is paid.
-- [ ] Accounts: Stripe (and Connect, if the $50 should be automatic), PayPal, Resend, Twilio, Google, OpenAI. Test payment providers first with `npm run dev:sandbox`.
-- [ ] OK for migrations 0009–0011 on the live database and the merge to `main` (PRODUCTION_LAUNCH_CHECKLIST).
+## Client delivery check (2026-12-22)
+
+| Check | Where | Result |
+|---|---|---|
+| Five roles sign in through the real forms (owner, admin, staff, customer via private link, agency), isolated sessions | Local demo, `scripts/role-test.cjs` | PASS |
+| Request → quote → accept → sign → simulated deposit (duplicate ignored) → confirmed → truck held on the calendar | Local demo | PASS |
+| Exactly one $50 simulated commission; agency sees no customer details; owner and agency totals match | Local demo | PASS |
+| Owner records a hand settlement once (duplicate refused, staff and agency refused); voiding makes it owed again | Local demo (new check) | PASS |
+| Partial refund keeps the $50; full refund reverses it once; booking flagged | Local demo | PASS |
+| Close/reopen a date, full day closes itself, staff cannot close dates, booking pause and reopen, announcement on the website | Local demo | PASS |
+| Customer notification settings; email/SMS only in the simulated outbox | Local demo | PASS |
+| Each role reaches only its own pages; admin may read Connections, only the owner may test or change them | Local demo (stricter check) | PASS |
+| Failed work put back in the queue by the owner (Try stuck work again) | Local demo (new check) | PASS |
+| Portal in Spanish on a phone, Manager in Spanish, Manager on a phone (installable), no page errors | Local demo | PASS |
+| Health, database, content, availability, assistant, automation 401/200 | Hosted preview | 11/11 |
+| Pages | Hosted preview | 16/16 |
+| n8n: all four workflows active; 5-minute schedule 257 successful runs since 2026-12-21, none failed; daily upkeep 8:00 run succeeded | n8n instance | PASS |
+| Demo isolation: payments only `simulated`; no integration in live mode; emails `simulated`/`pending` (one seeded "sent" history record with no provider) | `tc-tacos-demo` | PASS |
+| Live database unchanged (8 migrations, 0001–0008) | `tc-tacos` (read-only check) | PASS |
+| Provider sandbox starts (environment live, own database), refuses a live Stripe key and a `DATABASE_URL` | Local | PASS |
+| Showcase: new request, outstanding quote, awaiting deposit, confirmed, upcoming, completed, simulated commissions, hand settlement `DEMO-ZELLE-0001`, 6 scheduled reminders | `tc-tacos-demo` | Present |
+
+Found and fixed: a unit test used the UTC date for a commission settlement and
+failed after 4 pm Pacific (`future_date`); it now uses the business date, as the
+Manager already does. No product bug.
 
 ## Hosted acceptance (2026-12-21)
 
@@ -112,11 +137,11 @@ Not done on the hosted preview (needs your sign-in, see Remaining actions): staf
 
 ## F. Client meeting instructions
 
-Follow [CLIENT_DEMO_GUIDE.md](CLIENT_DEMO_GUIDE.md): health check, owner sign-in
-from `.local/demo-credentials.hosted.json`, optional **Reset the demo**, then the
-six-step script (website → request → Tony's phone → customer portal → money and
-agency → decisions). Hand Tony [CLIENT_QUICK_START.md](CLIENT_QUICK_START.md).
-Say explicitly that every payment and commission in the demo is simulated.
+Follow [CLIENT_DEMO_SCRIPT.md](CLIENT_DEMO_SCRIPT.md) (25 minutes, screen by
+screen, with a backup plan). Sign-ins and links: `.local/DEMO-ACCESS.md`. Do not
+reset the demo before the meeting. Say explicitly that every payment and
+commission in the demo is simulated. Then use
+[CLIENT_ONBOARDING_CHECKLIST.md](CLIENT_ONBOARDING_CHECKLIST.md).
 
 ## G. Production activation instructions
 

@@ -1,6 +1,22 @@
 # QA report
 
-Branch `platform`, 2026-12-20, local demo database.
+Branch `platform`. Latest pass 2026-12-22 (client delivery check), earlier
+passes below. Newest first.
+
+## Client delivery check (2026-12-22)
+
+| Check | Result |
+|---|---|
+| `npm test` | 123 of 123 pass (one test fixed: it used the UTC date, failing after 4 pm Pacific) |
+| Typecheck | Clean |
+| Multi-role browser run, local demo (`node scripts/role-test.cjs`) | 39 of 39, including the new hand-settlement, admin-permission and stuck-work checks |
+| Hosted preview: `scripts/hosted-check.mjs` / pages | 11/11 / 16/16 |
+| n8n on the hosted demo | All four active; 257 scheduled runs since 2026-12-21, none failed; daily 8:00 upkeep succeeded |
+| Provider sandbox | Starts on its own database; refuses a live Stripe key and `DATABASE_URL` |
+| Secret scan | No known secret value in tracked files, history, the ZIP or scratch files |
+| Live database | Unchanged (8 migrations) |
+
+## Earlier pass (2026-12-20, local demo database)
 
 | Check | Result |
 |---|---|
@@ -66,7 +82,7 @@ sideways scrolling; Manager on a phone installable (manifest, 3 icons,
 standalone, service worker) and in Spanish; no page errors.
 
 ## n8n, simulated data (2026-12-20)
-All four stay unpublished.
+At the time unpublished; all four were verified on the hosted demo and published (demo only) on 2026-12-21.
 
 | Workflow | Result |
 |---|---|
@@ -137,7 +153,7 @@ Portal and Manager are hidden from search on purpose. Their 96 is the normal
 | Migration 0011 | Local and `tc-tacos-demo` (checksum equal to the file, RLS on both new tables); live untouched |
 | Hosted demo credentials | 7 rotated, old passwords rejected, 0 open sessions, 0 open portal links |
 | `scripts/hosted-check.mjs` | Local demo 9/11; the 2 automation checks report "secret not set" as designed |
-| n8n | No TC Tacos credentials exist yet; the four workflows stay unpublished |
+| n8n | (2026-12-20) No credentials yet; resolved 2026-12-21: verified and published for the demo |
 | Totals | `npm test` 121/121, typecheck clean |
 
 Not done here (needs you): the hosted preview check and the four-workflow run

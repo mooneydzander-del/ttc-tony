@@ -53,7 +53,7 @@ Browser ──> Vercel (static pages + one API function api/index.mjs)
                 │
                 ├──> Payment providers (Stripe / PayPal)  — off until connected
                 ├──> Email (Resend), texts (Twilio), Google Calendar, phone push — off until connected
-                └──> n8n (scheduled jobs + signed event receiver)  — unpublished until connected
+                └──> n8n (scheduled jobs + signed event receiver)  — demo copies published, calling only the protected preview
 ```
 
 - One backend and one database serve the website, portal, Manager and agency page.

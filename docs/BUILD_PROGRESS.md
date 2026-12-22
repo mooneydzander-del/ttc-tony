@@ -849,3 +849,16 @@ docs/FINAL_ACCEPTANCE_REPORT.md. Production and the live database unchanged.
   real Stripe test / PayPal sandbox payments on a separate local database;
   refuses live keys and `DATABASE_URL`, drops all messaging settings.
 - Tests 123/123, typecheck clean. Details: FINAL_ACCEPTANCE_REPORT.md.
+
+### 2026-12-22: client delivery sprint
+- Multi-role browser test extended (hand settlement, admin cannot test
+  connections, owner retries stuck work): 39/39 on the local demo.
+- Hosted: checks 11/11, pages 16/16; n8n unattended runs all successful;
+  simulated hand settlement `DEMO-ZELLE-0001` added to the hosted demo.
+- New docs: CLIENT_DEMO_SCRIPT (25 min), CLIENT_ONBOARDING_CHECKLIST,
+  TROUBLESHOOTING_AND_RECOVERY; integration guide reference card; stale
+  CLIENT_DEMO_GUIDE / OWNER_SETUP_CHECKLIST removed; MANUAL_ACTIONS rewritten.
+- Private demo access sheet `.local/DEMO-ACCESS.md` (git-ignored). Stale
+  credential files and the local n8n API key removed (revoke the key in n8n).
+- Test fix: settlement test uses the business date. Production and live DB unchanged.
+

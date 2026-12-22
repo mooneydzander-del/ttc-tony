@@ -13,7 +13,7 @@ database and website are untouched. Read this first when resuming.
 | 6 | `/portal` | Done, tested |
 | 7 | `/manager` installable app | Done, tested |
 | 8 | `/agency` earnings | Done, tested |
-| 9 | n8n workflows | Created, tested with simulated data, unpublished |
+| 9 | n8n workflows | Created, verified against the hosted demo, published for the demo only (2026-12-21) |
 | 10 | Browser tests, both languages, phone and desktop | Done: [QA_REPORT.md](QA_REPORT.md) |
 | 11 | Guides and manual actions | Done |
 

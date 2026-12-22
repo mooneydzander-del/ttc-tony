@@ -25,7 +25,7 @@ Abbreviation: **Env** = Vercel environment variable.
 
 ## n8n (scheduled jobs and the event receiver): your own infrastructure
 
-Workflows in the n8n instance (all **unpublished** today):
+Workflows in the n8n instance (all four **published for the demo only**, 2026-12-21; they call only the platform preview):
 
 | Workflow | ID | Does |
 |----------|----|------|
@@ -34,52 +34,44 @@ Workflows in the n8n instance (all **unpublished** today):
 | TC Tacos: daily upkeep | `qPE6Ehc8Pex8PPQ8` | 8:00 daily: reminders, follow-ups, expiries, commission check; weekly summary |
 | TC Tacos: failure alerts | `9XZlObJLl7WomxPr` | Any workflow failure becomes an alert in the Manager |
 
-Secrets were generated on 2026-12-20 into the git-ignored file
-`.local/automation-secrets.demo.json` (two independent 64-character values).
-Open it in your editor; copy each value straight into the field below.
+**Current demo setup (done, verified 2026-12-21/22).**
+- Vercel Preview (`platform`) holds `AUTOMATION_SECRET`, `N8N_WEBHOOK_SECRET`
+  and `N8N_WEBHOOK_URL`; the git-ignored `.local/automation-secrets.demo.json`
+  holds the same two secrets.
+- n8n credential **"TC Tacos Demo - Hosted Automation"** (Custom Auth) sends the
+  Bearer secret plus the Vercel `x-vercel-protection-bypass` header, and is
+  **restricted to the preview domain** (allowed domains). The HMAC credential
+  signs and checks events.
+- Proven on the hosted demo: scheduled runs every 5 minutes (257 successful runs
+  in the first day, none failed), the 8:00 daily upkeep, signed events accepted,
+  forged and 15-minute-old events refused, a wrong secret answered 401, and a
+  deliberate failure retried 3 times and alerted 4 team members in the Manager.
 
-**Step A: Vercel (Preview, branch `platform`)**
-- Env `AUTOMATION_SECRET` = the file's `AUTOMATION_SECRET`.
-- Env `N8N_WEBHOOK_SECRET` = the file's `N8N_WEBHOOK_SECRET`.
-- Env `N8N_WEBHOOK_URL` = `https://devoted-cedar-831191.hostingersite.com/webhook/tc-tacos-events`
-  (the event receiver's Production URL; it answers only after the workflow is published).
-- Mark the first two **Sensitive**. Redeploy.
+**For production later (do not reuse the demo credential):**
+1. Generate two new 64-character secrets; put them in Vercel **Production**
+   (`AUTOMATION_SECRET`, `N8N_WEBHOOK_SECRET`, `N8N_WEBHOOK_URL`), marked Sensitive.
+2. In n8n create a **new** Custom Auth credential with only the Bearer header
+   (production is public, no bypass) and allowed domain `ttc-tony.vercel.app`
+   (or the final domain), and a new Crypto credential for the event secret.
+3. Duplicate the four workflows as "(live)", point their HTTP Request nodes at
+   the production address and the new credentials, unpublish the demo copies,
+   run each live copy once by hand, then publish.
+4. Manager (live) → Connections → n8n → Test connection.
+   **Expected:** "n8n accepted a signed test event."
+5. Common errors: 401 = the Bearer secret differs from Vercel (re-copy, redeploy);
+   403/HTML login page = the preview bypass header is missing (demo only);
+   "Domain not allowed" in n8n = the credential's allowed domains omit the address;
+   event receiver 401 = `N8N_WEBHOOK_SECRET` differs between Vercel and n8n.
 
-**Step B: n8n credentials** (n8n → Credentials → Create)
-1. Type **Crypto** ("HMAC secret"), name `TC Tacos demo event secret`, secret =
-   `N8N_WEBHOOK_SECRET`. Open "TC Tacos: event receiver" → node **Work out the
-   signature** → select this credential.
-2. Type **Header Auth / Bearer Auth** ("HTTP Bearer"), name `TC Tacos demo
-   automation`, token = `AUTOMATION_SECRET`. Select it in every **HTTP Request**
-   node of the four workflows.
-3. In the same HTTP Request nodes replace `https://YOUR-SITE-ADDRESS` with the site
-   address (demo: the preview address; live: `https://ttc-tony.vercel.app`).
-
-**Step C: let n8n through the preview protection (your decision).**
-The demo preview requires a Vercel login, which n8n cannot do. Options:
-- *Vercel → Settings → Deployment Protection → Protection Bypass for Automation*:
-  creates a secret that n8n sends as the header `x-vercel-protection-bypass`.
-  Protection stays on for people; only requests carrying the secret pass.
-  Add it to the HTTP Request nodes as a header (store it as an n8n credential).
-- Or test n8n only against production after launch (no bypass needed: production is public).
-
-**Step D: test, then publish.** In n8n run "TC Tacos: events and messages"
-once by hand. **Expected:** "Process events and send messages" answers 200 with
-counts. In the Manager press **Test connection** on n8n. **Expected:** "n8n
-accepted a signed test event." Then publish the workflows (demo first).
-
-Already proven (2026-12-20, n8n executions 46–48, simulated input): a genuine
-recent event is accepted and triggers the commission check; a forged signature
-and a 13-minute-old event are refused. Executions 42–45 proved the schedule,
-stuck-work alert and failure-alert paths. Replays inside the 5-minute window
-are harmless: the website ignores repeated events (idempotency keys) and the
-commission check only reads.
+Replays inside the 5-minute window are harmless: the website ignores repeated
+events (idempotency keys) and the commission check only reads.
 
 **Changing an n8n credential later (2026-12-21 state):** the credential
 "TC Tacos Demo - Hosted Automation" (Custom Auth, allowed domain: the preview
 only) was written through n8n's REST API (`PATCH /api/v1/credentials/<id>`)
-with an n8n API key kept in `.local/n8n-api-key.txt`. All four workflows are
-published for the demo. For production, create a separate credential for the
+with a temporary n8n API key. The local copy of that key was deleted on
+2026-12-22; revoke the key itself in n8n → Settings → n8n API (it is not used by
+the workflows). Create a new key only when a credential must change again. For production, create a separate credential for the
 production address; never reuse the demo one.
 
 ---
@@ -174,6 +166,31 @@ Connections → Ad conversion tracking → Google tag ID (`G-…`/`AW-…`) and/
 pixel ID. No secret. Live only.
 
 ---
+
+## Reference card: every service at a glance
+
+"Test" = Manager → More → Connections → the service → **Test connection** (reads
+only). "E2E" = the end-to-end proof to run in the provider sandbox
+(`npm run dev:sandbox`) or, for messaging, on the live site after launch with
+Tony's own phone/email as the only recipient. Secrets go only into Vercel
+environment variables (or `.local/sandbox.env` for the local sandbox).
+
+| Service | Account needed (who owns it) | Exact credential names | Where to get them | Permissions | E2E proof and expected result | Common errors → fix |
+|---|---|---|---|---|---|---|
+| **Stripe Connect** (cards) | Platform Stripe account with Connect (agency/platform owner) + Tony's Stripe account, onboarded and connected | `STRIPE_SECRET_KEY` (`sk_test_`/`sk_live_`), `STRIPE_WEBHOOK_SECRET` (`whsec_`); Connections: Stripe account ID `acct_…` | Dashboard → Developers → API keys / Webhooks; Connect → Accounts | Secret key of the platform; webhook "Listen to events on Connected accounts" | Sandbox: book → accept → pay with `4242 4242 4242 4242` → booking Confirmed, $200 paid, Stripe shows a $50 application fee; full refund returns the fee and the statement shows the reversal | "Cannot take card payments yet" = onboarding unfinished; webhook 400 = wrong `whsec_`; no fee = Tony's account not connected to the platform |
+| **PayPal** | Tony's PayPal Business account; developer app | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID`; Connections: Environment `sandbox`/`live` | developer.paypal.com → Apps & Credentials (Sandbox, later Live) → app → Webhooks | App with Checkout; webhook events listed above | Sandbox buyer pays the deposit → Confirmed; commission shows **Owed, not paid yet**; sandbox refund → reversal | 401 = sandbox keys with Environment `live` (or the reverse); webhook ignored = wrong webhook ID |
+| **Apple Pay / Google Pay** | Comes with Stripe (no separate account) | none | Stripe Dashboard → Settings → Payment methods | Apple Pay needs Stripe's domain verification for the live domain (Stripe does this for its hosted page) | On an iPhone/Android with a card in the wallet, the Stripe payment page shows the wallet button | Button missing = wallet disabled in Stripe, or the device has no card |
+| **Resend email** | Resend account + a domain Tony controls | `EMAIL_API_KEY`, `EMAIL_FROM`; Connections: reply-to address | resend.com → Domains (DNS records) → API Keys | Sending access | After launch: a test request with Tony's email → the confirmation arrives, from the verified domain, not in spam | "Domain not verified" = DNS records missing/propagating; 403 = key lacks sending access |
+| **Twilio SMS** | Twilio account, SMS number, **A2P 10DLC** registration (days) | `SMS_ACCOUNT_ID` (`AC…`), `SMS_API_KEY` (Auth Token), `SMS_FROM` (`+1…`) | console.twilio.com → Account info; Phone numbers; Messaging → Regulatory compliance | Number with SMS capability | After A2P approval: a booking for Tony's own number with texts ticked → the text arrives | Error 30034/30007 = A2P not approved/filtered; trial accounts reach only verified numbers |
+| **Google Calendar** | Google Cloud project + service account; Tony's Google Calendar | `GOOGLE_SERVICE_ACCOUNT_JSON` (whole key file); Connections: Calendar ID | console.cloud.google.com → Calendar API → Service accounts → Keys | Calendar shared with the service account: **Make changes to events** | Confirm a booking → the event appears in Tony's calendar; cancel → it disappears | "Cannot see that calendar" = sharing missing; 403 = API not enabled |
+| **Phone push** | none (keys generated locally) | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:…`) | `npx web-push generate-vapid-keys` | Browser permission on the phone | Manager installed to the home screen → More → Notifications on → a new request makes the phone buzz | Nothing on iPhone = iOS < 16.4 or the app was not opened from the home screen |
+| **OpenAI** (optional) | OpenAI platform account with billing and a monthly limit | `OPENAI_API_KEY`; Connections: model name | platform.openai.com → API keys | Project key with model access | Chat: "How much does it cost?" → answer quotes the database prices, nothing invented | 401 = wrong key; 404 model = model name not available to the key; 429 = limit reached |
+| **n8n** | The existing n8n instance (Hostinger) | Vercel: `AUTOMATION_SECRET`, `N8N_WEBHOOK_SECRET`, `N8N_WEBHOOK_URL`; n8n: Custom Auth + Crypto credentials | Generated (64 random characters); see the n8n section | Credential limited to the site's domain | Run "events and messages" by hand → 200 with counts; Manager Test → "n8n accepted a signed test event" | See the n8n section |
+
+What is **verified** today: n8n against the hosted demo (real runs). What is
+**not verified with a real provider**: Stripe, PayPal, Apple/Google Pay,
+Resend, Twilio, Google Calendar, push, OpenAI — no accounts exist yet; their
+code passes tests against simulated provider answers only.
 
 ## Testing real providers safely (provider sandbox)
 
