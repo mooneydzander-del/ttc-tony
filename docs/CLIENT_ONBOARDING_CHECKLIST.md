@@ -71,6 +71,12 @@ Tony signs in himself. Create in **test/sandbox mode first** wherever offered.
 
 ## D. Sandbox testing  [Us, with Tony for the phone checks]
 
+Already proven without accounts (see "Integration status" in
+FINAL_ACCEPTANCE_REPORT.md): signatures, duplicates, out-of-order and partial
+refunds, the one-time $50 fee on the request, push failure handling. What is
+left below is what only the real provider can show.
+
+
 - [ ] Payments in the local provider sandbox (`npm run sandbox:setup`, then
   `npm run dev:sandbox`; refuses live keys and hosted databases): book → accept →
   pay with Stripe test card `4242 4242 4242 4242` or a PayPal sandbox buyer →
@@ -80,7 +86,9 @@ Tony signs in himself. Create in **test/sandbox mode first** wherever offered.
 - [ ] Connections → **Test connection** passes for each connected service.
 - [ ] Email and text: send to Tony's own address/number only.
 - [ ] Google Calendar: a confirmed test booking appears in his calendar.
-- [ ] Phone alerts: a test request makes his phone buzz.
+- [ ] Phone alerts: a test request makes his phone buzz (VAPID keys in Vercel, Manager installed from the HTTPS address).
+- [ ] Apple Pay on an iPhone and Google Pay in Chrome appear on the Stripe page (switch them on in Stripe → Payment methods).
+- [ ] Text messages only after Twilio approves the A2P 10DLC registration.
 
 ## E. Production preparation  [Us]
 

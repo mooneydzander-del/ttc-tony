@@ -222,10 +222,15 @@ export const push = endpoint({
     const i = describe(row);
     return { mode: i.effective, publicKey: i.effective === 'live' ? process.env.VAPID_PUBLIC_KEY : null, devices: await tx.query(`select id, device, created_at as "createdAt", last_sent_at as "lastSentAt" from app.push_subscriptions where user_id = $1 order by created_at`, [p.userId]) };
   }),
-  POST: async ({ read, p, ctx }) => {
+  POST: async ({ db, p, ctx }) => {
     const i = parse(v.object({ endpoint: v.string({ min: 10, max: 1000 }), p256dh: v.string({ min: 80, max: 100, pattern: /^[A-Za-z0-9_-]+$/ }), auth: v.string({ min: 16, max: 40, pattern: /^[A-Za-z0-9_-]+$/ }), device: v.optional(v.string({ max: 200 })) }), await ctx.json());
     if (!isPushEndpoint(i.endpoint)) throw conflict('This browser cannot receive notifications.', 'push_unsupported');
-    return read(async (tx) => { await tx.query(`insert into app.push_subscriptions (user_id, endpoint, p256dh, auth, device) values ($1, $2, $3, $4, $5) on conflict (endpoint) do nothing`, [p.userId, i.endpoint, i.p256dh, i.auth, i.device ?? null]); });
+    // One phone, one person: holding the browser's subscription (endpoint + keys) proves it is this device, so it moves to
+    // whoever turned alerts on last. A shared phone must never keep showing the previous person's notifications.
+    await db.transaction((tx) => tx.query(
+      `insert into app.push_subscriptions (user_id, endpoint, p256dh, auth, device) values ($1, $2, $3, $4, $5)
+       on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, device = excluded.device, failures = 0`,
+      [p.userId, i.endpoint, i.p256dh, i.auth, i.device ?? null]), { actorType: 'user', actorId: p.userId, requestId: ctx.requestId });
   },
   DELETE: ({ read, p, q }) => read(async (tx) => { await tx.query('delete from app.push_subscriptions where id = $1 and user_id = $2', [id(q), p.userId]); }),
 });

@@ -151,7 +151,13 @@ export function settle(db: Db, provider: 'stripe' | 'paypal' | 'simulated', e: P
       return done('applied', null, pay.id);
     }
     // Refund. The provider reports the running total, so one started here and its notification are never counted twice.
-    if (pay.status !== 'succeeded' && pay.status !== 'refunded') return done('ignored', `Payment is ${pay.status}.`, pay.id);
+    // Providers do not promise order: a refund can arrive before the payment it belongs to. Refuse it without
+    // recording it (the transaction rolls back), so the provider delivers it again once the payment is in.
+    if (pay.status === 'pending') throw new ApiError('CONFLICT', 'The payment this refund belongs to has not arrived yet. Send it again later.', undefined, 'retry_later');
+    if (pay.status !== 'succeeded' && pay.status !== 'refunded') {
+      if (pay.booking_id) await flag(tx, pay.booking_id, `${provider} reported a refund for a payment marked ${pay.status}. Check it in ${provider}.`);
+      return done('ignored', `Payment is ${pay.status}.`, pay.id);
+    }
     const known = await tx.query<Payment>(`select * from app.payments where refund_of = $1 and status in ('pending','succeeded') order by created_at`, [pay.id]);
     const extra = Math.min(e.amountCents ?? 0, pay.amount_cents) - known.reduce((a, r) => a + r.amount_cents, 0);
     if (extra <= 0) return done('ignored', 'Refund already recorded.', pay.id);

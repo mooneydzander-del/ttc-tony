@@ -165,6 +165,7 @@ textarea.fl-input { resize: vertical; line-height: 1.5; }
   .pt-quote { padding: 16px; }
   .pt-card .btn-lg { width: 100%; }
 }
+.pt-stamp { margin: 0 0 1rem; padding: .5rem .75rem; border: 2px solid currentColor; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; font-size: .8rem; }
 @media print { .site-header, .footer, .mobile-bar, .chat { display: none !important; } .pt-paper { max-height: none; } }
 
 /* Private pages have no dark hero behind the navigation */

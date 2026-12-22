@@ -9,12 +9,49 @@ through the real forms), hosted checks repeated, n8n running unattended
 (257 scheduled runs in the first day, none failed), a simulated hand settlement
 added to the hosted demo, stale secret files removed.
 
-Checks on the final commit: `npm test` 123/123, `npm run typecheck` clean,
+Checks on the final commit: `npm test` 126/126, `npm run typecheck` clean,
 `node --check` on every tracked JS file, Spanish texts complete. On the hosted
 **preview** (2026-12-21, demo database `tc-tacos-demo`, migration 0011):
 `scripts/hosted-check.mjs` 11/11, 16/16 pages, public booking cycle 14/14, and
 all four n8n workflows tested against it and **published (demo only)**. See
 "Hosted acceptance (2026-12-21)" below.
+
+## Integration status (2026-12-22, integration gap sprint)
+
+No provider test credentials exist yet: `.local` has no `sandbox.env`, and
+Vercel Preview and Production hold no Stripe, PayPal, Resend, Twilio, Google, VAPID or
+OpenAI keys. So **no integration has been tested against a real provider**.
+Instead, every flow that does not need an account was tested
+with provider-shaped messages (real Stripe signature scheme, PayPal order and
+capture bodies, RFC 8291 push encryption, VAPID tokens).
+
+| Integration | Status | What was proven / what is missing |
+|---|---|---|
+| Stripe Checkout (deposit, balance) | Implemented, awaiting credentials · verified through simulation only | Checkout request: charge on Tony's connected account (`Stripe-Account`), retry-safe idempotency key, $50 `application_fee_amount` on the deposit only, none on the balance, Spanish locale; a second click reuses the open page |
+| Stripe webhooks | Verified through simulation only | Signature: wrong secret, old timestamp, tampered body and missing header all refused (401). Duplicates counted once; a decline after a payment cannot undo it; **a refund that arrives before its payment is now refused (409) so Stripe re-sends it** (fixed in this sprint; it used to be dropped) |
+| Stripe refunds and reconciliation | Verified through simulation only | Running-total partial refunds (50 → 120 → 200) each recorded once; payment intent kept as the reference; commission kept after a partial refund, reversed once only when everything paid is refunded |
+| Stripe Connect onboarding | Not implemented in the app (by design) | Tony connects his account in Stripe; the Manager stores the account ID and its connection test refuses an account that cannot take charges. Needs Stripe verification of Tony's business |
+| $50 application fee actually collected | Requires provider approval / business verification | Only Stripe can show the fee arriving; until then the Manager calls it "simulated" (demo) or "owed" |
+| PayPal checkout, capture, refunds | Implemented, awaiting credentials · verified through simulation only | Sandbox API only in tests; order body ($200.00, custom id, Spanish locale, retry-safe request id); approved → captured once; declined capture leaves the booking unpaid and retryable; an abandoned page is never reused; out-of-order refund re-sent and counted once; forged webhooks refused |
+| PayPal commission | Not implemented (no automatic transfer) | PayPal pays TC Tacos in full; the $50 stays "owed" and is settled by hand (recorded in the Manager) |
+| Apple Pay / Google Pay | Requires provider approval and physical device testing | No wallet code of our own: they appear on Stripe's hosted Checkout page when enabled in Stripe. Apple Pay needs Stripe's domain registration for `checkout.stripe.com` (handled by Stripe) and a real iPhone/Mac with a card; Google Pay needs Chrome with a saved card |
+| Phone app (PWA) | Verified locally | Manifest (standalone, 3 icons incl. maskable), service worker (never caches `/api`), installable check passes in the browser run; session cookie survives app restarts (`__Host-`, HttpOnly, Secure) |
+| Push notifications | Verified through simulation only · requires physical device testing | Encryption and VAPID verified cryptographically; delivery: sent / 410 gone (removed) / repeated failures (removed after 10, **added this sprint**) / no phone accepted → "failed". **Fixed this sprint: on a shared phone the subscription now moves to whoever turned alerts on last** (it used to stay with the previous person). Customers cannot register phones; the demo never contacts a push service. A real phone needs VAPID keys + HTTPS |
+| Google Calendar | Implemented, awaiting credentials · verified through simulation only | Fixed event id per booking (no duplicates), update-or-create on move, removal on cancel, Pacific time zone, unshared-calendar error explained. Needs a service account and a calendar shared with it; the assistant did not touch any personal calendar |
+| Email (Resend) | Implemented, awaiting credentials · verified through simulation only | Idempotency key = message id, retry on server errors, no retry on a rejected address, private link only in the sent copy, blocked while disconnected, demo simulated |
+| SMS (Twilio) | Implemented, awaiting credentials · requires provider approval | Same retry rules; texts are opt-in. US texting needs Twilio A2P 10DLC registration (days) |
+| AI assistant | Verified through simulation only (no API key) | Answers come from the database (prices, open dates, announcements, rules), admits unknown policies, falls back to the database answer when the model fails. The website chat (n8n) still uses fixed prices until Tony approves its text |
+| Agreements | Verified locally | Draft → approved → new version (approved text cannot be edited), hash check before signing, signer name, time, IP and browser stored, "Print or save". **Added this sprint: in the demo every agreement carries a bilingual "DEMO: not a real agreement" stamp, also on paper**. Real wording needs Tony's (and ideally a lawyer's) approval |
+| n8n automation | Verified with the actual provider (demo) | Four demo workflows published and running on Tony's n8n instance (unchanged this sprint) |
+
+**Security review (this sprint):** certificate verification, scrypt passwords,
+hashed session tokens with `__Host-` cookies, lockout and per-network throttling,
+database rate limits (requests, assistant, private links, portal messages),
+row-level security per role, signed webhooks, secrets only in Vercel and the
+git-ignored `.local/`, `nosniff` / frame / referrer / permissions headers. Not
+added: a Content-Security-Policy (it would need testing with the ad tags and
+chat, and belongs to the launch checklist). Backups: Supabase's daily backups
+on a paid plan; take a manual backup before the live migrations (checklist E).
 
 ## A. Fully implemented and verified
 

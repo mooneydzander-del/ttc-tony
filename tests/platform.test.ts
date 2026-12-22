@@ -14,11 +14,12 @@ import { migrate } from '../server/db/migrate.ts';
 import { seedCatalog } from '../server/db/catalog.ts';
 import { initDatabaseEnvironment, useDatabase } from '../server/env.ts';
 import { provisionAccount } from '../server/auth/service.ts';
+import type { Principal } from '../server/auth/authz.ts';
 import { provisionDemo, resetDemo, type DemoCredential } from '../server/demo/seed.ts';
 import { addDays, dayBounds, localInstant, today, weekday } from '../server/domain/time.ts';
 import { findDate } from '../server/domain/assistant.ts';
 import { priceEvent, type Catalog, type Rule } from '../server/domain/pricing.ts';
-import { settle } from '../server/domain/payments.ts';
+import { settle, startCheckout } from '../server/domain/payments.ts';
 import { reconcileCommission } from '../server/domain/commission.ts';
 import { dispatch, processEvents, upkeep } from '../server/messaging/jobs.ts';
 import { setHttp } from '../server/integrations/registry.ts';
@@ -722,6 +723,97 @@ test('stripe: signed webhooks only; deposit confirms, takes the $50 fee once, re
   assert.equal(verifyStripeSignature('{}', 'nonsense', 'x'), false);
 });
 
+test('stripe protocol: checkout carries one $50 fee, decline and retry, out-of-order and duplicate events, partial refunds, balance without a second fee', async () => {
+  const cust = await provisionAccount(live, { role: 'customer', email: `${key()}@example.invalid`, fullName: 'Stripe Protocol Test', password: 'stripe-protocol-pass-9' });
+  const p: Principal = { userId: cust.userId, role: 'customer', email: 'x@example.invalid', fullName: 'Stripe Protocol Test', customerId: cust.customerId, staffId: null, sessionId: 'test', mustChangePassword: false };
+  const d = freeDate(260 + n);
+  const b = await one<{ id: string }>(live, `insert into app.bookings (customer_id, status, event_type, event_date, event_starts_at, event_ends_at, guest_count, total_cents, deposit_cents)
+     values ($1, 'pending_review', 'other', $2, $3, $4, 50, 100000, 20000) returning id`, [cust.customerId, d, localInstant(d, '12:00'), localInstant(d, '15:00')]);
+  await live.query(`insert into app.contracts (booking_id, status, title, body, sent_at, signed_at, signer_name) values ($1, 'signed', 'Test agreement', 'Test', now(), now(), 'Stripe Protocol Test')`, [b.id]);
+  await live.query(`update app.commission_terms set is_active = true, agreed_at = now(), agreed_by = $1 where id`, [cust.userId]);
+  await live.query(`update app.integration_settings set mode = 'live', config = '{"accountId":"acct_test"}' where provider = 'stripe'`);
+  await live.query(`update app.integration_settings set mode = 'live', config = '{"provider":"stripe"}' where provider = 'payments'`);
+  const sent: { path: string; form: URLSearchParams; headers: Record<string, string> }[] = [];
+  setHttp(async (url, init) => {
+    const u = String(url);
+    assert.ok(u.startsWith('https://api.stripe.com/v1/'), `unexpected call ${u}`);
+    const form = new URLSearchParams(String(init!.body));
+    sent.push({ path: u.slice(26), form, headers: init!.headers as Record<string, string> });
+    const n = sent.length;
+    return new Response(JSON.stringify(u.endsWith('/refunds') ? { id: `re_${n}` } : { id: `cs_${n}`, url: `https://checkout.stripe.com/c/pay/cs_${n}` }), { status: 200 });
+  });
+  const send = (event: Json) => {
+    const raw = JSON.stringify(event), t = Math.floor(Date.now() / 1000);
+    const sig = createHmac('sha256', ENV.STRIPE_WEBHOOK_SECRET).update(`${t}.${raw}`).digest('hex');
+    return api('/api/webhooks/stripe', { raw, origin: null, headers: { 'stripe-signature': `t=${t},v1=${sig}` } });
+  };
+  const session = (id: string, paymentId: string, extra: Json) => ({ id, account: 'acct_test', data: { object: { metadata: { payment_id: paymentId }, ...extra } } });
+  const pay = (id: string) => one<Json>(live, 'select * from app.payments where id = $1', [id]);
+  const ledger = () => live.query<{ kind: string; status: string; amount_cents: number }>('select kind, status, amount_cents from app.commission_entries where booking_id = $1 order by created_at, kind', [b.id]);
+  try {
+    await inLive(async () => {
+      // 1. Deposit checkout: direct charge on Tony's account, $50 application fee, retry-safe.
+      const first = await startCheckout(live, p, { bookingId: b.id, kind: 'deposit', language: 'en' }, 'test');
+      const c1 = sent.at(-1)!;
+      assert.equal(c1.path, 'checkout/sessions');
+      assert.equal(c1.headers['Stripe-Account'], 'acct_test', 'the charge belongs to TC Tacos');
+      assert.equal(c1.headers['Idempotency-Key'], `checkout-${first.paymentId}`);
+      assert.equal(c1.form.get('line_items[0][price_data][unit_amount]'), '20000');
+      assert.equal(c1.form.get('payment_intent_data[application_fee_amount]'), '5000');
+      assert.equal(c1.form.get('payment_intent_data[metadata][payment_id]'), first.paymentId);
+      assert.equal((await startCheckout(live, p, { bookingId: b.id, kind: 'deposit', language: 'en' }, 'test')).url, first.url, 'a second click reuses the open page');
+      assert.equal(sent.length, 1);
+      // 2. Declined: payment failed, booking unpaid; invalid and tampered signatures are refused.
+      const declined = session('evt_d1', first.paymentId, { }); (declined as Json).type = 'checkout.session.async_payment_failed';
+      const tampered = JSON.stringify({ ...declined, id: 'evt_t' });
+      const t = Math.floor(Date.now() / 1000), goodSig = createHmac('sha256', ENV.STRIPE_WEBHOOK_SECRET).update(`${t}.${JSON.stringify(declined)}`).digest('hex');
+      assert.equal((await api('/api/webhooks/stripe', { raw: tampered, origin: null, headers: { 'stripe-signature': `t=${t},v1=${goodSig}` } })).status, 401, 'a signature for another body is refused');
+      assert.equal((await api('/api/webhooks/stripe', { raw: tampered, origin: null })).status, 401, 'no signature header');
+      assert.equal((await send(declined)).body.result, 'applied');
+      assert.equal((await pay(first.paymentId)).status, 'failed');
+      assert.equal((await one(live, 'select status from app.bookings where id = $1', [b.id])).status, 'pending_review');
+      // 3. Retry opens a new page; its refund arrives before the payment (out of order) and is redelivered later.
+      const retry = await startCheckout(live, p, { bookingId: b.id, kind: 'deposit', language: 'en' }, 'test');
+      assert.notEqual(retry.paymentId, first.paymentId);
+      assert.equal(sent.at(-1)!.form.get('payment_intent_data[application_fee_amount]'), '5000');
+      const early = { id: 'evt_r1', type: 'charge.refunded', account: 'acct_test', data: { object: { payment_intent: 'pi_9', metadata: { payment_id: retry.paymentId }, amount_refunded: 5000 } } };
+      const tooEarly = await send(early);
+      assert.equal(tooEarly.status, 409, 'not recorded, so Stripe sends it again');
+      const paid = { ...session('evt_p1', retry.paymentId, { payment_status: 'paid', payment_intent: 'pi_9', amount_total: 20000 }), type: 'checkout.session.completed' };
+      assert.equal((await send(paid)).body.result, 'applied');
+      assert.equal((await send(paid)).body.result, 'duplicate');
+      assert.equal((await send({ ...declined, id: 'evt_d2', data: { object: { metadata: { payment_id: retry.paymentId } } } })).body.result, 'ignored', 'a late decline cannot undo a payment');
+      const ok1 = await pay(retry.paymentId);
+      assert.deepEqual([ok1.status, ok1.provider_payment_id, ok1.commission_cents], ['succeeded', 'pi_9', 5000], 'the payment intent is kept for refunds and reconciliation');
+      assert.equal((await one(live, 'select status from app.bookings where id = $1', [b.id])).status, 'confirmed');
+      assert.deepEqual(await ledger(), [{ kind: 'earned', status: 'collected', amount_cents: 5000 }]);
+      // 4. Redelivered partial refund, then a second partial: Stripe reports the running total.
+      assert.equal((await send(early)).body.result, 'applied');
+      assert.equal((await send({ ...early, id: 'evt_r2', data: { object: { ...early.data.object, amount_refunded: 12000 } } })).body.result, 'applied');
+      assert.deepEqual((await live.query<{ amount_cents: number }>('select amount_cents from app.payments where refund_of = $1 order by created_at', [retry.paymentId])).map((r) => r.amount_cents), [5000, 7000]);
+      assert.equal((await ledger()).length, 1, 'a partial refund keeps the commission');
+      // 6. Balance checkout: no application fee, because the booking already earned it.
+      const bal = await startCheckout(live, p, { bookingId: b.id, kind: 'balance', language: 'es' }, 'test');
+      const c3 = sent.at(-1)!;
+      assert.equal(c3.form.get('payment_intent_data[application_fee_amount]'), null, 'exactly one $50 fee per booking');
+      assert.equal(c3.form.get('line_items[0][price_data][unit_amount]'), String(100000 - 20000 + 12000));
+      assert.equal(c3.form.get('locale'), 'es');
+      assert.equal((await send({ ...session('evt_b1', bal.paymentId, { payment_status: 'paid', payment_intent: 'pi_10', amount_total: 92000 }), type: 'checkout.session.completed' })).body.result, 'applied');
+      assert.deepEqual((await ledger()).map((e) => e.kind), ['earned'], 'the balance adds no commission');
+      // 7. Full refunds: the commission reverses once, only when nothing paid is left.
+      assert.equal((await send({ ...early, id: 'evt_r3', data: { object: { ...early.data.object, amount_refunded: 20000 } } })).body.result, 'applied');
+      assert.equal((await send({ ...early, id: 'evt_r4', data: { object: { ...early.data.object, amount_refunded: 20000 } } })).body.result, 'ignored');
+      assert.equal((await pay(retry.paymentId)).status, 'refunded');
+      assert.deepEqual((await ledger()).map((e) => e.kind), ['earned'], 'the balance is still paid, so the commission stays');
+      const balRefund = { id: 'evt_r5', type: 'charge.refunded', account: 'acct_test', data: { object: { payment_intent: 'pi_10', metadata: { payment_id: bal.paymentId }, amount_refunded: 92000 } } };
+      assert.equal((await send(balRefund)).body.result, 'applied');
+      assert.deepEqual((await ledger()).map((e) => e.kind), ['earned', 'reversal'], 'everything refunded: reversed once');
+      assert.equal((await send({ ...balRefund, id: 'evt_r6' })).body.result, 'ignored');
+    });
+  } finally { setHttp(async (url) => { throw new Error(`A test tried to call ${String(url)}`); }); }
+});
+
+
 test('ad tags: never in the demo; on the live site only when switched on, and only real-looking IDs', async () => {
   const u = `/api/availability?from=${freeDate(40)}&to=${freeDate(40)}`;
   await demo.query(`update app.integration_settings set mode = 'simulated', config = '{"googleTagId":"AW-123456789"}' where provider = 'ads'`);
@@ -779,6 +871,68 @@ test('paypal: forged webhooks refused; an approved order is captured once; commi
   } finally { setHttp(async (url) => { throw new Error(`A test tried to call ${String(url)}`); }); }
 });
 
+test('paypal protocol: order body, declined capture and retry, cancelled page, out-of-order refund', async () => {
+  const cust = await provisionAccount(live, { role: 'customer', email: `${key()}@example.invalid`, fullName: 'PayPal Protocol Test', password: 'paypal-protocol-pass-9' });
+  const p: Principal = { userId: cust.userId, role: 'customer', email: 'x@example.invalid', fullName: 'PayPal Protocol Test', customerId: cust.customerId, staffId: null, sessionId: 'test', mustChangePassword: false };
+  const d = freeDate(300 + n);
+  const b = await one<{ id: string }>(live, `insert into app.bookings (customer_id, status, event_type, event_date, event_starts_at, event_ends_at, guest_count, total_cents, deposit_cents)
+     values ($1, 'pending_review', 'other', $2, $3, $4, 50, 100000, 20000) returning id`, [cust.customerId, d, localInstant(d, '12:00'), localInstant(d, '15:00')]);
+  await live.query(`insert into app.contracts (booking_id, status, title, body, sent_at, signed_at, signer_name) values ($1, 'signed', 'Test agreement', 'Test', now(), now(), 'PayPal Protocol Test')`, [b.id]);
+  await live.query(`update app.integration_settings set mode = 'live', config = '{"environment":"sandbox"}' where provider = 'paypal'`);
+  await live.query(`update app.integration_settings set mode = 'live', config = '{"provider":"paypal"}' where provider = 'payments'`);
+  const orders: { body: Json; headers: Record<string, string> }[] = [];
+  let captureStatus = 'DECLINED', paymentId = '';
+  setHttp(async (url, init) => {
+    const u = String(url);
+    assert.ok(u.startsWith('https://api-m.sandbox.paypal.com/'), `sandbox only: ${u}`);
+    let answer: Json | null = null;
+    if (u.endsWith('/oauth2/token')) answer = { access_token: 't' };
+    else if (u.endsWith('/verify-webhook-signature')) answer = { verification_status: 'SUCCESS' };
+    else if (u.endsWith('/v2/checkout/orders')) { orders.push({ body: JSON.parse(String(init!.body)), headers: init!.headers as Record<string, string> }); answer = { id: `ORD${orders.length}`, links: [{ rel: 'payer-action', href: `https://www.sandbox.paypal.com/checkoutnow?token=ORD${orders.length}` }] }; }
+    else if (u.includes('/capture')) answer = { purchase_units: [{ payments: { captures: [{ id: `CAP-${captureStatus}`, status: captureStatus, custom_id: paymentId, amount: { value: '200.00' } }] } }] };
+    assert.ok(answer, `unexpected call ${u}`);
+    return new Response(JSON.stringify(answer), { status: 200 });
+  });
+  const send = (event: Json) => api('/api/webhooks/paypal', { raw: JSON.stringify(event), origin: null });
+  const pay = (id: string) => one<Json>(live, 'select * from app.payments where id = $1', [id]);
+  try {
+    await inLive(async () => {
+      const first = await startCheckout(live, p, { bookingId: b.id, kind: 'deposit', language: 'es' }, 'test');
+      paymentId = first.paymentId;
+      const o = orders[0];
+      assert.equal(o.headers['PayPal-Request-Id'], `order-${first.paymentId}`, 'a retried request cannot open two orders');
+      assert.deepEqual(o.body.purchase_units[0].amount, { currency_code: 'USD', value: '200.00' });
+      assert.equal(o.body.purchase_units[0].custom_id, first.paymentId);
+      assert.equal(o.body.payment_source.paypal.experience_context.locale, 'es-US');
+      assert.match(first.url, /sandbox\.paypal\.com/);
+      assert.equal((await pay(first.paymentId)).commission_cents, 0, 'PayPal cannot take the fee, so none is put on the charge');
+      // Declined at capture: unpaid, can be retried.
+      assert.equal((await send({ id: 'WH-A1', event_type: 'CHECKOUT.ORDER.APPROVED', resource: { id: 'ORD1', purchase_units: [{ custom_id: first.paymentId }] } })).body.result, 'applied');
+      assert.equal((await pay(first.paymentId)).status, 'failed');
+      assert.equal((await one(live, 'select status from app.bookings where id = $1', [b.id])).status, 'pending_review');
+      // Cancelled: the customer leaves PayPal; the unpaid order simply expires.
+      const second = await startCheckout(live, p, { bookingId: b.id, kind: 'deposit', language: 'en' }, 'test');
+      await live.query(`update app.payments set checkout_expires_at = now() - interval '1 minute' where id = $1`, [second.paymentId]);
+      const third = await startCheckout(live, p, { bookingId: b.id, kind: 'deposit', language: 'en' }, 'test');
+      assert.notEqual(third.paymentId, second.paymentId, 'an abandoned page is never reused');
+      paymentId = third.paymentId; captureStatus = 'COMPLETED';
+      // Refund before the capture is known: refused for redelivery, then counted once.
+      const refunded = { id: 'WH-R1', event_type: 'PAYMENT.CAPTURE.REFUNDED', resource: { id: 'REF9', custom_id: third.paymentId, links: [{ rel: 'up', href: 'https://x.invalid/v2/payments/captures/CAP-COMPLETED' }], seller_payable_breakdown: { total_refunded_amount: { value: '50.00' } } } };
+      assert.equal((await send(refunded)).status, 409);
+      assert.equal((await send({ id: 'WH-A3', event_type: 'CHECKOUT.ORDER.APPROVED', resource: { id: 'ORD3', purchase_units: [{ custom_id: third.paymentId }] } })).body.result, 'applied');
+      const done = await pay(third.paymentId);
+      assert.deepEqual([done.status, done.provider_payment_id, done.method], ['succeeded', 'CAP-COMPLETED', 'paypal'], 'the capture id is kept for refunds');
+      assert.equal((await send(refunded)).body.result, 'applied');
+      assert.equal((await send(refunded)).body.result, 'duplicate');
+      assert.deepEqual((await live.query<{ amount_cents: number }>('select amount_cents from app.payments where refund_of = $1', [third.paymentId])).map((r) => r.amount_cents), [5000]);
+      assert.deepEqual((await live.query<{ status: string }>(`select status from app.commission_entries where booking_id = $1 and kind = 'earned'`, [b.id])).map((r) => r.status), ['accrued'], 'commission is owed by hand, never shown as collected');
+    });
+  } finally {
+    await live.query(`update app.integration_settings set mode = 'live', config = '{"provider":"stripe"}' where provider = 'payments'`);
+    setHttp(async (url) => { throw new Error(`A test tried to call ${String(url)}`); });
+  }
+});
+
 test('live messages: blocked while disconnected; real sending uses the idempotency key, retries, and fills the private link late', async () => {
   const c = await one<{ id: string }>(live, `insert into app.customers (full_name, email) values ('Mail Test', 'mail@example.invalid') returning id`);
   const add = (k: string) => one<{ id: string }>(live, `insert into app.notifications (recipient_type, customer_id, channel, template, topic, to_address, subject, body, dedupe_key) values ('customer', $1, 'email', 'customer.test', 'account', 'mail@example.invalid', 'S', 'Open {portal_link}', $2) returning id`, [c.id, k]);
@@ -830,6 +984,64 @@ test('web push: the payload decrypts with the browser keys and the VAPID token v
   assert.ok(verify('sha256', Buffer.from(`${h}.${body}`), { key: createPublicKey(pair.privateKey), dsaEncoding: 'ieee-p1363' }, Buffer.from(sig, 'base64url')));
   assert.equal(JSON.parse(Buffer.from(body, 'base64url').toString()).aud, 'https://fcm.googleapis.com');
   assert.deepEqual(['https://fcm.googleapis.com/x', 'https://evil.example/fcm.googleapis.com/', 'http://fcm.googleapis.com/x', 'https://127.0.0.1/'].map(isPushEndpoint), [true, false, false, false]);
+});
+
+test('web push delivery: a shared phone moves to the new person, gone and failing phones are let go, demo never sends, customers never get push', async () => {
+  const browser = createECDH('prime256v1'); browser.generateKeys();
+  const keys = { p256dh: browser.getPublicKey().toString('base64url'), auth: randomBytes(16).toString('base64url') };
+  const endpoint = `https://fcm.googleapis.com/fcm/send/shared-${key()}`;
+  // Same phone, two people: the subscription follows whoever turned alerts on last.
+  assert.equal((await api('/api/manager/push', { as: 'owner', body: { endpoint, ...keys, device: 'Shared phone' } })).status, 201);
+  assert.equal((await api('/api/manager/push', { as: 'owner', body: { endpoint, ...keys, device: 'Shared phone' } })).status, 201, 'turning it on twice is harmless');
+  assert.equal((await ok('/api/manager/push', { as: 'owner' })).devices.filter((x: Json) => x.device === 'Shared phone').length, 1);
+  assert.equal((await api('/api/manager/push', { as: 'admin', body: { endpoint, ...keys, device: 'Shared phone' } })).status, 201);
+  assert.equal((await ok('/api/manager/push', { as: 'owner' })).devices.filter((x: Json) => x.device === 'Shared phone').length, 0, 'the previous person stops receiving on this phone');
+  assert.equal((await ok('/api/manager/push', { as: 'admin' })).devices.filter((x: Json) => x.device === 'Shared phone').length, 1);
+  await refused('/api/manager/push', 409, 'push_unsupported', { as: 'admin', body: { endpoint: 'https://evil.example/collect', ...keys } });
+  assert.equal((await api('/api/manager/push', { as: 'ana', body: { endpoint: `${endpoint}-c`, ...keys } })).status >= 400, true, 'customers cannot register phones');
+
+  // Demo: push is simulated, nothing leaves the computer.
+  const admin = await one<{ id: string }>(demo, `select id from app.users where email like 'admin@%' limit 1`);
+  const realFetch = globalThis.fetch;
+  const hits: string[] = [];
+  globalThis.fetch = (async (u: string | URL | Request) => { hits.push(String(u)); return new Response(null, { status: 201 }); }) as typeof fetch;
+  try {
+    const dn = await one<{ id: string }>(demo, `insert into app.notifications (recipient_type, user_id, channel, template, topic, subject, body, dedupe_key) values ('user', $1, 'push', 'team.test', 'bookings', 'S', 'B', $2) returning id`, [admin.id, key()]);
+    await dispatch(demo, 100);
+    assert.equal((await one(demo, 'select status from app.notifications where id = $1', [dn.id])).status, 'simulated');
+    assert.equal(hits.length, 0, 'the demo never contacts a push service');
+  } finally { globalThis.fetch = realFetch; }
+
+  // Live with VAPID keys: sent, gone (410) and failing phones.
+  const pair = generateKeyPairSync('ec', { namedCurve: 'P-256' }), jwk = pair.privateKey.export({ format: 'jwk' });
+  const vapid = { VAPID_PUBLIC_KEY: Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x!, 'base64url'), Buffer.from(jwk.y!, 'base64url')]).toString('base64url'), VAPID_PRIVATE_KEY: jwk.d!, VAPID_SUBJECT: 'mailto:test@example.com' };
+  for (const [k, v] of Object.entries(vapid)) process.env[k] = v;
+  const owner = await provisionAccount(live, { role: 'owner', email: `${key()}@example.invalid`, fullName: 'Push Owner', password: 'push-owner-password-9' });
+  const sub = (name: string, failures = 0) => live.query(`insert into app.push_subscriptions (user_id, endpoint, p256dh, auth, device, failures) values ($1, $2, $3, $4, $5, $6)`, [owner.userId, `https://fcm.googleapis.com/fcm/send/${name}`, keys.p256dh, keys.auth, name, failures]);
+  await sub('ok'); await sub('gone'); await sub('flaky', 9);
+  await live.query(`update app.integration_settings set mode = 'live' where provider = 'web_push'`);
+  const answers: Record<string, number> = { ok: 201, gone: 410, flaky: 500 };
+  globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
+    const name = String(u).split('/').pop()!; hits.push(name);
+    assert.match(String((init!.headers as Json).Authorization), /^vapid t=/);
+    return new Response(null, { status: answers[name] ?? 500 });
+  }) as typeof fetch;
+  try {
+    await inLive(async () => {
+      const ln = await one<{ id: string }>(live, `insert into app.notifications (recipient_type, user_id, channel, template, topic, subject, body, dedupe_key) values ('user', $1, 'push', 'team.test', 'bookings', 'New booking', 'B', $2) returning id`, [owner.userId, key()]);
+      await dispatch(live, 100);
+      assert.equal((await one(live, 'select status from app.notifications where id = $1', [ln.id])).status, 'sent');
+      assert.deepEqual((await live.query<{ device: string }>('select device from app.push_subscriptions where user_id = $1 order by device', [owner.userId])).map((r) => r.device), ['ok'], 'expired and repeatedly failing phones are removed');
+      answers.ok = 500;
+      const ln2 = await one<{ id: string }>(live, `insert into app.notifications (recipient_type, user_id, channel, template, topic, subject, body, dedupe_key) values ('user', $1, 'push', 'team.test', 'bookings', 'S', 'B', $2) returning id`, [owner.userId, key()]);
+      await dispatch(live, 100);
+      assert.equal((await one(live, 'select status from app.notifications where id = $1', [ln2.id])).status, 'failed', 'no phone accepted it, and it says so');
+    });
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const k of Object.keys(vapid)) delete process.env[k];
+    await live.query(`update app.integration_settings set mode = 'disabled' where provider = 'web_push'`);
+  }
 });
 
 test('time: business days across daylight saving changes', () => {

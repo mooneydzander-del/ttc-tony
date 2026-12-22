@@ -11,6 +11,8 @@ import { allowedOrigins } from '../env.ts';
 import { integration, ProviderError } from '../integrations/registry.ts';
 import { deliverToN8n, sendEmail, sendSms, syncCalendarEvent } from '../integrations/outbound.ts';
 import { sendPush } from '../integrations/push.ts';
+
+const PUSH_MAX_FAILURES = 10;
 import { expireHolds } from '../domain/availability.ts';
 import { paidCents, type Booking } from '../domain/bookings.ts';
 import { reconcileCommission } from '../domain/commission.ts';
@@ -197,6 +199,7 @@ export async function dispatch(db: Db, limit = 50): Promise<JobResult> {
           const r = await sendPush(s, { title: n.subject, body: n.body, link: n.link, tag: n.template });
           if (r === 'gone') await db.query('delete from app.push_subscriptions where id = $1', [s.id]);
           else await db.query(`update app.push_subscriptions set last_sent_at = case when $2 then now() else last_sent_at end, failures = case when $2 then 0 else failures + 1 end where id = $1`, [s.id, r === 'sent']);
+          if (r === 'failed') await db.query('delete from app.push_subscriptions where id = $1 and failures >= $2', [s.id, PUSH_MAX_FAILURES]);   // a phone that keeps refusing is let go
           if (r === 'sent') sent++;
         }
         if (!sent) { await finish(n.id, 'failed', { error: 'No phone accepted the notification.' }); out.failed++; continue; }

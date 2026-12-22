@@ -8802,6 +8802,7 @@ async function automationStatus(tx) {
 }
 
 // server/messaging/jobs.ts
+var PUSH_MAX_FAILURES = 10;
 var MAX_ATTEMPTS = 6;
 var backoffMinutes = (attempts) => Math.min(6 * 60, 2 ** attempts);
 var EVENT_NAMES = {
@@ -9025,6 +9026,7 @@ async function dispatch(db, limit = 50) {
           const r = await sendPush(s, { title: n.subject, body: n.body, link: n.link, tag: n.template });
           if (r === "gone") await db.query("delete from app.push_subscriptions where id = $1", [s.id]);
           else await db.query(`update app.push_subscriptions set last_sent_at = case when $2 then now() else last_sent_at end, failures = case when $2 then 0 else failures + 1 end where id = $1`, [s.id, r === "sent"]);
+          if (r === "failed") await db.query("delete from app.push_subscriptions where id = $1 and failures >= $2", [s.id, PUSH_MAX_FAILURES]);
           if (r === "sent") sent++;
         }
         if (!sent) {
@@ -9288,7 +9290,11 @@ function settle(db, provider, e, requestId) {
       if (e.outcome === "failed") await emit(tx, "payment.failed", "payment", pay.id, { booking_id: pay.booking_id, amount_cents: pay.amount_cents });
       return done("applied", null, pay.id);
     }
-    if (pay.status !== "succeeded" && pay.status !== "refunded") return done("ignored", `Payment is ${pay.status}.`, pay.id);
+    if (pay.status === "pending") throw new ApiError("CONFLICT", "The payment this refund belongs to has not arrived yet. Send it again later.", void 0, "retry_later");
+    if (pay.status !== "succeeded" && pay.status !== "refunded") {
+      if (pay.booking_id) await flag(tx, pay.booking_id, `${provider} reported a refund for a payment marked ${pay.status}. Check it in ${provider}.`);
+      return done("ignored", `Payment is ${pay.status}.`, pay.id);
+    }
     const known = await tx.query(`select * from app.payments where refund_of = $1 and status in ('pending','succeeded') order by created_at`, [pay.id]);
     const extra = Math.min(e.amountCents ?? 0, pay.amount_cents) - known.reduce((a, r) => a + r.amount_cents, 0);
     if (extra <= 0) return done("ignored", "Refund already recorded.", pay.id);
@@ -10173,12 +10179,14 @@ var push = endpoint({
     const i = describe(row);
     return { mode: i.effective, publicKey: i.effective === "live" ? process.env.VAPID_PUBLIC_KEY : null, devices: await tx.query(`select id, device, created_at as "createdAt", last_sent_at as "lastSentAt" from app.push_subscriptions where user_id = $1 order by created_at`, [p.userId]) };
   }),
-  POST: async ({ read, p, ctx }) => {
+  POST: async ({ db, p, ctx }) => {
     const i = parse(v.object({ endpoint: v.string({ min: 10, max: 1e3 }), p256dh: v.string({ min: 80, max: 100, pattern: /^[A-Za-z0-9_-]+$/ }), auth: v.string({ min: 16, max: 40, pattern: /^[A-Za-z0-9_-]+$/ }), device: v.optional(v.string({ max: 200 })) }), await ctx.json());
     if (!isPushEndpoint(i.endpoint)) throw conflict("This browser cannot receive notifications.", "push_unsupported");
-    return read(async (tx) => {
-      await tx.query(`insert into app.push_subscriptions (user_id, endpoint, p256dh, auth, device) values ($1, $2, $3, $4, $5) on conflict (endpoint) do nothing`, [p.userId, i.endpoint, i.p256dh, i.auth, i.device ?? null]);
-    });
+    await db.transaction((tx) => tx.query(
+      `insert into app.push_subscriptions (user_id, endpoint, p256dh, auth, device) values ($1, $2, $3, $4, $5)
+       on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, device = excluded.device, failures = 0`,
+      [p.userId, i.endpoint, i.p256dh, i.auth, i.device ?? null]
+    ), { actorType: "user", actorId: p.userId, requestId: ctx.requestId });
   },
   DELETE: ({ read, p, q }) => read(async (tx) => {
     await tx.query("delete from app.push_subscriptions where id = $1 and user_id = $2", [id(q), p.userId]);

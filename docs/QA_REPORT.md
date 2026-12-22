@@ -3,6 +3,16 @@
 Branch `platform`. Latest pass 2026-12-22 (client delivery check), earlier
 passes below. Newest first.
 
+## Integration gap sprint (2026-12-22, later)
+
+| Check | Result |
+|---|---|
+| `npm test` | 126 of 126 pass (3 new: Stripe protocol, PayPal protocol, push delivery) |
+| Typecheck / `node --check` | Clean / 0 failures |
+| Multi-role browser run, local demo | 39 of 39 on the new code |
+| Fixed | Out-of-order refund notifications were dropped (now re-sent by the provider); a shared phone kept the previous person's alerts; phones that kept failing were never removed; demo agreements now stamped "DEMO" on screen and on paper |
+| Real provider tests | None possible: no provider test credentials exist |
+
 ## Client delivery check (2026-12-22)
 
 | Check | Result |

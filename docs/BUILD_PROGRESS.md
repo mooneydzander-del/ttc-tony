@@ -862,3 +862,14 @@ docs/FINAL_ACCEPTANCE_REPORT.md. Production and the live database unchanged.
   credential files and the local n8n API key removed (revoke the key in n8n).
 - Test fix: settlement test uses the business date. Production and live DB unchanged.
 
+
+### 2026-12-22 (later) — integration gap sprint
+
+No provider test credentials exist, so no real provider was called. Added
+provider-shaped tests (Stripe protocol, PayPal protocol, push delivery):
+`npm test` 126/126, typecheck clean, role test 39/39. Fixed: refunds arriving
+before their payment are refused with 409 so the provider re-sends them;
+push subscriptions move to whoever turned alerts on last on a shared phone;
+phones failing 10 times in a row are removed; demo agreements carry a
+bilingual "DEMO" stamp on screen and in print. Classification of every
+integration: FINAL_ACCEPTANCE_REPORT.md → "Integration status".

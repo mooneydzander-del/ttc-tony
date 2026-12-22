@@ -40,7 +40,7 @@
       msgs: 'Messages', msgNone: 'No messages yet. Ask Tony anything about your event.', msgTo: 'Message to Tony', msgSend: 'Send', you: 'You', tony: 'TC Tacos',
       prefs: 'How we reach you', prefsBody: 'Payment receipts and changes to a confirmed booking always reach you by email.', email: 'Email', sms: 'Text', saved: 'Saved.', prefLang: 'Language for our messages',
       topics: { requests: 'My requests', quotes: 'Quotes', bookings: 'Bookings', payments: 'Payments', messages: 'Messages from Tony', reminders: 'Event reminders', marketing: 'News and offers' },
-      demoTag: 'Demo', demoBar: 'Demo page with invented people and events. No real money or messages.',
+      demoStamp: 'DEMO: not a real agreement. Invented people and events, for demonstration only.', demoTag: 'Demo', demoBar: 'Demo page with invented people and events. No real money or messages.',
       dpTitle: 'Demo payment', dpBody: 'This page stands in for the card payment page. No card is asked for and no money moves.', dpOk: 'Simulate a successful payment', dpBad: 'Simulate a declined card', dpBack: 'Go back without paying',
       okTitle: 'Your date is reserved', okBody: 'We have your deposit. Everything about your event is on this page.', okBal: 'Payment received', okWait: 'We are confirming your payment. This usually takes a few seconds.', okReview: 'We have your payment. Tony will confirm the last details with you shortly.', okSlow: 'Your payment is still being confirmed. You can close this page; we will email you.', badTitle: 'The payment did not go through', badBody: 'You were not charged. You can try again.', back: 'Back to my event'
     },
@@ -66,7 +66,7 @@
       msgs: 'Mensajes', msgNone: 'Aún no hay mensajes. Pregúntale a Tony lo que quieras sobre tu evento.', msgTo: 'Mensaje para Tony', msgSend: 'Enviar', you: 'Tú', tony: 'TC Tacos',
       prefs: 'Cómo te contactamos', prefsBody: 'Los recibos de pago y los cambios a una reserva confirmada siempre te llegan por correo.', email: 'Correo', sms: 'Mensaje de texto', saved: 'Guardado.', prefLang: 'Idioma de nuestros mensajes',
       topics: { requests: 'Mis solicitudes', quotes: 'Cotizaciones', bookings: 'Reservas', payments: 'Pagos', messages: 'Mensajes de Tony', reminders: 'Recordatorios del evento', marketing: 'Noticias y ofertas' },
-      demoTag: 'Demo', demoBar: 'Página de demostración con personas y eventos inventados. Sin dinero ni mensajes reales.',
+      demoStamp: 'DEMO: no es un acuerdo real. Personas y eventos inventados, solo para demostración.', demoTag: 'Demo', demoBar: 'Página de demostración con personas y eventos inventados. Sin dinero ni mensajes reales.',
       dpTitle: 'Pago de demostración', dpBody: 'Esta página ocupa el lugar de la página de pago con tarjeta. No se pide tarjeta y no se mueve dinero.', dpOk: 'Simular un pago exitoso', dpBad: 'Simular una tarjeta rechazada', dpBack: 'Volver sin pagar',
       okTitle: 'Tu fecha está apartada', okBody: 'Ya tenemos tu depósito. Todo sobre tu evento está en esta página.', okBal: 'Pago recibido', okWait: 'Estamos confirmando tu pago. Normalmente toma unos segundos.', okReview: 'Ya tenemos tu pago. Tony confirmará los últimos detalles contigo en breve.', okSlow: 'Tu pago todavía se está confirmando. Puedes cerrar esta página; te avisaremos por correo.', badTitle: 'El pago no se completó', badBody: 'No se te cobró. Puedes intentar de nuevo.', back: 'Volver a mi evento'
     }
@@ -278,6 +278,7 @@
   }
   function paper(c) {
     var w = el('div', 'pt-agree'), p = el('div', 'pt-paper'); p.tabIndex = 0; p.setAttribute('role', 'region'); p.setAttribute('aria-label', c.title);
+    if (data && data.environment === 'demo') p.appendChild(el('p', 'pt-stamp', u().demoStamp));   // also on paper, so a printed copy can never pass for a real agreement
     add(p, el('h3', null, c.title), el('p', null, c.body)); w.appendChild(p);
     if (c.status === 'signed') w.appendChild(el('p', 'tk-note', u().signed(c.signerName, when(c.signedAt))));
     return w;
