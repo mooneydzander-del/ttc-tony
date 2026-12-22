@@ -1,6 +1,6 @@
 /* TC Tacos Manager service worker: opens the app without a connection and
    shows push notifications. Business data (/api) is never stored here. */
-const CACHE = 'tcm-v8';
+const CACHE = 'tcm-v9';
 const SHELL = ['/manager', '/manager/app.css', '/manager/app.js', '/manager/ui.js', '/manager/es.js', '/manager/statement.js', '/manager/settings.js', '/manager/app.webmanifest', '/manager/icon-192.png', '/assets/fonts/figtree-latin.woff2', '/assets/fonts/fraunces-latin.woff2'];
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
